@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+/**
+ * Dark Mode (OLED) design tokens and utility classes.
+ * Primary accent (--oled-accent) is dynamically controlled from Settings.
+ * Glow is strictly reserved for accents and title highlights, never body text.
+ */
+
+:root,
+[data-theme="dark"] {
+  --oled-font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --oled-font-deva: 'Playpen Sans Deva', 'Space Grotesk', sans-serif;
+  --oled-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Core OLED palette */
+  --oled-black: #000000;
+  --oled-surface: #121212;
+  --oled-navy: #0a0e27;
+  --oled-green: #39ff14;
+  --oled-blue: #0080ff;
+  --oled-gold: #ffd700;
+  --oled-purple: #bf00ff;
+  --oled-text: #9ca3af;
+  --oled-border: #1f2937;
+
+  /* Dynamic primary accent (overridden at runtime by Settings neon picker) */
+  --oled-accent: var(--oled-green);
+  --oled-accent-rgb: 57, 255, 20;
+
+  /* Semantic contrast & accent glow helpers */
+  --oled-heading: #ffffff;
+  --oled-hover-border: #374151;
+  --oled-focus: #ffffff;
+  --oled-btn-bg: var(--oled-accent);
+  --oled-btn-text: #000000;
+  --oled-btn-glow: 0 0 30px rgba(var(--oled-accent-rgb), 0.3);
+  --oled-text-glow: 0 0 18px rgba(var(--oled-accent-rgb), 0.55);
+  --oled-danger: #f87171;
+  --oled-backdrop: rgba(0, 0, 0, 0.82);
+  --oled-ease: ease-out;
+  --oled-duration: 200ms;
+}
+
+/* Soft off-white & light-grey fallback (no stark #FFFFFF surfaces) */
+[data-theme="light"] {
+  --oled-black: #eaecef;
+  --oled-surface: #f4f5f7;
+  --oled-navy: #e2e6ec;
+  --oled-green: #15803d;
+  --oled-blue: #0369a1;
+  --oled-gold: #92400e;
+  --oled-purple: #7e22ce;
+  --oled-text: #334155;
+  --oled-border: #cbd5e1;
+
+  --oled-accent: #15803d;
+  --oled-accent-rgb: 21, 128, 61;
+  --oled-heading: #0f172a;
+  --oled-hover-border: #94a3b8;
+  --oled-focus: #0f172a;
+  --oled-btn-bg: #22c55e;
+  --oled-btn-text: #0f172a;
+  --oled-btn-glow: none;
+  --oled-text-glow: none;
+  --oled-danger: #b91c1c;
+  --oled-backdrop: rgba(15, 23, 42, 0.45);
+}
+
+@layer base {
+  body {
+    font-family: var(--oled-font-sans); background-color: var(--oled-black); color: var(--oled-text);
+    min-height: 100vh; margin: 0;
+    transition: background-color var(--oled-duration) var(--oled-ease), color var(--oled-duration) var(--oled-ease);
+  }
+  h1, h2, h3 { color: var(--oled-heading); transition: color var(--oled-duration) var(--oled-ease); }
+  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: 2px solid var(--oled-focus); outline-offset: 3px;
+  }
+
+  /* Theme-blended minimal scrollbars across the entire app */
+  * { scrollbar-width: thin; scrollbar-color: var(--oled-border) transparent; }
+  *::-webkit-scrollbar { width: 6px; height: 6px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb { background-color: var(--oled-border); border-radius: 9999px; }
+  *::-webkit-scrollbar-thumb:hover { background-color: var(--oled-hover-border); }
+  *::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  *::-webkit-scrollbar-corner { background: transparent; }
+}
+
+/* Typography & accent utilities (glow ONLY on .glow elements, never body copy) */
+.font-deva { font-family: var(--oled-font-deva); }
+.glow { text-shadow: var(--oled-text-glow); }
+.accent-main { color: var(--oled-accent); }
+.accent-green { color: var(--oled-green); }
+.accent-blue { color: var(--oled-blue); }
+.accent-gold { color: var(--oled-gold); }
+.accent-purple { color: var(--oled-purple); }
+.heading-ink { color: var(--oled-heading); }
+
+/* Smooth theme-surface transition helper & primary card */
+[data-theme] header, .theme-surface {
+  transition: background-color var(--oled-duration) var(--oled-ease), color var(--oled-duration) var(--oled-ease), border-color var(--oled-duration) var(--oled-ease);
+}
+.card {
+  padding: 1.5rem; border: 1px solid var(--oled-border); border-radius: 0.75rem; background-color: var(--oled-black);
+  transition: border-color var(--oled-duration) var(--oled-ease), background-color var(--oled-duration) var(--oled-ease), color var(--oled-duration) var(--oled-ease);
+}
+.card:hover { border-color: var(--oled-hover-border); }
+
+/* 60fps CSS grid-template-rows accordion (avoids height: auto jank) */
+.accordion {
+  display: grid; grid-template-rows: 0fr; opacity: 0;
+  transition: grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out;
+}
+.accordion[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.accordion__inner { overflow: hidden; }
+
+.code { font-family: var(--oled-font-mono); background-color: var(--oled-surface); border: 1px solid var(--oled-border); }
+
+/* Buttons: dynamic neon CTA & calm ghost secondary */
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+  font-family: var(--oled-font-sans); font-weight: 600; cursor: pointer;
+  border: 1px solid transparent; border-radius: 0.5rem; padding: 0.55rem 1rem;
+  background-color: var(--oled-btn-bg); color: var(--oled-btn-text); box-shadow: var(--oled-btn-glow);
+  transition: filter var(--oled-duration) var(--oled-ease), border-color var(--oled-duration) var(--oled-ease), background-color var(--oled-duration) var(--oled-ease), color var(--oled-duration) var(--oled-ease);
+}
+.button:hover { filter: brightness(1.08); }
+.button--ghost { background-color: transparent; border: 1px solid var(--oled-hover-border); color: var(--oled-heading); box-shadow: none; }
+.button--ghost:hover { filter: none; background-color: var(--oled-surface); }
+.button--icon { padding: 0.45rem; }
+
+/* Form input control */
+.input {
+  width: 100%; font-family: var(--oled-font-sans); color: var(--oled-heading);
+  background-color: var(--oled-surface); border: 1px solid var(--oled-border); border-radius: 0.5rem; padding: 0.55rem 0.85rem;
+  transition: border-color var(--oled-duration) var(--oled-ease), background-color var(--oled-duration) var(--oled-ease), color var(--oled-duration) var(--oled-ease);
+}
+.input--search { padding-left: 2.5rem; padding-right: 2.25rem; }
+.input:hover { border-color: var(--oled-hover-border); }
+.input::placeholder { color: var(--oled-text); opacity: 0.7; }
+
+/* Square-rounded OLED checkbox */
+.oled-checkbox {
+  appearance: none; flex-shrink: 0; width: 1.15rem; height: 1.15rem; border-radius: 0.3rem;
+  border: 1px solid var(--oled-hover-border); background-color: var(--oled-surface); cursor: pointer;
+  display: grid; place-content: center;
+  transition: background-color var(--oled-duration) var(--oled-ease), border-color var(--oled-duration) var(--oled-ease);
+}
+.oled-checkbox:checked { background-color: var(--oled-accent); border-color: var(--oled-accent); }
+.oled-checkbox:checked::after { content: '✓'; color: var(--oled-btn-text); font-weight: 800; font-size: 0.75rem; line-height: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  body, h1, h2, h3, [data-theme] header, .theme-surface, .card, .button, .input, .oled-checkbox, .accordion { transition: none; }
+}
+
+/* Styled react-activity-calendar hover tooltip (matches OLED dark & off-white light mode) */
+.react-activity-calendar__tooltip {
+  z-index: 60;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--oled-hover-border);
+  background-color: var(--oled-surface);
+  color: var(--oled-heading);
+  font-family: var(--oled-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.react-activity-calendar__tooltip-arrow { fill: var(--oled-surface); }

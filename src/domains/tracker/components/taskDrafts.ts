@@ -1,0 +1,99 @@
+/**
+ * Draft state types and conversion helpers for AddTaskModal create/edit flows.
+ * Stores subtask durations in base-60 minutes to prevent rounding drift.
+ */
+
+import type { ResourceType, ScheduleType, TaskItem, TaskPriority } from '../types';
+
+export interface LinkDraft {
+  id: number;
+  origId?: string;
+  type: ResourceType;
+  label: string;
+  url: string;
+}
+
+export interface SubDraft {
+  id: number; origId?: string; title: string; minutes: string; url: string;
+  completed: boolean; completedAt: string | null; needsRevision: boolean;
+  sessionMinutes?: number; revisionCount?: number; revisedAt?: string | null; notes?: string;
+}
+
+export const blankLink = (id: number): LinkDraft => ({ id, type: 'other', label: '', url: '' });
+
+export const blankSub = (id: number): SubDraft => ({
+  id, title: '', minutes: '', url: '', completed: false, completedAt: null, needsRevision: false,
+});
+
+/** Convert an existing TaskItem into editable draft state. */
+export function taskToDrafts(task: TaskItem): { links: LinkDraft[]; subtasks: SubDraft[]; nextRowId: number } {
+  let rid = 1;
+  const links: LinkDraft[] = task.resources.map((r) => ({
+    id: rid++, origId: r.id, type: r.type, label: r.label, url: r.url,
+  }));
+  const subtasks: SubDraft[] = task.subtasks.length > 0
+    ? task.subtasks.map((s) => ({
+        id: rid++, origId: s.id, title: s.title,
+        minutes: s.estimatedMinutes > 0 ? String(s.estimatedMinutes) : '',
+        url: s.url ?? '', completed: s.completed, completedAt: s.completedAt,
+        needsRevision: s.needsRevision, sessionMinutes: s.sessionMinutes,
+        revisionCount: s.revisionCount, revisedAt: s.revisedAt, notes: s.notes,
+      }))
+    : [blankSub(rid++)];
+  return { links, subtasks, nextRowId: rid };
+}
+
+/** Build a schema-compatible task payload from modal drafts. */
+export function draftsToPayload(params: {
+  editingTask: TaskItem | null;
+  title: string;
+  categoryId: string;
+  categoryName: string;
+  priority: TaskPriority;
+  scheduleType: ScheduleType;
+  startDate: string;
+  targetEndDate: string;
+  estimatedHours: string;
+  links: LinkDraft[];
+  subtasks: SubDraft[];
+}): Record<string, unknown> {
+  const { editingTask, title, categoryId, categoryName, priority, scheduleType, startDate, targetEndDate, estimatedHours, links, subtasks } = params;
+  const resources = links
+    .filter((r) => r.label.trim() || r.url.trim())
+    .map((r) => ({ ...(r.origId ? { id: r.origId } : {}), label: r.label.trim() || r.url.trim(), url: r.url.trim(), type: r.type }));
+  const cleanSubs = subtasks
+    .filter((s) => s.title.trim() || s.url.trim() || s.minutes.trim())
+    .map((s) => {
+      const m = Number(s.minutes);
+      const estimatedMinutes = Number.isFinite(m) && m >= 0 ? Math.round(m) : 0;
+      return {
+        ...(s.origId ? { id: s.origId } : {}), title: s.title.trim(), estimatedMinutes,
+        ...(s.sessionMinutes !== undefined ? { sessionMinutes: s.sessionMinutes } : {}),
+        ...(s.revisionCount !== undefined ? { revisionCount: s.revisionCount } : {}),
+        completed: s.completed, completedAt: s.completedAt, needsRevision: s.needsRevision,
+        ...(s.revisedAt ? { revisedAt: s.revisedAt } : {}), ...(s.notes ? { notes: s.notes } : {}),
+        ...(s.url.trim() ? { url: s.url.trim() } : {}),
+      };
+    });
+  const subTotalHrs = cleanSubs.reduce((sum, s) => sum + s.estimatedMinutes / 60, 0);
+  const manualHrs = Number(estimatedHours);
+
+  return {
+    ...(editingTask ? {
+      id: editingTask.id, description: editingTask.description, tags: editingTask.tags,
+      needsRevision: editingTask.needsRevision, revisedAt: editingTask.revisedAt, revisionCount: editingTask.revisionCount,
+      createdAt: editingTask.createdAt, completedAt: editingTask.completedAt,
+      completed: cleanSubs.length > 0 ? cleanSubs.every((s) => s.completed) : editingTask.completed,
+    } : {}),
+    title: title.trim(),
+    category: categoryName.trim().toLowerCase() || 'general',
+    categoryId: categoryId || 'general',
+    priority,
+    scheduleType,
+    ...(startDate ? { startDate } : {}),
+    ...(targetEndDate ? { targetEndDate } : {}),
+    estimatedHours: subTotalHrs > 0 ? Math.round(subTotalHrs * 100) / 100 : (Number.isFinite(manualHrs) && manualHrs >= 0 ? manualHrs : 0),
+    resources,
+    subtasks: cleanSubs,
+  };
+}
