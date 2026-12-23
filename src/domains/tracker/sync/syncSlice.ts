@@ -1,0 +1,132 @@
+/**
+ * Zustand slice encapsulating BYOK Private GitHub Gist sync state and actions.
+ * Keeps transient sync status out of localStorage via store partialization.
+ */
+
+import { pullGist, pushGist } from './gistAdapter';
+import { buildConflictPayload, buildSyncSnapshot, parseSyncSnapshot, smartMergeSnapshots } from './snapshot';
+import { migrateTokenMode, readToken } from './tokenVault';
+import type { ConflictPayload, ConflictStrategy, SyncConfig, SyncSnapshot, SyncStatus, TokenStorageMode } from './types';
+import type { TrackerState } from '../store';
+
+export const DEFAULT_SYNC_CONFIG: SyncConfig = {
+  provider: 'none', gistId: '', tokenStorageMode: 'session', autoPullOnOpen: true,
+};
+
+export interface SyncSlice {
+  readonly syncConfig: SyncConfig;
+  readonly syncStatus: SyncStatus;
+  readonly hasUnsyncedChanges: boolean;
+  readonly lastSyncError: string | null;
+  readonly lastSyncCorsBlocked: boolean;
+  readonly conflictData: ConflictPayload | null;
+  setSyncConfig: (patch: Partial<SyncConfig>) => void;
+  setTokenStorageMode: (mode: TokenStorageMode) => void;
+  syncPull: (opts?: { silent?: boolean }) => Promise<{ ok: boolean; error?: string }>;
+  syncPush: (force?: boolean) => Promise<{ ok: boolean; conflict?: boolean; corsBlocked?: boolean; error?: string }>;
+  resolveConflict: (strategy: ConflictStrategy) => Promise<void>;
+  dismissConflict: () => void;
+  exportSnapshotJson: () => string;
+  importSnapshotJson: (raw: string) => { ok: true } | { ok: false; error: string };
+}
+
+const applySnap = (snap: SyncSnapshot, fallbackCats: TrackerState['categories']): Partial<TrackerState> => ({
+  tasks: snap.tasks, deletedTasks: snap.deletedTasks,
+  categories: snap.categories.length > 0 ? snap.categories : fallbackCats,
+  ...snap.preferences,
+});
+
+export function createSyncSlice(
+  set: (partial: Partial<TrackerState> | ((s: TrackerState) => Partial<TrackerState>)) => void,
+  get: () => TrackerState,
+): SyncSlice {
+  const getCreds = () => {
+    const { provider, gistId, tokenStorageMode } = get().syncConfig;
+    const token = readToken(tokenStorageMode);
+    if (provider !== 'github-gist' || !gistId.trim() || !token) return null;
+    return { gistId, token };
+  };
+
+  return {
+    syncConfig: DEFAULT_SYNC_CONFIG, syncStatus: 'idle', hasUnsyncedChanges: false, lastSyncError: null, lastSyncCorsBlocked: false, conflictData: null,
+
+    setSyncConfig: (patch) => set((s) => ({ syncConfig: { ...s.syncConfig, ...patch } })),
+    setTokenStorageMode: (mode) => {
+      migrateTokenMode(get().syncConfig.tokenStorageMode, mode);
+      set((s) => ({ syncConfig: { ...s.syncConfig, tokenStorageMode: mode } }));
+    },
+
+    syncPull: async (opts) => {
+      const creds = getCreds();
+      if (!creds) {
+        const msg = 'Configure Gist ID and Personal Access Token first.';
+        if (!opts?.silent) set({ syncStatus: 'error', lastSyncError: msg });
+        return { ok: false, error: msg };
+      }
+      set({ syncStatus: 'pulling', lastSyncError: null, conflictData: null });
+      const res = await pullGist(creds.gistId, creds.token, buildSyncSnapshot(get()).preferences, get().syncConfig.fileName);
+      if (!res.ok) { set({ syncStatus: 'error', lastSyncError: res.error }); return { ok: false, error: res.error }; }
+      set((s) => ({
+        ...applySnap(res.snapshot, s.categories), syncStatus: 'synced', hasUnsyncedChanges: false,
+        lastSyncError: null, conflictData: null,
+        syncConfig: { ...s.syncConfig, fileName: res.resolvedFileName, remoteRevision: res.remoteRevision, lastSyncedAt: res.remoteUpdatedAt ?? new Date().toISOString() },
+      }));
+      return { ok: true };
+    },
+
+    syncPush: async (force = false) => {
+      const creds = getCreds();
+      if (!creds) {
+        const msg = 'Configure Gist ID and Personal Access Token first.';
+        set({ syncStatus: 'error', lastSyncError: msg });
+        return { ok: false, error: msg };
+      }
+      set({ syncStatus: 'pushing', lastSyncError: null, lastSyncCorsBlocked: false });
+      const localSnap = buildSyncSnapshot(get());
+      const { remoteRevision, fileName, relayUrl } = get().syncConfig;
+      const res = await pushGist(creds.gistId, creds.token, localSnap, remoteRevision, force, fileName, relayUrl);
+      if (!res.ok) {
+        if (res.conflict) {
+          set({ syncStatus: 'conflict', conflictData: buildConflictPayload(localSnap, res.remoteSnapshot, res.remoteRevision, res.remoteUpdatedAt), lastSyncError: null, lastSyncCorsBlocked: false });
+          return { ok: false, conflict: true };
+        }
+        set({ syncStatus: 'error', lastSyncError: res.error, lastSyncCorsBlocked: Boolean(res.corsBlocked) });
+        return { ok: false, corsBlocked: res.corsBlocked, error: res.error };
+      }
+      set((s) => ({
+        syncStatus: 'synced', hasUnsyncedChanges: false, lastSyncError: null, lastSyncCorsBlocked: false, conflictData: null,
+        syncConfig: { ...s.syncConfig, fileName: res.resolvedFileName, remoteRevision: res.remoteRevision, lastSyncedAt: res.remoteUpdatedAt ?? new Date().toISOString() },
+      }));
+      return { ok: true };
+    },
+
+    resolveConflict: async (strategy) => {
+      const conflict = get().conflictData;
+      if (!conflict) return;
+      if (strategy === 'keep-local') { set({ conflictData: null }); await get().syncPush(true); return; }
+      if (strategy === 'use-remote') {
+        set((s) => ({
+          ...applySnap(conflict.remoteSnapshot, s.categories), syncStatus: 'synced', hasUnsyncedChanges: false,
+          conflictData: null, lastSyncError: null,
+          syncConfig: { ...s.syncConfig, remoteRevision: conflict.remoteRevision, lastSyncedAt: conflict.remoteUpdatedAt ?? new Date().toISOString() },
+        }));
+        return;
+      }
+      const merged = smartMergeSnapshots(conflict.localSnapshot, conflict.remoteSnapshot);
+      set((s) => ({
+        ...applySnap(merged, s.categories), syncStatus: 'idle', hasUnsyncedChanges: true,
+        conflictData: null, lastSyncError: null,
+        syncConfig: { ...s.syncConfig, remoteRevision: conflict.remoteRevision },
+      }));
+    },
+
+    dismissConflict: () => set({ conflictData: null, syncStatus: 'idle' }),
+    exportSnapshotJson: () => JSON.stringify(buildSyncSnapshot(get()), null, 2),
+    importSnapshotJson: (raw) => {
+      const parsed = parseSyncSnapshot(raw, buildSyncSnapshot(get()).preferences);
+      if (!parsed.ok) return { ok: false, error: parsed.error };
+      set((s) => ({ ...applySnap(parsed.data, s.categories), ...(s.syncConfig.provider === 'github-gist' ? { hasUnsyncedChanges: true } : {}) }));
+      return { ok: true };
+    },
+  };
+}

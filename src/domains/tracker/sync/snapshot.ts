@@ -1,0 +1,151 @@
+/**
+ * Snapshot serialization, validation, conflict diffing, and smart-merge helpers.
+ */
+
+import { parseTaskItem } from '../schema';
+import { mergeCategories } from '../storeReducers';
+import type { Category, DeletedTask, TaskItem } from '../types';
+import type { ConflictPayload, SyncPreferences, SyncSnapshot } from './types';
+
+interface SnapshotSource {
+  readonly tasks: readonly TaskItem[];
+  readonly deletedTasks: readonly DeletedTask[];
+  readonly categories: readonly Category[];
+  readonly neonAccent: string;
+  readonly headerMottos: readonly string[];
+  readonly mottoRotationMode: SyncPreferences['mottoRotationMode'];
+  readonly mottoIntervalMinutes: number;
+  readonly activeMottoIndex: number;
+  readonly scheduleMode: SyncPreferences['scheduleMode'];
+  readonly taskLayoutMode: SyncPreferences['taskLayoutMode'];
+  readonly defaultView: SyncPreferences['defaultView'];
+  readonly timeFormat: SyncPreferences['timeFormat'];
+  readonly dateFormatPreset: SyncPreferences['dateFormatPreset'];
+  readonly showNavClock: boolean;
+  readonly clock24h: boolean;
+  readonly requireTwoStepDelete: boolean;
+}
+
+/** Build a serializable v1 SyncSnapshot from current tracker store state. */
+export function buildSyncSnapshot(s: SnapshotSource): SyncSnapshot {
+  return {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    tasks: s.tasks,
+    deletedTasks: s.deletedTasks,
+    categories: s.categories,
+    preferences: {
+      neonAccent: s.neonAccent, headerMottos: s.headerMottos,
+      mottoRotationMode: s.mottoRotationMode, mottoIntervalMinutes: s.mottoIntervalMinutes,
+      activeMottoIndex: s.activeMottoIndex, scheduleMode: s.scheduleMode,
+      taskLayoutMode: s.taskLayoutMode, defaultView: s.defaultView,
+      timeFormat: s.timeFormat, dateFormatPreset: s.dateFormatPreset,
+      showNavClock: s.showNavClock, clock24h: s.clock24h, requireTwoStepDelete: s.requireTwoStepDelete,
+    },
+  };
+}
+
+/** Parse and validate raw JSON into a SyncSnapshot, tolerating legacy task-only envelopes. */
+export function parseSyncSnapshot(raw: string, fallbackPrefs: SyncPreferences): { ok: true; data: SyncSnapshot } | { ok: false; error: string } {
+  if (!raw.trim()) return { ok: false, error: 'Snapshot JSON is empty.' };
+  let obj: unknown;
+  try { obj = JSON.parse(raw); } catch (e) {
+    return { ok: false, error: `Invalid JSON: ${e instanceof Error ? e.message : 'parse error'}` };
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    return { ok: false, error: 'Expected a JSON snapshot object.' };
+  }
+  const rec = obj as Record<string, unknown>;
+  const rawTasks = Array.isArray(rec.tasks) ? rec.tasks : [];
+  const tasks: TaskItem[] = [];
+  for (let i = 0; i < rawTasks.length; i++) {
+    const res = parseTaskItem(rawTasks[i], `tasks[${i}]`);
+    if (!res.ok) return { ok: false, error: `tasks[${i}]: ${res.errors[0]?.message ?? 'Invalid task.'}` };
+    tasks.push(res.data);
+  }
+  const deletedTasks: DeletedTask[] = [];
+  if (Array.isArray(rec.deletedTasks)) {
+    for (const d of rec.deletedTasks) {
+      if (!d || typeof d !== 'object') continue;
+      const res = parseTaskItem(d, 'deletedTask');
+      const deletedAt = typeof (d as Record<string, unknown>).deletedAt === 'string' ? String((d as Record<string, unknown>).deletedAt) : new Date().toISOString();
+      if (res.ok) deletedTasks.push({ ...res.data, deletedAt });
+    }
+  }
+  const categories: Category[] = Array.isArray(rec.categories)
+    ? rec.categories.filter((c): c is Category => !!c && typeof c === 'object' && typeof (c as Category).id === 'string' && typeof (c as Category).name === 'string' && typeof (c as Category).color === 'string')
+    : [];
+  const prefObj = rec.preferences && typeof rec.preferences === 'object' ? (rec.preferences as Partial<SyncPreferences>) : {};
+  return {
+    ok: true,
+    data: {
+      version: 1,
+      exportedAt: typeof rec.exportedAt === 'string' ? rec.exportedAt : new Date().toISOString(),
+      tasks, deletedTasks, categories,
+      preferences: { ...fallbackPrefs, ...prefObj },
+    },
+  };
+}
+
+/** Build structured conflict metadata comparing local and remote snapshots. */
+export function buildConflictPayload(
+  localSnapshot: SyncSnapshot, remoteSnapshot: SyncSnapshot, remoteRevision: string, remoteUpdatedAt?: string,
+): ConflictPayload {
+  const localIds = new Set(localSnapshot.tasks.map((t) => t.id));
+  const remoteIds = new Set(remoteSnapshot.tasks.map((t) => t.id));
+  return {
+    localSnapshot, remoteSnapshot, remoteRevision, remoteUpdatedAt,
+    summary: {
+      localCount: localSnapshot.tasks.length,
+      remoteCount: remoteSnapshot.tasks.length,
+      localOnlyIds: localSnapshot.tasks.filter((t) => !remoteIds.has(t.id)).map((t) => t.id),
+      remoteOnlyIds: remoteSnapshot.tasks.filter((t) => !localIds.has(t.id)).map((t) => t.id),
+    },
+  };
+}
+
+const taskTimestamp = (t: TaskItem): number => {
+  const u = Date.parse(t.updatedAt) || 0;
+  const c = t.completedAt ? Date.parse(t.completedAt) || 0 : 0;
+  return Math.max(u, c);
+};
+
+/** Merge local & remote snapshots keeping newer tasks by updatedAt/completedAt and unioning Recycle Bin. */
+export function smartMergeSnapshots(local: SyncSnapshot, remote: SyncSnapshot): SyncSnapshot {
+  const byId = new Map<string, TaskItem>();
+  for (const t of remote.tasks) byId.set(t.id, t);
+  for (const t of local.tasks) {
+    const existing = byId.get(t.id);
+    if (!existing || taskTimestamp(t) >= taskTimestamp(existing)) byId.set(t.id, t);
+  }
+  const delMap = new Map<string, DeletedTask>();
+  for (const d of [...remote.deletedTasks, ...local.deletedTasks]) {
+    const prev = delMap.get(d.id);
+    if (!prev || d.deletedAt > prev.deletedAt) delMap.set(d.id, d);
+  }
+  // If a task was edited strictly after its deletedAt timestamp, keep the live copy.
+  for (const [id, del] of [...delMap.entries()]) {
+    const live = byId.get(id);
+    if (live && taskTimestamp(live) > (Date.parse(del.deletedAt) || 0)) delMap.delete(id);
+    else if (live) byId.delete(id);
+  }
+  return {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    tasks: [...byId.values()],
+    deletedTasks: [...delMap.values()],
+    categories: mergeCategories(local.categories, remote.categories),
+    preferences: local.preferences,
+  };
+}
+
+/** Trigger a client-side JSON download for manual backups. */
+export function downloadSnapshotJson(snapshot: SyncSnapshot, prefix = 'kd-tracker-backup'): void {
+  const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${prefix}-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}

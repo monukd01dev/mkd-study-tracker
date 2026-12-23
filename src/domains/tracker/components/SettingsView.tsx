@@ -11,6 +11,7 @@ import type { AppView, ScheduleMode, TimeFormat, TrackerSnapshot } from '../type
 import { CategorySettingsCard } from './CategorySettingsCard';
 import { DateTimeSettingsCard } from './DateTimeSettingsCard';
 import { DemoDataCard } from './DemoDataCard';
+import { GistSyncSettingsCard } from './GistSyncSettingsCard';
 import { MottoSettingsCard } from './MottoSettingsCard';
 
 const BORDER = { borderColor: 'var(--oled-border)' } as const;
@@ -139,6 +140,8 @@ export function SettingsView() {
       </div>
 
       <CategorySettingsCard categories={categories} tasks={tasks} onAdd={addCategory} onUpdate={updateCategory} onRemove={removeCategory} />
+
+      <GistSyncSettingsCard />
 
       <DemoDataCard taskCount={tasks.length} onLoadDemo={loadDemoData} onClearAllTasks={clearAllTasks} />
 

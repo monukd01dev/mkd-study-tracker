@@ -1,9 +1,9 @@
 /**
- * Root application shell syncing the dynamic OLED neon accent, observing hero
- * date visibility, and wiring views, filters, Recycle Bin, and 2-step delete.
+ * Root application shell syncing the OLED neon accent, running initial Gist
+ * auto-pull, guarding unsaved exits, and wiring views, Recycle Bin, and sync UI.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { ChevronDown, ChevronUp, FileJson, ListTodo, Plus, Sparkles } from 'lucide-react';
 import { AppHeader } from './components/layout/AppHeader';
@@ -12,9 +12,12 @@ import { AddTaskModal } from './domains/tracker/components/AddTaskModal';
 import { AppendSubtasksModal } from './domains/tracker/components/AppendSubtasksModal';
 import { CategoryBoardView } from './domains/tracker/components/CategoryBoardView';
 import { DeleteTaskDialog } from './domains/tracker/components/DeleteTaskDialog';
+import { FloatingSyncFab } from './domains/tracker/components/FloatingSyncFab';
 import { ImportJsonModal } from './domains/tracker/components/ImportJsonModal';
 import { HeroInsightsPane } from './domains/tracker/components/insights/HeroInsightsPane';
 import { SettingsView } from './domains/tracker/components/SettingsView';
+import { SyncConflictModal } from './domains/tracker/components/SyncConflictModal';
+import { SyncLoadingOverlay } from './domains/tracker/components/SyncLoadingOverlay';
 import { TaskCard } from './domains/tracker/components/TaskCard';
 import { TaskRow } from './domains/tracker/components/TaskRow';
 import { TrashBinView } from './domains/tracker/components/TrashBinView';
@@ -22,10 +25,12 @@ import { UpcomingSection } from './domains/tracker/components/UpcomingSection';
 import { contrastTextForHex, hexToRgbString } from './domains/tracker/defaults';
 import { partitionTasksBySchedule } from './domains/tracker/heroInsights';
 import { useTrackerStore } from './domains/tracker/store';
+import { readToken } from './domains/tracker/sync/tokenVault';
 import { filterTasksByQuery, sortTasksCompletedLast } from './domains/tracker/taskOrdering';
 import type { AppView, DeletedTask, TaskFilter, TaskItem, TaskPriority } from './domains/tracker/types';
 import { useHeroVisibility } from './hooks/useHeroVisibility';
 import { useTheme } from './hooks/useTheme';
+import { useUnsavedSyncGuard } from './hooks/useUnsavedSyncGuard';
 
 export function App() {
   const { theme, toggleTheme } = useTheme();
@@ -33,8 +38,10 @@ export function App() {
   const {
     tasks, deletedTasks, categories, neonAccent, headerMottos, mottoRotationMode, mottoIntervalMinutes, activeMottoIndex,
     scheduleMode, taskLayoutMode, defaultView, timeFormat, dateFormatPreset, showNavClock, clock24h, requireTwoStepDelete,
+    syncConfig, syncStatus, hasUnsyncedChanges, lastSyncError, conflictData,
     addTask, updateTask, importJsonTasks, appendSubtasksFromJson, toggleSubtask, toggleRevision,
     removeTask, restoreTask, deleteTaskPermanently, emptyTrash, setScheduleMode, setTaskLayoutMode, loadDemoData,
+    syncPull, syncPush, resolveConflict, dismissConflict,
   } = useTrackerStore();
 
   const [activeView, setActiveView] = useState<AppView>(defaultView);
@@ -48,7 +55,21 @@ export function App() {
   const [pendingDelete, setPendingDelete] = useState<{ task: TaskItem; permanent: boolean } | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [showOffDay, setShowOffDay] = useState(false);
+  const [isInitialPull, setIsInitialPull] = useState(false);
+  const didAutoPullRef = useRef(false);
   const isHeroDateVisible = useHeroVisibility(activeView === 'tasks');
+
+  useUnsavedSyncGuard(syncConfig.provider === 'github-gist', hasUnsyncedChanges);
+
+  useEffect(() => {
+    if (didAutoPullRef.current) return;
+    didAutoPullRef.current = true;
+    const token = readToken(syncConfig.tokenStorageMode);
+    if (syncConfig.provider === 'github-gist' && syncConfig.autoPullOnOpen && syncConfig.gistId.trim() && token) {
+      setIsInitialPull(true);
+      void syncPull({ silent: true }).finally(() => setIsInitialPull(false));
+    }
+  }, [syncConfig.provider, syncConfig.autoPullOnOpen, syncConfig.gistId, syncConfig.tokenStorageMode, syncPull]);
 
   useEffect(() => {
     const root = document.documentElement.style;
@@ -69,19 +90,12 @@ export function App() {
   }, [filtered, scheduleMode]);
 
   const requestDelete = (taskId: string) => {
-    if (!requireTwoStepDelete) { removeTask(taskId); return; }
+    if (!requireTwoStepDelete) return removeTask(taskId);
     const target = tasks.find((t) => t.id === taskId);
     if (target) setPendingDelete({ task: target, permanent: false });
   };
-  const requestPermanentDelete = (task: DeletedTask) => {
-    if (!requireTwoStepDelete) { deleteTaskPermanently(task.id); return; }
-    setPendingDelete({ task, permanent: true });
-  };
-  const confirmDelete = (taskId: string) => {
-    if (pendingDelete?.permanent) deleteTaskPermanently(taskId);
-    else removeTask(taskId);
-    setPendingDelete(null);
-  };
+  const requestPermanentDelete = (task: DeletedTask) => requireTwoStepDelete ? setPendingDelete({ task, permanent: true }) : deleteTaskPermanently(task.id);
+  const confirmDelete = (taskId: string) => { if (pendingDelete?.permanent) deleteTaskPermanently(taskId); else removeTask(taskId); setPendingDelete(null); };
 
   const contextLabel = activeBucket === 'all' ? 'All Tasks' : `${isAuto ? 'Auto: ' : ''}${activeBucket === 'weekend' ? 'Weekend Mode' : 'Weekday Mode'}`;
   const openAddModal = () => { setEditingTask(null); setIsTaskModalOpen(true); };
@@ -103,32 +117,25 @@ export function App() {
           onSelectView={setActiveView} onToggleTheme={toggleTheme} onOpenAddModal={openAddModal} onOpenImportModal={() => setIsImportOpen(true)}
         />
 
-        <main className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-6xl px-4 py-7 pb-24 sm:px-6 lg:px-8">
           <AnimatePresence mode="wait">
             {activeView === 'settings' ? (
               <motion.div key="settings" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition}><SettingsView /></motion.div>
             ) : activeView === 'trash' ? (
-              <motion.div key="trash" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition}>
-                <TrashBinView deletedTasks={deletedTasks} categories={categories} dateFormatPreset={dateFormatPreset} clock24h={clock24h} onRestore={restoreTask} onDeleteForever={requestPermanentDelete} onEmptyTrash={emptyTrash} />
-              </motion.div>
+              <motion.div key="trash" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition}><TrashBinView deletedTasks={deletedTasks} categories={categories} dateFormatPreset={dateFormatPreset} clock24h={clock24h} onRestore={restoreTask} onDeleteForever={requestPermanentDelete} onEmptyTrash={emptyTrash} /></motion.div>
             ) : activeView === 'categories' ? (
-              <motion.div key="categories" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition}>
-                <CategoryBoardView tasks={tasks} categories={categories} timeFormat={timeFormat} dateFormatPreset={dateFormatPreset} taskLayoutMode={taskLayoutMode} onEditTask={openEditModal} onOpenAppendSubtasks={setAppendTarget} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} onRemoveTask={requestDelete} />
-              </motion.div>
+              <motion.div key="categories" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition}><CategoryBoardView tasks={tasks} categories={categories} timeFormat={timeFormat} dateFormatPreset={dateFormatPreset} taskLayoutMode={taskLayoutMode} onEditTask={openEditModal} onOpenAppendSubtasks={setAppendTarget} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} onRemoveTask={requestDelete} /></motion.div>
             ) : activeView === 'upcoming' ? (
-              <motion.div key="upcoming" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition}>
-                <UpcomingSection tasks={tasks} categories={categories} timeFormat={timeFormat} onEditTask={openEditModal} onOpenAppendSubtasks={setAppendTarget} />
-              </motion.div>
+              <motion.div key="upcoming" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition}><UpcomingSection tasks={tasks} categories={categories} timeFormat={timeFormat} onEditTask={openEditModal} onOpenAppendSubtasks={setAppendTarget} /></motion.div>
             ) : (
               <motion.div key="tasks" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition} className="space-y-6">
                 <HeroInsightsPane tasks={tasks} categories={categories} theme={theme} neonAccent={neonAccent} timeFormat={timeFormat} dateFormatPreset={dateFormatPreset} />
                 <TaskFilterBar contextLabel={contextLabel} activeCount={primary.length} totalCount={tasks.length} categories={categories} searchQuery={searchQuery} statusFilter={statusFilter} priorityFilter={priorityFilter} categoryFilter={categoryFilter} scheduleMode={scheduleMode} taskLayoutMode={taskLayoutMode} onSearchChange={setSearchQuery} onStatusChange={setStatusFilter} onPriorityChange={setPriorityFilter} onCategoryChange={setCategoryFilter} onSetScheduleMode={setScheduleMode} onSetTaskLayoutMode={setTaskLayoutMode} />
-
                 {tasks.length === 0 ? (
                   <section aria-label="Empty task list" className="card mx-auto flex max-w-xl flex-col items-center p-10 text-center sm:p-12">
                     <span className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl border" style={{ backgroundColor: 'var(--oled-surface)', borderColor: 'var(--oled-border)' }}><ListTodo className="accent-main h-7 w-7" aria-hidden="true" /></span>
                     <h2 className="text-2xl font-semibold sm:text-3xl">No Tasks Queued Yet</h2>
-                    <p className="mt-2 max-w-md text-sm">Add a study task manually or paste a playlist JSON payload to start tracking durations and revisions.</p>
+                    <p className="mt-2 max-w-md text-sm">Add a study task manually, import JSON, or preview with demo data.</p>
                     <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
                       <button type="button" onClick={openAddModal} className="button text-sm"><Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" /><span>Add First Task</span></button>
                       <button type="button" onClick={() => setIsImportOpen(true)} className="button button--ghost text-sm"><FileJson className="accent-blue h-4 w-4" aria-hidden="true" /><span>Import JSON</span></button>
@@ -136,19 +143,13 @@ export function App() {
                     </div>
                   </section>
                 ) : primary.length === 0 && secondary.length === 0 ? (
-                  <div className="card p-8 text-center">
-                    <p className="heading-ink text-base font-semibold">No matching tasks</p>
-                    <p className="mt-1 text-xs">Try clearing your search or adjusting the status, priority, or category filters.</p>
-                  </div>
+                  <div className="card p-8 text-center"><p className="heading-ink text-base font-semibold">No matching tasks</p><p className="mt-1 text-xs">Try clearing your search or adjusting filters.</p></div>
                 ) : (
                   <>
                     <section aria-label="Active schedule tasks" className={listClass}><AnimatePresence mode="popLayout">{primary.map(renderItem)}</AnimatePresence></section>
                     {secondary.length > 0 && (
                       <section aria-label="Off-day tasks" className="space-y-3">
-                        <button type="button" onClick={() => setShowOffDay((p) => !p)} aria-expanded={showOffDay} className="button button--ghost w-full justify-between text-xs uppercase tracking-wider">
-                          <span>Other-day tasks ({secondary.length})</span>
-                          {showOffDay ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
-                        </button>
+                        <button type="button" onClick={() => setShowOffDay((p) => !p)} aria-expanded={showOffDay} className="button button--ghost w-full justify-between text-xs uppercase tracking-wider"><span>Other-day tasks ({secondary.length})</span>{showOffDay ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}</button>
                         {showOffDay && <div className={`${listClass} opacity-85`}>{secondary.map(renderItem)}</div>}
                       </section>
                     )}
@@ -159,6 +160,9 @@ export function App() {
           </AnimatePresence>
         </main>
 
+        <FloatingSyncFab syncConfig={syncConfig} syncStatus={syncStatus} hasUnsyncedChanges={hasUnsyncedChanges} lastSyncError={lastSyncError} onPull={() => void syncPull()} onPush={() => void syncPush(false)} onOpenSettings={() => setActiveView('settings')} />
+        <SyncLoadingOverlay isOpen={isInitialPull} />
+        <SyncConflictModal conflict={conflictData} dateFormatPreset={dateFormatPreset} clock24h={clock24h} onResolve={(st) => void resolveConflict(st)} onDismiss={dismissConflict} />
         <AddTaskModal isOpen={isTaskModalOpen} editingTask={editingTask} categories={categories} onClose={() => { setIsTaskModalOpen(false); setEditingTask(null); }} onAddTask={addTask} onUpdateTask={updateTask} />
         <AppendSubtasksModal task={appendTarget} timeFormat={timeFormat} onClose={() => setAppendTarget(null)} onAppend={appendSubtasksFromJson} />
         <ImportJsonModal isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} onImport={importJsonTasks} />
