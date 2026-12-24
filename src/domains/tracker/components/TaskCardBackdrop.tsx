@@ -4,7 +4,7 @@
  * 2. Directional obsidian scrim guaranteeing WCAG AA foreground contrast.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { resolveTaskBackgroundPreset, sanitizeBackgroundUrl } from '../backgroundPresets';
 
 interface TaskCardBackdropProps {
@@ -22,6 +22,7 @@ export function TaskCardBackdrop({
 }: TaskCardBackdropProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const safeUrl = sanitizeBackgroundUrl(backgroundUrl);
+  useEffect(() => { setImgFailed(false); }, [safeUrl]);
   const preset = resolveTaskBackgroundPreset(taskId, categoryId, backgroundPresetId);
   const showImage = Boolean(safeUrl) && !imgFailed;
 

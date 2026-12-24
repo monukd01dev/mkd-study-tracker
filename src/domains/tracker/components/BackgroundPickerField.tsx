@@ -67,7 +67,7 @@ export function BackgroundPickerField({
       {/* Preset Swatches */}
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Background gradient presets">
         {BACKGROUND_PRESETS.map((p) => {
-          const selected = backgroundPresetId === p.id;
+          const selected = !(hasUrl && urlValid) && backgroundPresetId === p.id;
           return (
             <button
               key={p.id}

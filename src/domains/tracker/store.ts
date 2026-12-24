@@ -72,7 +72,7 @@ export const useTrackerStore = create<TrackerState>()(
         return parsed;
       },
       updateTask: (taskId, updated) => set((s) => ({
-        tasks: s.tasks.map((t) => (t.id === taskId ? { ...t, ...updated, id: t.id, createdAt: t.createdAt, updatedAt: new Date().toISOString() } : t)),
+        tasks: s.tasks.map((t) => (t.id === taskId ? { ...updated, id: t.id, createdAt: t.createdAt, updatedAt: new Date().toISOString() } : t)),
         ...dirtyFlag(s),
       })),
       importJsonTasks: (rawJson) => {
