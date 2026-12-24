@@ -9,6 +9,8 @@ import { useReducedMotion } from 'framer-motion';
 import { ExternalLink, Flag, GripVertical, ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
 import { computeTaskHours, formatDuration } from '../metrics';
+import { computeReadingPercent, isReadingTask } from '../profiles';
+import { useTrackerStore } from '../store';
 import type { Category, DateFormatPreset, TaskItem, TaskPriority, TimeFormat } from '../types';
 import { TaskDatesStrip } from './TaskDatesStrip';
 
@@ -40,10 +42,14 @@ export function TaskRow({
     id: task.id, disabled: !enableDrag,
   });
 
+  const profiles = useTrackerStore((s) => s.profiles);
+  const readingMode = isReadingTask(task, profiles);
   const hours = computeTaskHours(task);
   const doneMin = Math.round(hours.completed * 60);
   const remMin = Math.round(hours.remaining * 60);
-  const pct = hours.total > 0 ? Math.min(100, Math.round((hours.completed / hours.total) * 100)) : task.completed ? 100 : 0;
+  const pct = readingMode && task.reading?.totalPages
+    ? computeReadingPercent(task.reading)
+    : (hours.total > 0 ? Math.min(100, Math.round((hours.completed / hours.total) * 100)) : task.completed ? 100 : 0);
   const doneCount = task.subtasks.filter((s) => s.completed).length;
   const catColor = category?.color ?? 'var(--oled-blue)';
   const catLabel = category?.name ?? task.category;
@@ -125,9 +131,11 @@ export function TaskRow({
         <div className="flex flex-wrap items-center gap-3 lg:shrink-0">
           <div className="flex flex-col items-start gap-1 sm:items-end">
             <div className="flex items-center gap-2 text-xs font-medium">
-              <span className="accent-main">{formatDuration(doneMin, timeFormat)}</span>
-              <span className="opacity-50">/</span>
-              <span>{formatDuration(remMin, timeFormat)} left</span>
+              {readingMode ? (
+                <span className="accent-main">Page {task.reading?.currentPage ?? 0} / {task.reading?.totalPages ?? 0} ({pct}%)</span>
+              ) : (
+                <><span className="accent-main">{formatDuration(doneMin, timeFormat)}</span><span className="opacity-50">/</span><span>{formatDuration(remMin, timeFormat)} left</span></>
+              )}
               <span className="code inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px]">
                 <ListChecks className="accent-main h-3 w-3" aria-hidden="true" />
                 {doneCount}/{task.subtasks.length}

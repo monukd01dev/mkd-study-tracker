@@ -14,13 +14,49 @@ export const NEON_PRESETS: readonly { label: string; hex: string }[] = [
   { label: 'Cyber Purple', hex: '#BF00FF' },
 ];
 
-export const DEFAULT_CATEGORIES: readonly Category[] = [
-  { id: 'playlist', name: 'Playlist', color: '#0080FF', isDefault: true },
-  { id: 'course', name: 'Course', color: '#39FF14', isDefault: true },
-  { id: 'dsa', name: 'DSA', color: '#FFD700', isDefault: true },
-  { id: 'reading', name: 'Reading', color: '#BF00FF', isDefault: true },
-  { id: 'general', name: 'General', color: '#9CA3AF', isDefault: true },
+export const DEFAULT_STUDY_CATEGORIES: readonly Category[] = [
+  { id: 'playlist', name: 'Playlist', color: '#0080FF', mode: 'study', isDefault: true },
+  { id: 'course', name: 'Course', color: '#39FF14', mode: 'study', isDefault: true },
+  { id: 'dsa', name: 'DSA', color: '#FFD700', mode: 'study', isDefault: true },
+  { id: 'gate', name: 'GATE', color: '#22D3EE', mode: 'study', isDefault: true },
+  { id: 'college', name: 'College', color: '#BF00FF', mode: 'study', isDefault: true },
+  { id: 'general', name: 'General', color: '#9CA3AF', mode: 'study', isDefault: true },
 ];
+
+export const DEFAULT_READER_CATEGORIES: readonly Category[] = [
+  { id: 'fiction', name: 'Fiction', color: '#F472B6', mode: 'reader', isDefault: true },
+  { id: 'tech', name: 'Tech', color: '#0080FF', mode: 'reader', isDefault: true },
+  { id: 'philosophy', name: 'Philosophy', color: '#FFD700', mode: 'reader', isDefault: true },
+  { id: 'biographies', name: 'Biographies', color: '#34D399', mode: 'reader', isDefault: true },
+  { id: 'reader-general', name: 'General', color: '#9CA3AF', mode: 'reader', isDefault: true },
+];
+
+export const DEFAULT_CATEGORIES: readonly Category[] = [
+  ...DEFAULT_STUDY_CATEGORIES,
+  ...DEFAULT_READER_CATEGORIES,
+];
+
+const READER_CAT_IDS = new Set(['reading', 'fiction', 'tech', 'philosophy', 'biographies', 'reader-general']);
+
+/** Infer a category's mode safely for legacy snapshots missing explicit mode. */
+export function inferCategoryMode(cat: Category): 'reader' | 'study' {
+  if (cat.mode === 'reader' || cat.mode === 'study') return cat.mode;
+  return READER_CAT_IDS.has(cat.id) ? 'reader' : 'study';
+}
+
+/** Ensure persisted/imported categories have mode tags and include defaults for both modes. */
+export function migrateCategoriesMode(raw: readonly Category[]): Category[] {
+  const tagged = raw.map((c) => (c.mode ? c : { ...c, mode: inferCategoryMode(c) }));
+  const ids = new Set(tagged.map((c) => c.id));
+  const out = [...tagged];
+  if (!out.some((c) => c.mode === 'reader')) {
+    for (const rc of DEFAULT_READER_CATEGORIES) if (!ids.has(rc.id)) { ids.add(rc.id); out.push(rc); }
+  }
+  if (!out.some((c) => c.mode === 'study')) {
+    for (const sc of DEFAULT_STUDY_CATEGORIES) if (!ids.has(sc.id)) { ids.add(sc.id); out.push(sc); }
+  }
+  return out;
+}
 
 const HEX_RE = /^#([0-9a-fA-F]{6})$/;
 

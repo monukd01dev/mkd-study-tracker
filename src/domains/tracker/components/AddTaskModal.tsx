@@ -8,6 +8,7 @@ import { arrayMove } from '@dnd-kit/sortable';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, Plus, Save, Trash2, X } from 'lucide-react';
 import { parseTaskItem } from '../schema';
+import { useTrackerStore } from '../store';
 import type { Category, ParseResult, ScheduleType, TaskItem, TaskPriority, ValidationIssue } from '../types';
 import { BackgroundPickerField } from './BackgroundPickerField';
 import { SubtaskEditorList } from './SubtaskEditorList';
@@ -77,10 +78,7 @@ export function AddTaskModal({ isOpen, editingTask = null, categories, onClose, 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const cat = categories.find((c) => c.id === categoryId);
-    const payload = draftsToPayload({
-      editingTask, title, categoryId, categoryName: cat?.name ?? 'general', priority, scheduleType,
-      startDate, targetEndDate, backgroundUrl, backgroundPresetId, estimatedHours, links, subtasks,
-    });
+    const payload = { profileId: editingTask?.profileId ?? (useTrackerStore.getState().activeProfileIds[0] ?? 'gate'), ...draftsToPayload({ editingTask, title, categoryId, categoryName: cat?.name ?? 'general', priority, scheduleType, startDate, targetEndDate, backgroundUrl, backgroundPresetId, estimatedHours, links, subtasks }) };
     if (editingTask && onUpdateTask) {
       const parsed = parseTaskItem(payload, 'task');
       if (!parsed.ok) { setErrors(parsed.errors); return; }

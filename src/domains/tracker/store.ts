@@ -5,8 +5,10 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { DEFAULT_CATEGORIES, DEFAULT_HEADER_MOTTO, DEFAULT_NEON_ACCENT, normalizeHexColor, slugifyCategory } from './defaults';
+import { DEFAULT_CATEGORIES, DEFAULT_HEADER_MOTTO, DEFAULT_NEON_ACCENT, migrateCategoriesMode, normalizeHexColor, slugifyCategory } from './defaults';
 import { clampMottoInterval } from './mottoSelector';
+import { DEFAULT_PROFILES, migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles } from './profiles';
+import { createProfileSlice, type ProfileSlice } from './profileSlice';
 import { parseBulkTasksJson, parseTaskItem } from './schema';
 import { buildDemoTrackerSeed } from './seedData';
 import { applyAppendSubtasks, applyRemoveCategory, applyToggleRevision, applyToggleSubtask, mergeCategories, mergeTasksById, moveSubtaskById, moveTaskById } from './storeReducers';
@@ -16,7 +18,7 @@ import type {
   ScheduleMode, Subtask, TaskFilter, TaskItem, TaskLayoutMode, TimeFormat,
 } from './types';
 
-export interface TrackerState extends SyncSlice {
+export interface TrackerState extends SyncSlice, ProfileSlice {
   readonly tasks: readonly TaskItem[];
   readonly deletedTasks: readonly DeletedTask[];
   readonly categories: readonly Category[];
@@ -32,22 +34,21 @@ export interface TrackerState extends SyncSlice {
   readonly dateFormatPreset: DateFormatPreset;
   readonly showNavClock: boolean;
   readonly clock24h: boolean;
-  readonly requireTwoStepDelete: boolean;
-  readonly activeFilter: TaskFilter;
+  readonly requireTwoStepDelete: boolean; readonly hasSeededInitialData: boolean; readonly activeFilter: TaskFilter;
 
   addTask: (input: unknown) => ParseResult<TaskItem>; updateTask: (taskId: string, updated: TaskItem) => void;
   importJsonTasks: (rawJson: string) => ParseResult<TaskItem[]>; appendSubtasksFromJson: (taskId: string, subtasks: readonly Subtask[]) => void;
   toggleSubtask: (taskId: string, subtaskId: string) => void; toggleRevision: (taskId: string, subtaskId?: string) => void;
   removeTask: (taskId: string) => void; restoreTask: (taskId: string) => void; deleteTaskPermanently: (taskId: string) => void;
   reorderTasks: (activeId: string, overId: string) => void; reorderSubtasks: (taskId: string, activeId: string, overId: string) => void; emptyTrash: () => void; replaceAllTasks: (tasks: readonly TaskItem[]) => void;
-  addCategory: (name: string, color: string) => Category | null; updateCategory: (id: string, patch: { name?: string; color?: string }) => void;
+  addCategory: (name: string, color: string, mode?: 'reader' | 'study') => Category | null; updateCategory: (id: string, patch: { name?: string; color?: string }) => void;
   removeCategory: (id: string, reassignToId?: string) => boolean; setNeonAccent: (hex: string) => void; addHeaderMotto: (text: string) => void;
   removeHeaderMotto: (index: number) => void; setMottoRotationMode: (mode: MottoRotationMode) => void;
   setMottoIntervalMinutes: (minutes: number) => void; setActiveMottoIndex: (index: number) => void; resetHeaderMottos: () => void;
   setScheduleMode: (mode: ScheduleMode) => void; setTaskLayoutMode: (mode: TaskLayoutMode) => void; setDefaultView: (view: AppView) => void;
   setTimeFormat: (format: TimeFormat) => void; setDateFormatPreset: (preset: DateFormatPreset) => void; setShowNavClock: (show: boolean) => void;
   setClock24h: (use24h: boolean) => void; setRequireTwoStepDelete: (enabled: boolean) => void; setActiveFilter: (filter: TaskFilter) => void;
-  loadDemoData: (mode?: 'replace' | 'merge') => void; clearAllTasks: () => void; resetTracker: () => void;
+  loadDemoData: (mode?: 'replace' | 'merge') => void; seedFirstRunIfNeeded: () => void; clearAllTasks: () => void; resetTracker: () => void;
 }
 
 const DEFAULT_MOTTOS: readonly string[] = [DEFAULT_HEADER_MOTTO];
@@ -55,7 +56,7 @@ const DEFAULT_PREFS = {
   neonAccent: DEFAULT_NEON_ACCENT, headerMottos: DEFAULT_MOTTOS, mottoRotationMode: 'daily' as MottoRotationMode,
   mottoIntervalMinutes: 15, activeMottoIndex: 0, scheduleMode: 'auto' as ScheduleMode, taskLayoutMode: 'card' as TaskLayoutMode,
   defaultView: 'tasks' as AppView, timeFormat: 'base60' as TimeFormat, dateFormatPreset: 'ddd_d_mmm_yyyy' as DateFormatPreset,
-  showNavClock: false, clock24h: false, requireTwoStepDelete: true, activeFilter: 'all' as TaskFilter,
+  showNavClock: false, clock24h: false, requireTwoStepDelete: true, hasSeededInitialData: false, activeFilter: 'all' as TaskFilter,
 };
 const dirtyFlag = (s: TrackerState) => (s.syncConfig.provider === 'github-gist' ? { hasUnsyncedChanges: true } : {});
 
@@ -63,7 +64,7 @@ export const useTrackerStore = create<TrackerState>()(
   persist(
     (set, get) => ({
       tasks: [], deletedTasks: [], categories: DEFAULT_CATEGORIES, ...DEFAULT_PREFS,
-      ...createSyncSlice(set, get),
+      ...createSyncSlice(set, get), ...createProfileSlice(set, get),
 
       addTask: (input) => {
         const parsed = parseTaskItem(input, 'task');
@@ -101,15 +102,12 @@ export const useTrackerStore = create<TrackerState>()(
       reorderTasks: (a, b) => set((s) => ({ tasks: moveTaskById(s.tasks, a, b), ...dirtyFlag(s) })), reorderSubtasks: (tid, a, b) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === tid ? moveSubtaskById(t, a, b, new Date().toISOString()) : t)), ...dirtyFlag(s) })),
       emptyTrash: () => set((s) => ({ deletedTasks: [], ...dirtyFlag(s) })), replaceAllTasks: (tasks) => set((s) => ({ tasks: [...tasks], ...dirtyFlag(s) })),
 
-      addCategory: (name, color) => {
-        const clean = name.trim();
-        if (!clean) return null;
-        const base = slugifyCategory(clean);
+      addCategory: (name, color, mode = 'study') => {
+        const clean = name.trim(); if (!clean) return null; const base = slugifyCategory(clean);
         const existing = new Set(get().categories.map((c) => c.id));
         const id = existing.has(base) ? `${base}-${Date.now().toString(36).slice(-4)}` : base;
-        const created: Category = { id, name: clean, color: normalizeHexColor(color) };
-        set((s) => ({ categories: [...s.categories, created], ...dirtyFlag(s) }));
-        return created;
+        const created: Category = { id, name: clean, color: normalizeHexColor(color), mode };
+        set((s) => ({ categories: [...s.categories, created], ...dirtyFlag(s) })); return created;
       },
       updateCategory: (id, patch) => set((s) => ({
         categories: s.categories.map((c) => (c.id === id ? { ...c, ...(patch.name?.trim() ? { name: patch.name.trim() } : {}), ...(patch.color ? { color: normalizeHexColor(patch.color, c.color) } : {}) } : c)),
@@ -133,30 +131,31 @@ export const useTrackerStore = create<TrackerState>()(
       setMottoIntervalMinutes: (minutes) => set((s) => ({ mottoIntervalMinutes: clampMottoInterval(minutes), ...dirtyFlag(s) })),
       setActiveMottoIndex: (index) => set((s) => ({ activeMottoIndex: Math.max(0, Math.min(s.headerMottos.length - 1, Math.trunc(index))), ...dirtyFlag(s) })),
       resetHeaderMottos: () => set((s) => ({ headerMottos: DEFAULT_MOTTOS, activeMottoIndex: 0, mottoRotationMode: 'daily', mottoIntervalMinutes: 15, ...dirtyFlag(s) })),
-      setScheduleMode: (scheduleMode) => set((s) => ({ scheduleMode, ...dirtyFlag(s) })),
-      setTaskLayoutMode: (taskLayoutMode) => set((s) => ({ taskLayoutMode, ...dirtyFlag(s) })),
-      setDefaultView: (defaultView) => set((s) => ({ defaultView, ...dirtyFlag(s) })),
-      setTimeFormat: (timeFormat) => set((s) => ({ timeFormat, ...dirtyFlag(s) })),
-      setDateFormatPreset: (dateFormatPreset) => set((s) => ({ dateFormatPreset, ...dirtyFlag(s) })),
-      setShowNavClock: (showNavClock) => set((s) => ({ showNavClock, ...dirtyFlag(s) })),
-      setClock24h: (clock24h) => set((s) => ({ clock24h, ...dirtyFlag(s) })),
-      setRequireTwoStepDelete: (requireTwoStepDelete) => set((s) => ({ requireTwoStepDelete, ...dirtyFlag(s) })),
+      setScheduleMode: (scheduleMode) => set((s) => ({ scheduleMode, ...dirtyFlag(s) })), setTaskLayoutMode: (taskLayoutMode) => set((s) => ({ taskLayoutMode, ...dirtyFlag(s) })),
+      setDefaultView: (defaultView) => set((s) => ({ defaultView, ...dirtyFlag(s) })), setTimeFormat: (timeFormat) => set((s) => ({ timeFormat, ...dirtyFlag(s) })),
+      setDateFormatPreset: (dateFormatPreset) => set((s) => ({ dateFormatPreset, ...dirtyFlag(s) })), setShowNavClock: (showNavClock) => set((s) => ({ showNavClock, ...dirtyFlag(s) })),
+      setClock24h: (clock24h) => set((s) => ({ clock24h, ...dirtyFlag(s) })), setRequireTwoStepDelete: (requireTwoStepDelete) => set((s) => ({ requireTwoStepDelete, ...dirtyFlag(s) })),
       setActiveFilter: (activeFilter) => set({ activeFilter }),
       loadDemoData: (mode = 'replace') => {
         const seed = buildDemoTrackerSeed();
-        set((s) => ({ categories: mergeCategories(s.categories, seed.categories), tasks: mode === 'merge' ? mergeTasksById(s.tasks, seed.tasks) : seed.tasks, headerMottos: Array.from(new Set([...s.headerMottos, ...seed.headerMottos])), ...dirtyFlag(s) }));
+        set((s) => ({ categories: mergeCategories(s.categories, seed.categories), tasks: mode === 'merge' ? mergeTasksById(s.tasks, seed.tasks) : seed.tasks, headerMottos: Array.from(new Set([...s.headerMottos, ...seed.headerMottos])), hasSeededInitialData: true, ...dirtyFlag(s) }));
       },
-      clearAllTasks: () => set((s) => ({ tasks: [], ...dirtyFlag(s) })), resetTracker: () => set((s) => ({ tasks: [], deletedTasks: [], categories: DEFAULT_CATEGORIES, ...DEFAULT_PREFS, ...dirtyFlag(s) })),
+      seedFirstRunIfNeeded: () => {
+        const s = get(); if (s.hasSeededInitialData) return;
+        if (s.tasks.length > 0) { set({ hasSeededInitialData: true }); return; }
+        const seed = buildDemoTrackerSeed(); set((cur) => ({ categories: mergeCategories(cur.categories, seed.categories), tasks: seed.tasks, headerMottos: Array.from(new Set([...cur.headerMottos, ...seed.headerMottos])), hasSeededInitialData: true }));
+      },
+      clearAllTasks: () => set((s) => ({ tasks: [], hasSeededInitialData: true, ...dirtyFlag(s) })), resetTracker: () => set((s) => ({ tasks: [], deletedTasks: [], categories: DEFAULT_CATEGORIES, profiles: DEFAULT_PROFILES, activeProfileIds: [DEFAULT_PROFILES[0].id], ...DEFAULT_PREFS, hasSeededInitialData: true, ...dirtyFlag(s) })),
     }),
     {
       name: 'kd-tracker-store',
-      version: 5,
+      version: 7,
       partialize: (s) => ({
-        tasks: s.tasks, deletedTasks: s.deletedTasks, categories: s.categories, neonAccent: s.neonAccent,
+        tasks: s.tasks, deletedTasks: s.deletedTasks, categories: s.categories, profiles: s.profiles, activeProfileIds: s.activeProfileIds, neonAccent: s.neonAccent,
         headerMottos: s.headerMottos, mottoRotationMode: s.mottoRotationMode, mottoIntervalMinutes: s.mottoIntervalMinutes,
         activeMottoIndex: s.activeMottoIndex, scheduleMode: s.scheduleMode, taskLayoutMode: s.taskLayoutMode,
         defaultView: s.defaultView, timeFormat: s.timeFormat, dateFormatPreset: s.dateFormatPreset,
-        showNavClock: s.showNavClock, clock24h: s.clock24h, requireTwoStepDelete: s.requireTwoStepDelete,
+        showNavClock: s.showNavClock, clock24h: s.clock24h, requireTwoStepDelete: s.requireTwoStepDelete, hasSeededInitialData: s.hasSeededInitialData,
         syncConfig: s.syncConfig, hasUnsyncedChanges: s.hasUnsyncedChanges,
       }),
       migrate: (persisted) => {
@@ -169,7 +168,9 @@ export const useTrackerStore = create<TrackerState>()(
         if (typeof raw.clock24h !== 'boolean') raw.clock24h = false;
         if (!raw.syncConfig || typeof raw.syncConfig !== 'object') raw.syncConfig = DEFAULT_SYNC_CONFIG;
         if (typeof raw.hasUnsyncedChanges !== 'boolean') raw.hasUnsyncedChanges = false;
-        return raw;
+        const profiles = normalizeProfiles(raw.profiles); raw.profiles = profiles; raw.activeProfileIds = normalizeActiveProfileIds(raw.activeProfileIds, profiles);
+        if (Array.isArray(raw.categories)) raw.categories = migrateCategoriesMode(raw.categories as Category[]);
+        if (Array.isArray(raw.tasks)) raw.tasks = migrateTasksToProfiles(raw.tasks as TaskItem[], profiles[0].id); return raw;
       },
     },
   ),

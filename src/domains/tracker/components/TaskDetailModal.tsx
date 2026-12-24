@@ -9,7 +9,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ExternalLink, Flag, ListPlus, Pencil, X } from 'lucide-react';
 import { sanitizeBackgroundUrl } from '../backgroundPresets';
 import { computeTaskHours, formatDuration } from '../metrics';
+import { computeReadingPercent, isReadingTask } from '../profiles';
+import { useTrackerStore } from '../store';
 import type { Category, DateFormatPreset, TaskItem, TimeFormat } from '../types';
+import { ReadingProgressPanel } from './ReadingProgressPanel';
 import { SubtaskList } from './SubtaskList';
 import { TaskCardBackdrop } from './TaskCardBackdrop';
 import { TaskDatesStrip } from './TaskDatesStrip';
@@ -48,8 +51,9 @@ export function TaskDetailModal({
     };
   }, [task, onClose]);
 
-  const hours = task ? computeTaskHours(task) : { completed: 0, remaining: 0, total: 0 };
-  const pct = hours.total > 0 ? Math.min(100, Math.round((hours.completed / hours.total) * 100)) : task?.completed ? 100 : 0;
+  const profiles = useTrackerStore((s) => s.profiles); const updateTaskReading = useTrackerStore((s) => s.updateTaskReading);
+  const readingMode = task ? isReadingTask(task, profiles) : false; const hours = task ? computeTaskHours(task) : { completed: 0, remaining: 0, total: 0 };
+  const pct = readingMode && task?.reading?.totalPages ? computeReadingPercent(task.reading) : (hours.total > 0 ? Math.min(100, Math.round((hours.completed / hours.total) * 100)) : task?.completed ? 100 : 0);
   const doneCount = task ? task.subtasks.filter((s) => s.completed).length : 0;
   const catColor = category?.color ?? '#60a5fa';
   const transition = reduceMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const };
@@ -104,6 +108,8 @@ export function TaskDetailModal({
             {/* Scrollable Body */}
             <div className="flex-1 space-y-5 overflow-y-auto p-6">
               {task.description && <p className="text-sm">{task.description}</p>}
+
+              {readingMode && <ReadingProgressPanel reading={task.reading} onChange={(next) => updateTaskReading(task.id, next)} />}
 
               {task.resources.length > 0 && (
                 <div className="flex flex-wrap gap-2">

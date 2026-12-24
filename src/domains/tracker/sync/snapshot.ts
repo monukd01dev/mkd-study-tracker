@@ -2,6 +2,8 @@
  * Snapshot serialization, validation, conflict diffing, and smart-merge helpers.
  */
 
+import { migrateCategoriesMode } from '../defaults';
+import { DEFAULT_PROFILES, migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles, type Profile } from '../profiles';
 import { parseTaskItem } from '../schema';
 import { mergeCategories } from '../storeReducers';
 import type { Category, DeletedTask, TaskItem } from '../types';
@@ -11,6 +13,8 @@ interface SnapshotSource {
   readonly tasks: readonly TaskItem[];
   readonly deletedTasks: readonly DeletedTask[];
   readonly categories: readonly Category[];
+  readonly profiles: readonly Profile[];
+  readonly activeProfileIds: readonly string[];
   readonly neonAccent: string;
   readonly headerMottos: readonly string[];
   readonly mottoRotationMode: SyncPreferences['mottoRotationMode'];
@@ -34,6 +38,8 @@ export function buildSyncSnapshot(s: SnapshotSource): SyncSnapshot {
     tasks: s.tasks,
     deletedTasks: s.deletedTasks,
     categories: s.categories,
+    profiles: s.profiles,
+    activeProfileIds: s.activeProfileIds,
     preferences: {
       neonAccent: s.neonAccent, headerMottos: s.headerMottos,
       mottoRotationMode: s.mottoRotationMode, mottoIntervalMinutes: s.mottoIntervalMinutes,
@@ -76,12 +82,15 @@ export function parseSyncSnapshot(raw: string, fallbackPrefs: SyncPreferences): 
     ? rec.categories.filter((c): c is Category => !!c && typeof c === 'object' && typeof (c as Category).id === 'string' && typeof (c as Category).name === 'string' && typeof (c as Category).color === 'string')
     : [];
   const prefObj = rec.preferences && typeof rec.preferences === 'object' ? (rec.preferences as Partial<SyncPreferences>) : {};
+  const profiles = normalizeProfiles(rec.profiles);
+  const activeProfileIds = normalizeActiveProfileIds(rec.activeProfileIds, profiles);
+  const migratedTasks = migrateTasksToProfiles(tasks, profiles[0]?.id ?? DEFAULT_PROFILES[0].id);
   return {
     ok: true,
     data: {
       version: 1,
       exportedAt: typeof rec.exportedAt === 'string' ? rec.exportedAt : new Date().toISOString(),
-      tasks, deletedTasks, categories,
+      tasks: migratedTasks, deletedTasks, categories: migrateCategoriesMode(categories), profiles, activeProfileIds,
       preferences: { ...fallbackPrefs, ...prefObj },
     },
   };

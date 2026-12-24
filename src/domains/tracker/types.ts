@@ -36,11 +36,30 @@ export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
 export type ScheduleType = 'weekday' | 'weekend' | 'anytime';
 export type ScheduleMode = 'auto' | 'weekday' | 'weekend' | 'all';
 
+export type ReadingFormat = 'book' | 'ebook' | 'audiobook';
+export type ReadingStatus = 'queued' | 'reading' | 'finished';
+
+/** Optional page-based tracking metadata for Book Reader profile tasks. */
+export interface ReadingProgress {
+  readonly currentPage: number;
+  readonly totalPages: number;
+  readonly author?: string;
+  readonly format?: ReadingFormat;
+  readonly status?: ReadingStatus;
+  readonly notes?: string;
+  /** Local YYYY-MM-DD -> pages logged on that day for reading insights & heatmap. */
+  readonly dailyLog?: Readonly<Record<string, number>>;
+}
+
+export type AppMode = 'reader' | 'study';
+
 /** User-configurable or predefined category badge metadata. */
 export interface Category {
   readonly id: string;
   readonly name: string;
   readonly color: string;
+  readonly mode?: AppMode;
+  readonly profileId?: string;
   readonly isDefault?: boolean;
 }
 
@@ -57,6 +76,8 @@ export interface TaskItem {
   readonly description: string;
   readonly category: string;
   readonly categoryId: string;
+  readonly profileId?: string;
+  readonly reading?: ReadingProgress;
   readonly priority: TaskPriority;
   readonly scheduleType: ScheduleType;
   readonly startDate?: string;

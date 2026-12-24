@@ -3,6 +3,7 @@
  * Keeps transient sync status out of localStorage via store partialization.
  */
 
+import { migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles } from '../profiles';
 import { pullGist, pushGist } from './gistAdapter';
 import { buildConflictPayload, buildSyncSnapshot, parseSyncSnapshot, smartMergeSnapshots } from './snapshot';
 import { migrateTokenMode, readToken } from './tokenVault';
@@ -30,11 +31,18 @@ export interface SyncSlice {
   importSnapshotJson: (raw: string) => { ok: true } | { ok: false; error: string };
 }
 
-const applySnap = (snap: SyncSnapshot, fallbackCats: TrackerState['categories']): Partial<TrackerState> => ({
-  tasks: snap.tasks, deletedTasks: snap.deletedTasks,
-  categories: snap.categories.length > 0 ? snap.categories : fallbackCats,
-  ...snap.preferences,
-});
+const applySnap = (snap: SyncSnapshot, fallbackCats: TrackerState['categories'], fallbackProfiles: TrackerState['profiles']): Partial<TrackerState> => {
+  const profiles = snap.profiles?.length ? normalizeProfiles(snap.profiles) : fallbackProfiles;
+  const fallbackId = profiles[0]?.id ?? 'gate';
+  const activeProfileIds = normalizeActiveProfileIds(snap.activeProfileIds, profiles);
+  return {
+    tasks: migrateTasksToProfiles(snap.tasks, fallbackId),
+    deletedTasks: snap.deletedTasks,
+    categories: snap.categories.length > 0 ? snap.categories : fallbackCats,
+    profiles, activeProfileIds,
+    ...snap.preferences,
+  };
+};
 
 export function createSyncSlice(
   set: (partial: Partial<TrackerState> | ((s: TrackerState) => Partial<TrackerState>)) => void,
@@ -67,7 +75,7 @@ export function createSyncSlice(
       const res = await pullGist(creds.gistId, creds.token, buildSyncSnapshot(get()).preferences, get().syncConfig.fileName);
       if (!res.ok) { set({ syncStatus: 'error', lastSyncError: res.error }); return { ok: false, error: res.error }; }
       set((s) => ({
-        ...applySnap(res.snapshot, s.categories), syncStatus: 'synced', hasUnsyncedChanges: false,
+        ...applySnap(res.snapshot, s.categories, s.profiles), syncStatus: 'synced', hasUnsyncedChanges: false,
         lastSyncError: null, conflictData: null,
         syncConfig: { ...s.syncConfig, fileName: res.resolvedFileName, remoteRevision: res.remoteRevision, lastSyncedAt: res.remoteUpdatedAt ?? new Date().toISOString() },
       }));
@@ -123,7 +131,7 @@ export function createSyncSlice(
       if (strategy === 'use-remote') {
         if (!conflict.remoteSnapshot) { await get().syncPull(); return; }
         set((s) => ({
-          ...applySnap(conflict.remoteSnapshot!, s.categories), syncStatus: 'synced', hasUnsyncedChanges: false,
+          ...applySnap(conflict.remoteSnapshot!, s.categories, s.profiles), syncStatus: 'synced', hasUnsyncedChanges: false,
           conflictData: null, lastSyncError: null,
           syncConfig: { ...s.syncConfig, remoteRevision: conflict.remoteRevision, lastSyncedAt: conflict.remoteUpdatedAt ?? new Date().toISOString() },
         }));
@@ -136,7 +144,7 @@ export function createSyncSlice(
         if (!pulled.ok) { set({ syncStatus: 'error', lastSyncError: pulled.error }); return; }
         const merged = smartMergeSnapshots(conflict.localSnapshot, pulled.snapshot);
         set((s) => ({
-          ...applySnap(merged, s.categories), syncStatus: 'idle', hasUnsyncedChanges: true,
+          ...applySnap(merged, s.categories, s.profiles), syncStatus: 'idle', hasUnsyncedChanges: true,
           conflictData: null, lastSyncError: null,
           syncConfig: { ...s.syncConfig, remoteRevision: conflict.remoteRevision || pulled.remoteRevision },
         }));
@@ -144,7 +152,7 @@ export function createSyncSlice(
       }
       const merged = smartMergeSnapshots(conflict.localSnapshot, conflict.remoteSnapshot);
       set((s) => ({
-        ...applySnap(merged, s.categories), syncStatus: 'idle', hasUnsyncedChanges: true,
+        ...applySnap(merged, s.categories, s.profiles), syncStatus: 'idle', hasUnsyncedChanges: true,
         conflictData: null, lastSyncError: null,
         syncConfig: { ...s.syncConfig, remoteRevision: conflict.remoteRevision },
       }));
@@ -155,7 +163,7 @@ export function createSyncSlice(
     importSnapshotJson: (raw) => {
       const parsed = parseSyncSnapshot(raw, buildSyncSnapshot(get()).preferences);
       if (!parsed.ok) return { ok: false, error: parsed.error };
-      set((s) => ({ ...applySnap(parsed.data, s.categories), ...(s.syncConfig.provider === 'github-gist' ? { hasUnsyncedChanges: true } : {}) }));
+      set((s) => ({ ...applySnap(parsed.data, s.categories, s.profiles), ...(s.syncConfig.provider === 'github-gist' ? { hasUnsyncedChanges: true } : {}) }));
       return { ok: true };
     },
   };

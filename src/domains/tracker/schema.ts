@@ -5,6 +5,7 @@
 
 import { sanitizeBackgroundUrl } from './backgroundPresets';
 import { slugifyCategory } from './defaults';
+import { parseReadingProgress } from './profiles';
 import type {
   ParseResult, ResourceLink, ResourceType, ScheduleType,
   Subtask, TaskItem, TaskPriority, TrackerSnapshot, ValidationIssue,
@@ -117,8 +118,8 @@ export function parseTaskItem(raw: unknown, path = 'task'): ParseResult<TaskItem
   const now = new Date().toISOString();
   const rawPriority = readStr(raw.priority)?.toLowerCase() ?? 'medium';
   const rawSchedule = readStr(raw.scheduleType)?.toLowerCase() ?? 'anytime';
-  const category = readStr(raw.category)?.toLowerCase() ?? 'general';
-  const categoryId = readStr(raw.categoryId)?.toLowerCase() ?? slugifyCategory(category);
+  const category = readStr(raw.category)?.toLowerCase() ?? 'general'; const categoryId = readStr(raw.categoryId)?.toLowerCase() ?? slugifyCategory(category);
+  const profileId = readStr(raw.profileId) ?? undefined; const reading = parseReadingProgress(raw.reading);
   const startDate = toDateOnly(raw.startDate); const targetEndDate = toDateOnly(raw.targetEndDate);
   const backgroundUrl = sanitizeBackgroundUrl(readStr(raw.backgroundUrl)) ?? undefined;
   const backgroundPresetId = readStr(raw.backgroundPresetId) ?? undefined;
@@ -131,7 +132,7 @@ export function parseTaskItem(raw: unknown, path = 'task'): ParseResult<TaskItem
     data: {
       id: readStr(raw.id) ?? createId('task'), title,
       description: typeof raw.description === 'string' ? raw.description.trim() : '',
-      category, categoryId,
+      category, categoryId, ...(profileId ? { profileId } : {}), ...(reading ? { reading } : {}),
       priority: (TASK_PRIORITIES.has(rawPriority) ? rawPriority : 'medium') as TaskPriority,
       scheduleType: (SCHEDULE_TYPES.has(rawSchedule) ? rawSchedule : 'anytime') as ScheduleType,
       ...(startDate ? { startDate } : {}), ...(targetEndDate ? { targetEndDate } : {}),

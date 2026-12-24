@@ -5,6 +5,7 @@
 
 import { DEFAULT_HEADER_MOTTO } from './defaults';
 import { GITA_SHLOKAS } from './gitaShlokas';
+import { buildSeedBooks } from './seedReadingData';
 import type { Category, ResourceLink, ScheduleType, Subtask, TaskItem, TaskPriority } from './types';
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
@@ -40,12 +41,12 @@ const mkSub = (
 const mkTask = (
   ref: Date, id: string, title: string, categoryId: string, category: string,
   priority: TaskPriority, scheduleType: ScheduleType, subtasks: Subtask[],
-  opts: { start?: number; end?: number; rev?: boolean; revCount?: number; resources?: ResourceLink[]; desc?: string; estHrs?: number } = {},
+  opts: { profileId?: string; start?: number; end?: number; rev?: boolean; revCount?: number; resources?: ResourceLink[]; desc?: string; estHrs?: number } = {},
 ): TaskItem => {
   const allDone = subtasks.length > 0 && subtasks.every((s) => s.completed);
   const latestDone = allDone ? subtasks.reduce<string | null>((acc, s) => (!acc || (s.completedAt && s.completedAt > acc) ? s.completedAt : acc), null) : null;
   return {
-    id, title, description: opts.desc ?? '', category, categoryId, priority, scheduleType,
+    id, title, description: opts.desc ?? '', category, categoryId, profileId: opts.profileId ?? 'gate', priority, scheduleType,
     ...(opts.start !== undefined ? { startDate: dayKey(ref, opts.start) } : {}),
     ...(opts.end !== undefined ? { targetEndDate: dayKey(ref, opts.end) } : {}),
     estimatedHours: opts.estHrs ?? Math.round((subtasks.reduce((sum, s) => sum + s.estimatedMinutes, 0) / 60) * 100) / 100,
@@ -66,11 +67,11 @@ export function buildDemoTrackerSeed(referenceDate: Date = new Date()): {
   categories: Category[]; tasks: TaskItem[]; headerMottos: string[];
 } {
   const categories: Category[] = [
-    { id: 'frontend', name: 'Frontend', color: '#0080FF' },
-    { id: 'backend', name: 'Backend & APIs', color: '#39FF14' },
-    { id: 'dsa', name: 'DSA & Revision', color: '#FFD700', isDefault: true },
-    { id: 'weekend-builds', name: 'Weekend Builds', color: '#BF00FF' },
-    { id: 'reading', name: 'Reading', color: '#22D3EE', isDefault: true },
+    { id: 'frontend', name: 'Frontend', color: '#0080FF', mode: 'study' },
+    { id: 'backend', name: 'Backend & APIs', color: '#39FF14', mode: 'study' },
+    { id: 'dsa', name: 'DSA & Revision', color: '#FFD700', mode: 'study', isDefault: true },
+    { id: 'weekend-builds', name: 'Weekend Builds', color: '#BF00FF', mode: 'study' },
+    { id: 'reading', name: 'Reading', color: '#22D3EE', mode: 'study', isDefault: true },
   ];
 
   // Spread historical sessions across ~355 days (including a 10-day past streak & varied intensity).
@@ -138,10 +139,29 @@ export function buildDemoTrackerSeed(referenceDate: Date = new Date()): {
       mkSub(referenceDate, 'demo_ts2', 'Template literal API route validation', 60),
     ], { start: 4, end: 18 }),
 
+    // Govt Exams study tasks
+    mkTask(referenceDate, 'demo_govt_quant', 'Quantitative Aptitude & DI Mastery', 'dsa', 'dsa', 'high', 'weekday', [
+      mkSub(referenceDate, 'demo_gq1', 'Percentages, Ratios & Profit/Loss drills', 45, { doneOffset: -1, sessionMinutes: 50 }),
+      mkSub(referenceDate, 'demo_gq2', 'Time, Speed, Distance & Boat problems', 60, { rev: true, revCount: 2 }),
+      mkSub(referenceDate, 'demo_gq3', 'Data Interpretation timed mock set', 45),
+    ], { profileId: 'govt', start: -7, end: 6, rev: true, revCount: 1 }),
+
+    mkTask(referenceDate, 'demo_govt_gs', 'Indian Polity & Modern History Notes', 'reading', 'reading', 'medium', 'weekend', [
+      mkSub(referenceDate, 'demo_gs1', 'Fundamental Rights & Directive Principles', 45, { doneOffset: -2 }),
+      mkSub(referenceDate, 'demo_gs2', 'Constitutional Amendments quick sheet', 35, { rev: true, revCount: 1 }),
+      mkSub(referenceDate, 'demo_gs3', '1857–1947 timeline revision', 60),
+    ], { profileId: 'govt', start: -4, end: 12 }),
+
+    mkTask(referenceDate, 'demo_govt_mock', 'Full-Length Tier-1 Mock Test Series', 'backend', 'backend', 'urgent', 'weekend', [
+      mkSub(referenceDate, 'demo_gm1', 'Mock Test #14 + error log review', 90, { doneOffset: 0, sessionMinutes: 90 }),
+      mkSub(referenceDate, 'demo_gm2', 'Mock Test #15 timed run', 60),
+    ], { profileId: 'govt', start: -2, end: 4 }),
+
     // Completed tasks (auto-appended last; seed 12-month GitHub heatmap)
     mkTask(referenceDate, 'demo_done_css', 'CSS Grid & Container Queries Mastery', 'frontend', 'frontend', 'medium', 'anytime', archiveC, { start: -20, end: -1, desc: 'Completed visual layout sprint.' }),
     mkTask(referenceDate, 'demo_done_api', 'REST & Rate Limiting Foundations', 'backend', 'backend', 'high', 'weekday', archiveB, { start: -130, end: -24, desc: 'Historical backend foundation logs.' }),
     mkTask(referenceDate, 'demo_done_dsa', 'Core DSA Annual Practice Archive', 'dsa', 'dsa', 'medium', 'anytime', archiveA, { start: -355, end: -140, desc: 'Completed yearly study history.' }),
+    ...buildSeedBooks(referenceDate),
   ];
 
   const headerMottos = [

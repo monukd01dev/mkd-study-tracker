@@ -2,6 +2,7 @@
  * Domain types for BYOK Private GitHub Gist synchronization.
  */
 
+import type { Profile } from '../profiles';
 import type {
   AppView, Category, DateFormatPreset, DeletedTask,
   MottoRotationMode, ScheduleMode, TaskItem, TaskLayoutMode, TimeFormat,
@@ -46,6 +47,8 @@ export interface SyncSnapshot {
   readonly tasks: readonly TaskItem[];
   readonly deletedTasks: readonly DeletedTask[];
   readonly categories: readonly Category[];
+  readonly profiles?: readonly Profile[];
+  readonly activeProfileIds?: readonly string[];
   readonly preferences: SyncPreferences;
 }
 

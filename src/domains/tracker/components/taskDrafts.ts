@@ -83,6 +83,7 @@ export function draftsToPayload(params: {
   return {
     ...(editingTask ? {
       id: editingTask.id, description: editingTask.description, tags: editingTask.tags,
+      profileId: editingTask.profileId, reading: editingTask.reading,
       sourcePlaylistId: editingTask.sourcePlaylistId, sourcePlaylistUrl: editingTask.sourcePlaylistUrl,
       needsRevision: editingTask.needsRevision, revisedAt: editingTask.revisedAt, revisionCount: editingTask.revisionCount,
       createdAt: editingTask.createdAt, completedAt: editingTask.completedAt,

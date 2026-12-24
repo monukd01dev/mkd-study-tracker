@@ -5,18 +5,20 @@
 
 import { useState } from 'react';
 import {
-  AlertTriangle, Calendar, Cloud, Database, FolderKanban, Palette, ScrollText, Settings,
+  AlertTriangle, Calendar, Cloud, Database, FolderKanban, Layers, Palette, ScrollText, Settings,
 } from 'lucide-react';
 import { formatDisplayDate } from '../dateFormat';
+import { formatActiveProfileSummary } from '../profiles';
 import { useTrackerStore } from '../store';
 import { AppearanceSettingsModal } from './settings/AppearanceSettingsModal';
 import { CategoriesSettingsModal } from './settings/CategoriesSettingsModal';
 import { DataResetModal } from './settings/DataResetModal';
 import { MottosSettingsModal } from './settings/MottosSettingsModal';
+import { ProfilesSettingsModal } from './settings/ProfilesSettingsModal';
 import { SettingsBentoCard } from './settings/SettingsBentoCard';
 import { SyncSettingsModal } from './settings/SyncSettingsModal';
 
-type SettingsSectionId = 'mottos' | 'datetime' | 'appearance' | 'categories' | 'sync' | 'data' | 'danger';
+type SettingsSectionId = 'profiles' | 'mottos' | 'datetime' | 'appearance' | 'categories' | 'sync' | 'data' | 'danger';
 
 const MODE_LABELS = { manual: 'Manual', daily: 'Daily', interval: 'Interval' } as const;
 const SCHEDULE_LABELS = { auto: 'Auto', weekday: 'Weekday', weekend: 'Weekend', all: 'All Tasks' } as const;
@@ -25,7 +27,7 @@ const PILL_STYLE = { borderColor: 'var(--oled-border)', backgroundColor: 'var(--
 
 export function SettingsView() {
   const {
-    tasks, categories, neonAccent, headerMottos, mottoRotationMode,
+    tasks, categories, profiles, activeProfileIds, neonAccent, headerMottos, mottoRotationMode,
     scheduleMode, defaultView, timeFormat, dateFormatPreset, showNavClock, clock24h,
     syncConfig, syncStatus, hasUnsyncedChanges,
   } = useTrackerStore();
@@ -54,6 +56,14 @@ export function SettingsView() {
 
       {/* Responsive Bento Card Grid */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <SettingsBentoCard
+          title="Profiles"
+          subtitle="Switch, mix, or configure GATE, Govt Exams & Book Reader workspaces."
+          icon={<Layers className="accent-main h-5 w-5" aria-hidden="true" />}
+          isActive={activeModal === 'profiles'}
+          onClick={() => setActiveModal('profiles')}
+          pills={<><span className={PILL_CLS} style={PILL_STYLE}>{formatActiveProfileSummary(profiles, activeProfileIds)}</span><span className={PILL_CLS} style={PILL_STYLE}>{profiles.length} profiles</span></>}
+        />
         <SettingsBentoCard
           title="Header Mottos"
           subtitle="Manage sacred lines and rotating Bhagavad Gita shlokas."
@@ -115,6 +125,7 @@ export function SettingsView() {
       </div>
 
       {/* Dedicated Setting Modals */}
+      <ProfilesSettingsModal isOpen={activeModal === 'profiles'} onClose={close} />
       <MottosSettingsModal isOpen={activeModal === 'mottos'} onClose={close} />
       <AppearanceSettingsModal isOpen={activeModal === 'datetime' || activeModal === 'appearance'} onClose={close} />
       <CategoriesSettingsModal isOpen={activeModal === 'categories'} onClose={close} onOpenAppearance={() => setActiveModal('appearance')} />

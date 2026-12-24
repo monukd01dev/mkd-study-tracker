@@ -4,6 +4,7 @@
  * images keep a dark scrim for WCAG AA contrast. Click opens TaskDetailModal.
  */
 
+import { memo } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
@@ -11,6 +12,8 @@ import { ExternalLink, Flag, GripVertical, ListChecks, Pencil, Trash2 } from 'lu
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
 import { sanitizeBackgroundUrl } from '../backgroundPresets';
 import { computeTaskHours, formatDuration } from '../metrics';
+import { computeReadingPercent, isReadingTask } from '../profiles';
+import { useTrackerStore } from '../store';
 import type { Category, DateFormatPreset, TaskItem, TaskPriority, TimeFormat } from '../types';
 import { TaskCardBackdrop } from './TaskCardBackdrop';
 import { TaskDatesStrip } from './TaskDatesStrip';
@@ -33,7 +36,7 @@ const PRIORITY_DARK: Readonly<Record<TaskPriority, string>> = {
   urgent: '#d8b4fe', high: '#fde047', medium: '#60a5fa', low: '#cbd5e1',
 };
 
-export function TaskCard({
+export const TaskCard = memo(function TaskCard({
   task, category, timeFormat, dateFormatPreset, enableDrag = false,
   onOpenDetail, onEditTask, onToggleRevision, onRemoveTask,
 }: TaskCardProps) {
@@ -42,10 +45,10 @@ export function TaskCard({
     id: task.id, disabled: !enableDrag,
   });
 
-  const hours = computeTaskHours(task);
-  const doneMin = Math.round(hours.completed * 60);
-  const remMin = Math.round(hours.remaining * 60);
-  const pct = hours.total > 0 ? Math.min(100, Math.round((hours.completed / hours.total) * 100)) : task.completed ? 100 : 0;
+  const profiles = useTrackerStore((s) => s.profiles);
+  const readingMode = isReadingTask(task, profiles);
+  const hours = computeTaskHours(task); const doneMin = Math.round(hours.completed * 60); const remMin = Math.round(hours.remaining * 60);
+  const pct = readingMode && task.reading?.totalPages ? computeReadingPercent(task.reading) : (hours.total > 0 ? Math.min(100, Math.round((hours.completed / hours.total) * 100)) : task.completed ? 100 : 0);
   const doneCount = task.subtasks.filter((s) => s.completed).length;
   const catColor = category?.color ?? '#60a5fa';
   const catLabel = category?.name ?? task.category;
@@ -68,10 +71,7 @@ export function TaskCard({
       role="button"
       tabIndex={0}
       aria-label={`Open details for ${task.title}`}
-      onClick={() => onOpenDetail(task)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenDetail(task); }
-      }}
+      onClick={() => onOpenDetail(task)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenDetail(task); } }}
       className={`group relative flex min-h-[208px] cursor-pointer flex-col justify-between overflow-hidden rounded-xl border p-5 transition-[border-color,box-shadow,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[224px] ${!isDragging && !reduceMotion ? 'hover:-translate-y-0.5 active:scale-[0.99]' : ''}`}
     >
       <TaskCardBackdrop
@@ -82,16 +82,9 @@ export function TaskCard({
       {/* Top Row: Badges + Drag Handle + Actions */}
       <div className="relative z-10 flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="poster-chip inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold backdrop-blur-xs" style={{ borderColor: catColor }}>
-            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }} aria-hidden="true" />
-            {catLabel}
-          </span>
-          <span className="poster-chip rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase" style={hasImage ? { color: PRIORITY_DARK[task.priority] } : undefined}>
-            {task.priority}
-          </span>
-          <span className="poster-chip rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize">
-            {task.scheduleType ?? 'anytime'}
-          </span>
+          <span className="poster-chip inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold backdrop-blur-xs" style={{ borderColor: catColor }}><span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }} aria-hidden="true" />{catLabel}</span>
+          <span className="poster-chip rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase" style={hasImage ? { color: PRIORITY_DARK[task.priority] } : undefined}>{task.priority}</span>
+          <span className="poster-chip rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize">{task.scheduleType ?? 'anytime'}</span>
           {task.revisionCount > 0 && (
             <span className="poster-chip rounded-md border px-2 py-0.5 text-[11px] font-semibold" style={{ color: 'var(--poster-rev)' }}>↻ {task.revisionCount}</span>
           )}
@@ -145,8 +138,11 @@ export function TaskCard({
       <div className="relative z-10 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
           <div className="flex items-center gap-2">
-            <span style={{ color: 'var(--poster-done)' }}>{formatDuration(doneMin, timeFormat)} Done</span>
-            <span style={{ color: 'var(--poster-muted)' }}>{formatDuration(remMin, timeFormat)} Left</span>
+            {readingMode ? (
+              <><span style={{ color: 'var(--poster-done)' }}>Page {task.reading?.currentPage ?? 0} / {task.reading?.totalPages ?? 0}</span>{task.reading?.author && <span className="truncate opacity-80" style={{ color: 'var(--poster-muted)' }}>• {task.reading.author}</span>}</>
+            ) : (
+              <><span style={{ color: 'var(--poster-done)' }}>{formatDuration(doneMin, timeFormat)} Done</span><span style={{ color: 'var(--poster-muted)' }}>{formatDuration(remMin, timeFormat)} Left</span></>
+            )}
           </div>
           <span className="poster-chip inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px]">
             <ListChecks className="h-3 w-3" style={{ color: 'var(--poster-done)' }} aria-hidden="true" />
@@ -173,4 +169,4 @@ export function TaskCard({
       </div>
     </article>
   );
-}
+});

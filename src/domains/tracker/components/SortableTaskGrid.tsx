@@ -1,14 +1,20 @@
 /**
- * Accessible drag-and-drop task grid/list powered by @dnd-kit/core & @dnd-kit/sortable.
- * Only activates dragging from the dedicated GripVertical handle on TaskCard.
+ * Accessible drag-and-drop task & book grid/list powered by @dnd-kit.
+ * Renders a 2:3 vertical bookshelf grid with BookCard in pure Reading mode,
+ * keeps TaskCard untouched for Study mode, and adapts cleanly in Mixed mode.
  */
 
+import { useMemo } from 'react';
 import {
   closestCenter, DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors,
 } from '@dnd-kit/core';
 import { rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { AnimatePresence } from 'framer-motion';
+import { isReadingTask } from '../profiles';
+import { getProfileViewMode } from '../readingInsights';
+import { useTrackerStore } from '../store';
 import type { Category, DateFormatPreset, TaskItem, TaskLayoutMode, TimeFormat } from '../types';
+import { BookCard } from './BookCard';
 import { TaskCard } from './TaskCard';
 import { TaskRow } from './TaskRow';
 
@@ -32,6 +38,10 @@ export function SortableTaskGrid({
   tasks, catMap, timeFormat, dateFormatPreset, taskLayoutMode, enableDrag, onReorder,
   onOpenDetail, onEditTask, onOpenAppendSubtasks, onToggleSubtask, onToggleRevision, onRemoveTask,
 }: SortableTaskGridProps) {
+  const profiles = useTrackerStore((s) => s.profiles);
+  const activeProfileIds = useTrackerStore((s) => s.activeProfileIds);
+  const viewMode = useMemo(() => getProfileViewMode(profiles, activeProfileIds), [profiles, activeProfileIds]);
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -43,7 +53,12 @@ export function SortableTaskGrid({
   };
 
   const isRow = taskLayoutMode === 'row';
-  const listClass = isRow ? 'flex flex-col gap-3' : 'grid grid-cols-1 gap-5 md:grid-cols-2';
+  const isBookshelf = !isRow && viewMode === 'reading';
+  const listClass = isRow
+    ? 'flex flex-col gap-3'
+    : isBookshelf
+      ? 'grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4'
+      : 'grid grid-cols-1 gap-5 md:grid-cols-2';
   const strategy = isRow ? verticalListSortingStrategy : rectSortingStrategy;
 
   const content = (
@@ -54,9 +69,9 @@ export function SortableTaskGrid({
             task, category: catMap.get(task.categoryId), timeFormat, dateFormatPreset,
             onEditTask, onOpenAppendSubtasks, onToggleSubtask, onToggleRevision, onRemoveTask,
           };
-          return isRow
-            ? <TaskRow key={task.id} {...props} enableDrag={enableDrag} onOpenDetail={onOpenDetail} />
-            : <TaskCard key={task.id} {...props} enableDrag={enableDrag} onOpenDetail={onOpenDetail} />;
+          if (isRow) return <TaskRow key={task.id} {...props} enableDrag={enableDrag} onOpenDetail={onOpenDetail} />;
+          if (isReadingTask(task, profiles)) return <BookCard key={task.id} task={task} category={catMap.get(task.categoryId)} enableDrag={enableDrag} onOpenDetail={onOpenDetail} />;
+          return <TaskCard key={task.id} {...props} enableDrag={enableDrag} onOpenDetail={onOpenDetail} />;
         })}
       </AnimatePresence>
     </div>

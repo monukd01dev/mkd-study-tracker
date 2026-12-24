@@ -42,7 +42,7 @@ export function DemoDataCard({ taskCount, onLoadDemo, onClearAllTasks, embedded 
         <h3 className="text-sm font-semibold">Demo / Test Data</h3>
       )}
       <p className="text-xs">
-        Populate 11 realistic tasks across 5 categories with a 12-month streak heatmap, overdue alert, upcoming deadlines, and revision debt.
+        Seed or merge realistic mock data across <strong>GATE Prep</strong>, <strong>Govt Exams</strong>, and <strong>Book Reader</strong> (4 books with cover presets, page logs, and chapter checklists) plus a full-year heatmap.
       </p>
 
       <div className="flex flex-wrap items-center gap-2">

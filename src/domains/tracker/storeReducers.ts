@@ -27,7 +27,7 @@ export function moveSubtaskById(task: TaskItem, activeId: string, overId: string
   return subtasks === task.subtasks ? task : { ...task, subtasks, updatedAt: now };
 }
 
-/** Remove any category (even built-in) if another remains, reassigning referencing tasks cleanly. */
+/** Remove any category within its mode if at least one category remains in that mode. */
 export function applyRemoveCategory<T extends TaskItem>(
   categories: readonly Category[],
   tasks: readonly TaskItem[],
@@ -36,12 +36,16 @@ export function applyRemoveCategory<T extends TaskItem>(
   reassignToId?: string,
   now = new Date().toISOString(),
 ): { categories: Category[]; tasks: TaskItem[]; deletedTasks: T[] } | null {
-  if (categories.length <= 1 || !categories.some((c) => c.id === id)) return null;
+  const target = categories.find((c) => c.id === id);
+  if (!target) return null;
+  const targetMode = target.mode ?? 'study';
+  const sameModeRemaining = categories.filter((c) => c.id !== id && (c.mode ?? 'study') === targetMode);
+  if (sameModeRemaining.length === 0) return null;
   const remaining = categories.filter((c) => c.id !== id);
   const fallback =
-    remaining.find((c) => c.id === reassignToId) ??
-    remaining.find((c) => c.id === 'general') ??
-    remaining[0];
+    sameModeRemaining.find((c) => c.id === reassignToId) ??
+    sameModeRemaining.find((c) => c.id === (targetMode === 'reader' ? 'reader-general' : 'general')) ??
+    sameModeRemaining[0];
   return {
     categories: remaining,
     tasks: tasks.map((t) =>
