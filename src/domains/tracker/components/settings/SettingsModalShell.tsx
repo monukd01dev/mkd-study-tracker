@@ -66,7 +66,7 @@ export function SettingsModalShell({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.98 }}
             transition={transition}
-            className={`card flex max-h-[90vh] w-full flex-col overflow-hidden p-0 ${maxWidthClass}`}
+            className={`card card--flush flex max-h-[90vh] w-full flex-col overflow-hidden ${maxWidthClass}`}
             style={{ borderColor: panelBorder }}
           >
             {/* Sticky Modal Header */}

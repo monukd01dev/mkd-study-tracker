@@ -105,7 +105,7 @@ export function AddTaskModal({ isOpen, editingTask = null, categories, onClose, 
             noValidate role="dialog" aria-modal="true" aria-labelledby="add-task-title"
             onSubmit={handleSubmit} onClick={(e) => e.stopPropagation()}
             initial={reduceMotion ? false : { opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduceMotion ? undefined : { opacity: 0, y: 6, scale: 0.98 }}
-            transition={transition} className="card flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden p-0"
+            transition={transition} className="card card--flush flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden"
           >
             <div className="flex shrink-0 items-center justify-between gap-3 border-b px-6 py-4" style={BORDER}>
               <h2 id="add-task-title" className="text-xl font-semibold">{isEditing ? 'Edit Task' : 'Add New Task'}</h2>

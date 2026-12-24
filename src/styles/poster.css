@@ -1,0 +1,51 @@
+/**
+ * Theme-aware TaskCard & modal poster backdrop utilities.
+ * Keeps dark OLED gradients and soft light gradients in sync via data-theme,
+ * while custom user HTTPS images always keep a dark scrim for WCAG AA contrast.
+ */
+
+.card--flush { padding: 0; }
+
+.bg-preset { background: var(--preset-dark); }
+[data-theme="light"] .bg-preset { background: var(--preset-light); }
+
+.bg-scrim {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.62) 42%, rgba(0, 0, 0, 0.88) 100%);
+}
+[data-theme="light"] .bg-scrim {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.12) 48%, rgba(244, 245, 247, 0.6) 100%);
+}
+.bg-scrim--image {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.66) 0%, rgba(0, 0, 0, 0.54) 42%, rgba(0, 0, 0, 0.86) 100%);
+}
+
+[data-poster] {
+  --poster-fg: #ffffff;
+  --poster-muted: #e2e8f0;
+  --poster-chip-bg: rgba(0, 0, 0, 0.55);
+  --poster-chip-border: rgba(255, 255, 255, 0.18);
+  --poster-card-border: rgba(255, 255, 255, 0.14);
+  --poster-track: rgba(255, 255, 255, 0.18);
+  --poster-done: #4ade80;
+  --poster-link: #7dd3fc;
+  --poster-rev: #fde047;
+  color: var(--poster-fg);
+}
+
+[data-theme="light"] [data-poster="preset"] {
+  --poster-fg: #0f172a;
+  --poster-muted: #334155;
+  --poster-chip-bg: rgba(255, 255, 255, 0.72);
+  --poster-chip-border: rgba(15, 23, 42, 0.14);
+  --poster-card-border: rgba(15, 23, 42, 0.14);
+  --poster-track: rgba(15, 23, 42, 0.12);
+  --poster-done: #15803d;
+  --poster-link: #0369a1;
+  --poster-rev: #92400e;
+}
+
+.poster-chip {
+  background-color: var(--poster-chip-bg);
+  border-color: var(--poster-chip-border);
+  color: var(--poster-fg);
+}

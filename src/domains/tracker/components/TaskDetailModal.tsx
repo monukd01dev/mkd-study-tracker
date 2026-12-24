@@ -7,6 +7,7 @@
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ExternalLink, Flag, ListPlus, Pencil, X } from 'lucide-react';
+import { sanitizeBackgroundUrl } from '../backgroundPresets';
 import { computeTaskHours, formatDuration } from '../metrics';
 import type { Category, DateFormatPreset, TaskItem, TimeFormat } from '../types';
 import { SubtaskList } from './SubtaskList';
@@ -69,10 +70,14 @@ export function TaskDetailModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.98 }}
             transition={transition}
-            className="card flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden p-0"
+            className="card card--flush flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden"
           >
-            {/* Poster Banner Header */}
-            <div className="relative overflow-hidden border-b p-6 text-white" style={BORDER}>
+            {/* Poster Banner Header (shrink-0 prevents title clipping when body scrolls) */}
+            <div
+              data-poster={sanitizeBackgroundUrl(task.backgroundUrl) ? 'image' : 'preset'}
+              className="relative shrink-0 overflow-hidden border-b px-6 py-5"
+              style={BORDER}
+            >
               <TaskCardBackdrop
                 taskId={task.id} categoryId={task.categoryId}
                 backgroundUrl={task.backgroundUrl} backgroundPresetId={task.backgroundPresetId}
@@ -80,17 +85,17 @@ export function TaskDetailModal({
               <div className="relative z-10 flex items-start justify-between gap-3">
                 <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-md border bg-black/55 px-2.5 py-0.5 text-xs font-semibold" style={{ borderColor: catColor }}>
+                    <span className="poster-chip inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-semibold" style={{ borderColor: catColor }}>
                       <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }} aria-hidden="true" />
                       {category?.name ?? task.category}
                     </span>
-                    <span className="rounded-md border border-white/20 bg-black/55 px-2 py-0.5 text-xs font-semibold uppercase">{task.priority}</span>
-                    <span className="rounded-md border border-white/20 bg-black/55 px-2 py-0.5 text-xs capitalize">{task.scheduleType}</span>
+                    <span className="poster-chip rounded-md border px-2 py-0.5 text-xs font-semibold uppercase">{task.priority}</span>
+                    <span className="poster-chip rounded-md border px-2 py-0.5 text-xs capitalize">{task.scheduleType}</span>
                   </div>
-                  <h2 id="task-detail-title" className="text-xl font-bold text-white sm:text-2xl">{task.title}</h2>
-                  <TaskDatesStrip task={task} dateFormatPreset={dateFormatPreset} compact />
+                  <h2 id="task-detail-title" className="text-xl font-bold leading-snug sm:text-2xl" style={{ color: 'var(--poster-fg)' }}>{task.title}</h2>
+                  <div style={{ color: 'var(--poster-muted)' }}><TaskDatesStrip task={task} dateFormatPreset={dateFormatPreset} compact /></div>
                 </div>
-                <button ref={closeBtnRef} type="button" onClick={onClose} aria-label="Close task details" className="shrink-0 cursor-pointer rounded-md border border-white/20 bg-black/55 p-1.5 text-white hover:bg-black/80">
+                <button ref={closeBtnRef} type="button" onClick={onClose} aria-label="Close task details" className="poster-chip shrink-0 cursor-pointer rounded-md border p-1.5 hover:opacity-85">
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>

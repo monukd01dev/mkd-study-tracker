@@ -1,11 +1,11 @@
 /**
- * Multi-layered poster background for TaskCard:
- * 1. User-provided safe HTTPS image (lazy-loaded) OR deterministic CSS gradient preset
- * 2. Directional obsidian scrim guaranteeing WCAG AA foreground contrast.
+ * Multi-layered poster background for TaskCard & TaskDetailModal:
+ * 1. Theme-aware CSS gradient preset (switches cleanly between OLED dark & soft light)
+ *    OR user-provided safe HTTPS image (always framed with a dark scrim).
  */
 
 import { useEffect, useState } from 'react';
-import { resolveTaskBackgroundPreset, sanitizeBackgroundUrl } from '../backgroundPresets';
+import { presetCssVars, resolveTaskBackgroundPreset, sanitizeBackgroundUrl } from '../backgroundPresets';
 
 interface TaskCardBackdropProps {
   readonly taskId: string;
@@ -23,13 +23,14 @@ export function TaskCardBackdrop({
   const [imgFailed, setImgFailed] = useState(false);
   const safeUrl = sanitizeBackgroundUrl(backgroundUrl);
   useEffect(() => { setImgFailed(false); }, [safeUrl]);
+
   const preset = resolveTaskBackgroundPreset(taskId, categoryId, backgroundPresetId);
   const showImage = Boolean(safeUrl) && !imgFailed;
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" aria-hidden="true">
-      {/* Layer 1: Preset gradient or lazy-loaded HTTPS poster image */}
-      <div className="absolute inset-0" style={{ background: preset.css }} />
+      {/* Layer 1: Theme-aware gradient preset or lazy-loaded HTTPS poster image */}
+      <div className="bg-preset absolute inset-0" style={presetCssVars(preset)} />
       {showImage && (
         <img
           src={safeUrl!}
@@ -37,18 +38,12 @@ export function TaskCardBackdrop({
           loading="lazy"
           decoding="async"
           onError={() => setImgFailed(true)}
-          className="absolute inset-0 h-full w-full object-cover opacity-80"
+          className="absolute inset-0 h-full w-full object-cover opacity-90"
         />
       )}
 
-      {/* Layer 2: Directional OLED obsidian scrim for strict WCAG AA text contrast */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.62) 42%, rgba(0, 0, 0, 0.88) 100%)',
-        }}
-      />
+      {/* Layer 2: Image always uses dark scrim; presets adapt to dark/light mode */}
+      <div className={`absolute inset-0 ${showImage ? 'bg-scrim--image' : 'bg-scrim'}`} />
     </div>
   );
 }
