@@ -89,17 +89,26 @@ export function parseSyncSnapshot(raw: string, fallbackPrefs: SyncPreferences): 
 
 /** Build structured conflict metadata comparing local and remote snapshots. */
 export function buildConflictPayload(
-  localSnapshot: SyncSnapshot, remoteSnapshot: SyncSnapshot, remoteRevision: string, remoteUpdatedAt?: string,
+  localSnapshot: SyncSnapshot,
+  remoteSnapshot: SyncSnapshot | undefined,
+  remoteRevision: string,
+  remoteUpdatedAt?: string,
+  message?: string,
 ): ConflictPayload {
   const localIds = new Set(localSnapshot.tasks.map((t) => t.id));
-  const remoteIds = new Set(remoteSnapshot.tasks.map((t) => t.id));
+  const remoteTasks = remoteSnapshot?.tasks ?? [];
+  const remoteIds = new Set(remoteTasks.map((t) => t.id));
   return {
-    localSnapshot, remoteSnapshot, remoteRevision, remoteUpdatedAt,
+    localSnapshot,
+    ...(remoteSnapshot ? { remoteSnapshot } : {}),
+    remoteRevision,
+    ...(remoteUpdatedAt ? { remoteUpdatedAt } : {}),
+    ...(message ? { message } : {}),
     summary: {
       localCount: localSnapshot.tasks.length,
-      remoteCount: remoteSnapshot.tasks.length,
-      localOnlyIds: localSnapshot.tasks.filter((t) => !remoteIds.has(t.id)).map((t) => t.id),
-      remoteOnlyIds: remoteSnapshot.tasks.filter((t) => !localIds.has(t.id)).map((t) => t.id),
+      remoteCount: remoteTasks.length,
+      localOnlyIds: remoteSnapshot ? localSnapshot.tasks.filter((t) => !remoteIds.has(t.id)).map((t) => t.id) : [],
+      remoteOnlyIds: remoteSnapshot ? remoteTasks.filter((t) => !localIds.has(t.id)).map((t) => t.id) : [],
     },
   };
 }

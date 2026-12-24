@@ -12,7 +12,7 @@ interface DemoDataCardProps {
   readonly onClearAllTasks: () => void;
 }
 
-export function DemoDataCard({ taskCount, onLoadDemo, onClearAllTasks }: DemoDataCardProps) {
+export function DemoDataCard({ taskCount, onLoadDemo, onClearAllTasks, embedded = false }: DemoDataCardProps & { readonly embedded?: boolean }) {
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [notice, setNotice] = useState('');
@@ -32,11 +32,15 @@ export function DemoDataCard({ taskCount, onLoadDemo, onClearAllTasks }: DemoDat
   };
 
   return (
-    <div className="card space-y-3">
-      <div className="flex items-center gap-2">
-        <Database className="accent-purple h-4 w-4" aria-hidden="true" />
-        <h3 className="text-base font-semibold">Demo / Test Data</h3>
-      </div>
+    <div className={embedded ? 'space-y-3' : 'card space-y-3'}>
+      {!embedded ? (
+        <div className="flex items-center gap-2">
+          <Database className="accent-purple h-4 w-4" aria-hidden="true" />
+          <h3 className="text-base font-semibold">Demo / Test Data</h3>
+        </div>
+      ) : (
+        <h3 className="text-sm font-semibold">Demo / Test Data</h3>
+      )}
       <p className="text-xs">
         Populate 11 realistic tasks across 5 categories with a 12-month streak heatmap, overdue alert, upcoming deadlines, and revision debt.
       </p>

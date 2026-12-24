@@ -3,6 +3,7 @@
  * Normalizes durations into base-60 integer minutes and preserves optional telemetry.
  */
 
+import { sanitizeBackgroundUrl } from './backgroundPresets';
 import { slugifyCategory } from './defaults';
 import type {
   ParseResult, ResourceLink, ResourceType, ScheduleType,
@@ -73,7 +74,7 @@ function parseSubtask(raw: unknown, path: string, errors: ValidationIssue[]): Su
   if (!title) { errors.push({ path: `${path}.title`, message: 'Subtask title is required.' }); return null; }
   const now = new Date().toISOString();
   const completed = raw.completed === true;
-  const needsRevision = raw.needsRevision === true;
+  const needsRevision = raw.needsRevision === true || raw.flagged === true;
   const sessionMinutes = raw.sessionMinutes !== undefined ? Math.round(toNonNegNum(raw.sessionMinutes, 0)) : undefined;
   const revisionCount = raw.revisionCount !== undefined ? Math.floor(toNonNegNum(raw.revisionCount, 0)) : needsRevision ? 1 : undefined;
   const url = sanitizeUrl(raw.url) ?? undefined;
@@ -118,8 +119,10 @@ export function parseTaskItem(raw: unknown, path = 'task'): ParseResult<TaskItem
   const rawSchedule = readStr(raw.scheduleType)?.toLowerCase() ?? 'anytime';
   const category = readStr(raw.category)?.toLowerCase() ?? 'general';
   const categoryId = readStr(raw.categoryId)?.toLowerCase() ?? slugifyCategory(category);
-  const startDate = toDateOnly(raw.startDate);
-  const targetEndDate = toDateOnly(raw.targetEndDate);
+  const startDate = toDateOnly(raw.startDate); const targetEndDate = toDateOnly(raw.targetEndDate);
+  const backgroundUrl = sanitizeBackgroundUrl(readStr(raw.backgroundUrl)) ?? undefined;
+  const backgroundPresetId = readStr(raw.backgroundPresetId) ?? undefined;
+  const sourcePlaylistId = readStr(raw.sourcePlaylistId) ?? undefined; const sourcePlaylistUrl = sanitizeUrl(raw.sourcePlaylistUrl) ?? undefined;
   const completed = raw.completed === undefined && subtasks.length > 0 ? subtasks.every((s) => s.completed) : raw.completed === true;
   const needsRevision = raw.needsRevision === true;
 
@@ -132,6 +135,8 @@ export function parseTaskItem(raw: unknown, path = 'task'): ParseResult<TaskItem
       priority: (TASK_PRIORITIES.has(rawPriority) ? rawPriority : 'medium') as TaskPriority,
       scheduleType: (SCHEDULE_TYPES.has(rawSchedule) ? rawSchedule : 'anytime') as ScheduleType,
       ...(startDate ? { startDate } : {}), ...(targetEndDate ? { targetEndDate } : {}),
+      ...(backgroundUrl ? { backgroundUrl } : {}), ...(backgroundPresetId ? { backgroundPresetId } : {}),
+      ...(sourcePlaylistId ? { sourcePlaylistId } : {}), ...(sourcePlaylistUrl ? { sourcePlaylistUrl } : {}),
       estimatedHours: toNonNegNum(raw.estimatedHours, 0),
       completed, completedAt: completed ? toIsoOrNull(raw.completedAt) ?? now : null,
       needsRevision, revisedAt: needsRevision ? toIsoOrNull(raw.revisedAt) ?? now : null,

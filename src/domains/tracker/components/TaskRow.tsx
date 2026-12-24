@@ -1,15 +1,15 @@
 /**
- * Compact Row View representation of a task with category color pill, priority,
- * dates, base-60 progress summary, and expandable 60fps SubtaskList accordion.
+ * Compact Row View matching TaskCard interaction parity (modal-only subtasks).
+ * Supports @dnd-kit drag handle, progress bar, doc link, and opens TaskDetailModal.
  */
 
-import { useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
-import { ChevronDown, ChevronUp, Flag, ListPlus, Pencil, Trash2 } from 'lucide-react';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { useReducedMotion } from 'framer-motion';
+import { ExternalLink, Flag, GripVertical, ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
 import { computeTaskHours, formatDuration } from '../metrics';
 import type { Category, DateFormatPreset, TaskItem, TaskPriority, TimeFormat } from '../types';
-import { SubtaskList } from './SubtaskList';
 import { TaskDatesStrip } from './TaskDatesStrip';
 
 interface TaskRowProps {
@@ -17,6 +17,8 @@ interface TaskRowProps {
   readonly category?: Category;
   readonly timeFormat: TimeFormat;
   readonly dateFormatPreset: DateFormatPreset;
+  readonly enableDrag?: boolean;
+  readonly onOpenDetail: (task: TaskItem) => void;
   readonly onEditTask: (task: TaskItem) => void;
   readonly onOpenAppendSubtasks: (task: TaskItem) => void;
   readonly onToggleSubtask: (taskId: string, subtaskId: string) => void;
@@ -30,46 +32,66 @@ const PRIORITY_COLOR: Readonly<Record<TaskPriority, string>> = {
 };
 
 export function TaskRow({
-  task, category, timeFormat, dateFormatPreset, onEditTask, onOpenAppendSubtasks,
-  onToggleSubtask, onToggleRevision, onRemoveTask,
+  task, category, timeFormat, dateFormatPreset, enableDrag = false,
+  onOpenDetail, onEditTask, onToggleRevision, onRemoveTask,
 }: TaskRowProps) {
-  const [expanded, setExpanded] = useState(false);
   const reduceMotion = useReducedMotion();
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: task.id, disabled: !enableDrag,
+  });
+
   const hours = computeTaskHours(task);
   const doneMin = Math.round(hours.completed * 60);
   const remMin = Math.round(hours.remaining * 60);
+  const pct = hours.total > 0 ? Math.min(100, Math.round((hours.completed / hours.total) * 100)) : task.completed ? 100 : 0;
   const doneCount = task.subtasks.filter((s) => s.completed).length;
   const catColor = category?.color ?? 'var(--oled-blue)';
   const catLabel = category?.name ?? task.category;
-  const transition = reduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] as const };
+  const primaryLink = task.resources[0];
+
+  const rowStyle = {
+    transform: CSS.Transform.toString(transform),
+    transition: reduceMotion ? undefined : transition,
+    opacity: isDragging ? 0.85 : 1,
+    zIndex: isDragging ? 30 : undefined,
+    borderColor: isDragging ? 'var(--oled-accent)' : undefined,
+  };
 
   return (
-    <motion.article
-      layout={!reduceMotion}
-      initial={reduceMotion ? false : { opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
-      transition={transition}
-      className="card p-4"
+    <article
+      ref={setNodeRef}
+      style={rowStyle}
+      role="button"
+      tabIndex={0}
+      aria-label={`Open details for ${task.title}`}
+      onClick={() => onOpenDetail(task)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenDetail(task); }
+      }}
+      className="card cursor-pointer p-4 transition-[border-color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        {/* Left: Expand trigger + Title + Badges */}
+        {/* Left: Optional Drag Handle + Title + Metadata Badges */}
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
-          <ActionTooltip label={expanded ? 'Collapse subtasks' : 'Expand subtasks'}>
-            <button
-              type="button" onClick={() => setExpanded((p) => !p)} aria-expanded={expanded}
-              aria-label={expanded ? `Collapse subtasks for ${task.title}` : `Expand subtasks for ${task.title}`}
-              className="button button--ghost button--icon mt-0.5 shrink-0"
-            >
-              {expanded ? <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
-            </button>
-          </ActionTooltip>
+          {enableDrag && (
+            <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} className="mt-0.5 shrink-0">
+              <ActionTooltip label="Reorder task">
+                <button
+                  type="button" {...attributes} {...listeners}
+                  aria-label={`Reorder task ${task.title}`}
+                  className="button button--ghost button--icon cursor-grab touch-none active:cursor-grabbing"
+                >
+                  <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </ActionTooltip>
+            </div>
+          )}
 
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 space-y-1.5">
             <h2 className={`truncate text-base font-semibold ${task.completed ? 'line-through opacity-60' : ''}`}>
               {task.title}
             </h2>
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold" style={{ borderColor: catColor, color: catColor }}>
                 <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }} aria-hidden="true" />
                 {catLabel}
@@ -84,24 +106,39 @@ export function TaskRow({
                 <span className="accent-gold rounded-md border px-2 py-0.5 text-[11px] font-semibold" style={BORDER}>↻ {task.revisionCount}</span>
               )}
               <TaskDatesStrip task={task} dateFormatPreset={dateFormatPreset} compact />
+              {primaryLink && (
+                <a
+                  href={primaryLink.url} target="_blank" rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
+                  className="accent-blue inline-flex max-w-[180px] items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium hover:underline"
+                  style={BORDER}
+                >
+                  <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{primaryLink.label}</span>
+                </a>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Right: Duration summary + Action controls */}
-        <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
-          <div className="flex items-center gap-2 text-xs font-medium">
-            <span className="accent-main">{formatDuration(doneMin, timeFormat)}</span>
-            <span className="opacity-60">/</span>
-            <span>{formatDuration(remMin, timeFormat)} left</span>
-            <span className="code rounded px-2 py-0.5 text-[11px]">{doneCount}/{task.subtasks.length}</span>
+        {/* Right: Progress bar + Duration + Subtask Count + Actions */}
+        <div className="flex flex-wrap items-center gap-3 lg:shrink-0">
+          <div className="flex flex-col items-start gap-1 sm:items-end">
+            <div className="flex items-center gap-2 text-xs font-medium">
+              <span className="accent-main">{formatDuration(doneMin, timeFormat)}</span>
+              <span className="opacity-50">/</span>
+              <span>{formatDuration(remMin, timeFormat)} left</span>
+              <span className="code inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px]">
+                <ListChecks className="accent-main h-3 w-3" aria-hidden="true" />
+                {doneCount}/{task.subtasks.length}
+              </span>
+            </div>
+            <div className="h-1.5 w-36 overflow-hidden rounded-full border" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${task.title} progress`}>
+              <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${pct}%`, backgroundColor: 'var(--oled-accent)' }} />
+            </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <ActionTooltip label="Add subtasks (JSON)">
-              <button type="button" onClick={() => onOpenAppendSubtasks(task)} aria-label={`Add JSON subtasks to ${task.title}`} className="button button--ghost button--icon">
-                <ListPlus className="accent-main h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </ActionTooltip>
+
+          <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
             <ActionTooltip label="Edit task">
               <button type="button" onClick={() => onEditTask(task)} aria-label={`Edit task ${task.title}`} className="button button--ghost button--icon">
                 <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -125,12 +162,6 @@ export function TaskRow({
           </div>
         </div>
       </div>
-
-      <SubtaskList
-        taskId={task.id} subtasks={task.subtasks} expanded={expanded} timeFormat={timeFormat}
-        onToggleSubtask={onToggleSubtask} onToggleRevision={onToggleRevision}
-      />
-    </motion.article>
+    </article>
   );
 }
-

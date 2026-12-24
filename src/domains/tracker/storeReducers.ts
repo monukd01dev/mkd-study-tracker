@@ -5,6 +5,54 @@
 
 import type { Category, Subtask, TaskItem } from './types';
 
+/** Reorder any array of identified items by moving activeId to overId's position. */
+function moveItemById<T extends { readonly id: string }>(items: readonly T[], activeId: string, overId: string): T[] {
+  const from = items.findIndex((item) => item.id === activeId);
+  const to = items.findIndex((item) => item.id === overId);
+  if (from === -1 || to === -1 || from === to) return [...items];
+  const next = [...items];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}
+
+/** Reorder tasks array cleanly by moving activeId to overId's position. */
+export function moveTaskById(tasks: readonly TaskItem[], activeId: string, overId: string): TaskItem[] {
+  return moveItemById(tasks, activeId, overId);
+}
+
+/** Reorder subtasks inside a task by moving activeId to overId's position. */
+export function moveSubtaskById(task: TaskItem, activeId: string, overId: string, now: string): TaskItem {
+  const subtasks = moveItemById(task.subtasks, activeId, overId);
+  return subtasks === task.subtasks ? task : { ...task, subtasks, updatedAt: now };
+}
+
+/** Remove any category (even built-in) if another remains, reassigning referencing tasks cleanly. */
+export function applyRemoveCategory<T extends TaskItem>(
+  categories: readonly Category[],
+  tasks: readonly TaskItem[],
+  deletedTasks: readonly T[],
+  id: string,
+  reassignToId?: string,
+  now = new Date().toISOString(),
+): { categories: Category[]; tasks: TaskItem[]; deletedTasks: T[] } | null {
+  if (categories.length <= 1 || !categories.some((c) => c.id === id)) return null;
+  const remaining = categories.filter((c) => c.id !== id);
+  const fallback =
+    remaining.find((c) => c.id === reassignToId) ??
+    remaining.find((c) => c.id === 'general') ??
+    remaining[0];
+  return {
+    categories: remaining,
+    tasks: tasks.map((t) =>
+      t.categoryId === id ? { ...t, categoryId: fallback.id, category: fallback.name, updatedAt: now } : t,
+    ),
+    deletedTasks: deletedTasks.map((t) =>
+      t.categoryId === id ? { ...t, categoryId: fallback.id, category: fallback.name } : t,
+    ),
+  };
+}
+
 /** Merge incoming categories avoiding duplicate IDs or case-insensitive names. */
 export function mergeCategories(existing: readonly Category[], incoming: readonly Category[]): Category[] {
   const ids = new Set(existing.map((c) => c.id));

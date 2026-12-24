@@ -9,7 +9,7 @@ import { DEFAULT_CATEGORIES, DEFAULT_HEADER_MOTTO, DEFAULT_NEON_ACCENT, normaliz
 import { clampMottoInterval } from './mottoSelector';
 import { parseBulkTasksJson, parseTaskItem } from './schema';
 import { buildDemoTrackerSeed } from './seedData';
-import { applyAppendSubtasks, applyToggleRevision, applyToggleSubtask, mergeCategories, mergeTasksById } from './storeReducers';
+import { applyAppendSubtasks, applyRemoveCategory, applyToggleRevision, applyToggleSubtask, mergeCategories, mergeTasksById, moveSubtaskById, moveTaskById } from './storeReducers';
 import { createSyncSlice, DEFAULT_SYNC_CONFIG, type SyncSlice } from './sync/syncSlice';
 import type {
   AppView, Category, DateFormatPreset, DeletedTask, MottoRotationMode, ParseResult,
@@ -39,9 +39,9 @@ export interface TrackerState extends SyncSlice {
   importJsonTasks: (rawJson: string) => ParseResult<TaskItem[]>; appendSubtasksFromJson: (taskId: string, subtasks: readonly Subtask[]) => void;
   toggleSubtask: (taskId: string, subtaskId: string) => void; toggleRevision: (taskId: string, subtaskId?: string) => void;
   removeTask: (taskId: string) => void; restoreTask: (taskId: string) => void; deleteTaskPermanently: (taskId: string) => void;
-  emptyTrash: () => void; replaceAllTasks: (tasks: readonly TaskItem[]) => void;
+  reorderTasks: (activeId: string, overId: string) => void; reorderSubtasks: (taskId: string, activeId: string, overId: string) => void; emptyTrash: () => void; replaceAllTasks: (tasks: readonly TaskItem[]) => void;
   addCategory: (name: string, color: string) => Category | null; updateCategory: (id: string, patch: { name?: string; color?: string }) => void;
-  removeCategory: (id: string) => boolean; setNeonAccent: (hex: string) => void; addHeaderMotto: (text: string) => void;
+  removeCategory: (id: string, reassignToId?: string) => boolean; setNeonAccent: (hex: string) => void; addHeaderMotto: (text: string) => void;
   removeHeaderMotto: (index: number) => void; setMottoRotationMode: (mode: MottoRotationMode) => void;
   setMottoIntervalMinutes: (minutes: number) => void; setActiveMottoIndex: (index: number) => void; resetHeaderMottos: () => void;
   setScheduleMode: (mode: ScheduleMode) => void; setTaskLayoutMode: (mode: TaskLayoutMode) => void; setDefaultView: (view: AppView) => void;
@@ -85,21 +85,21 @@ export const useTrackerStore = create<TrackerState>()(
         if (!incoming.length) return;
         set((s) => ({ tasks: s.tasks.map((t) => (t.id === taskId ? applyAppendSubtasks(t, incoming, new Date().toISOString()) : t)), ...dirtyFlag(s) }));
       },
-      toggleSubtask: (taskId, subtaskId) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === taskId ? applyToggleSubtask(t, subtaskId, new Date().toISOString()) : t)), ...dirtyFlag(s) })),
-      toggleRevision: (taskId, subtaskId) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === taskId ? applyToggleRevision(t, subtaskId, new Date().toISOString()) : t)), ...dirtyFlag(s) })),
-      removeTask: (taskId) => set((s) => {
-        const target = s.tasks.find((t) => t.id === taskId);
-        return target ? { tasks: s.tasks.filter((t) => t.id !== taskId), deletedTasks: [{ ...target, deletedAt: new Date().toISOString() }, ...s.deletedTasks], ...dirtyFlag(s) } : s;
+      toggleSubtask: (tid, sid) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === tid ? applyToggleSubtask(t, sid, new Date().toISOString()) : t)), ...dirtyFlag(s) })),
+      toggleRevision: (tid, sid) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === tid ? applyToggleRevision(t, sid, new Date().toISOString()) : t)), ...dirtyFlag(s) })),
+      removeTask: (tid) => set((s) => {
+        const target = s.tasks.find((t) => t.id === tid);
+        return target ? { tasks: s.tasks.filter((t) => t.id !== tid), deletedTasks: [{ ...target, deletedAt: new Date().toISOString() }, ...s.deletedTasks], ...dirtyFlag(s) } : s;
       }),
-      restoreTask: (taskId) => set((s) => {
-        const target = s.deletedTasks.find((t) => t.id === taskId);
+      restoreTask: (tid) => set((s) => {
+        const target = s.deletedTasks.find((t) => t.id === tid);
         if (!target) return s;
         const { deletedAt: _d, ...restored } = target;
-        return { deletedTasks: s.deletedTasks.filter((t) => t.id !== taskId), tasks: mergeTasksById(s.tasks, [restored]), ...dirtyFlag(s) };
+        return { deletedTasks: s.deletedTasks.filter((t) => t.id !== tid), tasks: mergeTasksById(s.tasks, [restored]), ...dirtyFlag(s) };
       }),
-      deleteTaskPermanently: (taskId) => set((s) => ({ deletedTasks: s.deletedTasks.filter((t) => t.id !== taskId), ...dirtyFlag(s) })),
-      emptyTrash: () => set((s) => ({ deletedTasks: [], ...dirtyFlag(s) })),
-      replaceAllTasks: (tasks) => set((s) => ({ tasks: [...tasks], ...dirtyFlag(s) })),
+      deleteTaskPermanently: (tid) => set((s) => ({ deletedTasks: s.deletedTasks.filter((t) => t.id !== tid), ...dirtyFlag(s) })),
+      reorderTasks: (a, b) => set((s) => ({ tasks: moveTaskById(s.tasks, a, b), ...dirtyFlag(s) })), reorderSubtasks: (tid, a, b) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === tid ? moveSubtaskById(t, a, b, new Date().toISOString()) : t)), ...dirtyFlag(s) })),
+      emptyTrash: () => set((s) => ({ deletedTasks: [], ...dirtyFlag(s) })), replaceAllTasks: (tasks) => set((s) => ({ tasks: [...tasks], ...dirtyFlag(s) })),
 
       addCategory: (name, color) => {
         const clean = name.trim();
@@ -115,12 +115,10 @@ export const useTrackerStore = create<TrackerState>()(
         categories: s.categories.map((c) => (c.id === id ? { ...c, ...(patch.name?.trim() ? { name: patch.name.trim() } : {}), ...(patch.color ? { color: normalizeHexColor(patch.color, c.color) } : {}) } : c)),
         ...dirtyFlag(s),
       })),
-      removeCategory: (id) => {
-        const { tasks, categories } = get();
-        if (id === 'general' || tasks.some((t) => t.categoryId === id)) return false;
-        const target = categories.find((c) => c.id === id);
-        if (!target || target.isDefault) return false;
-        set((s) => ({ categories: categories.filter((c) => c.id !== id), ...dirtyFlag(s) }));
+      removeCategory: (id, reassignToId) => {
+        const res = applyRemoveCategory(get().categories, get().tasks, get().deletedTasks, id, reassignToId);
+        if (!res) return false;
+        set((s) => ({ ...res, ...dirtyFlag(s) }));
         return true;
       },
 
@@ -148,8 +146,7 @@ export const useTrackerStore = create<TrackerState>()(
         const seed = buildDemoTrackerSeed();
         set((s) => ({ categories: mergeCategories(s.categories, seed.categories), tasks: mode === 'merge' ? mergeTasksById(s.tasks, seed.tasks) : seed.tasks, headerMottos: Array.from(new Set([...s.headerMottos, ...seed.headerMottos])), ...dirtyFlag(s) }));
       },
-      clearAllTasks: () => set((s) => ({ tasks: [], ...dirtyFlag(s) })),
-      resetTracker: () => set((s) => ({ tasks: [], deletedTasks: [], categories: DEFAULT_CATEGORIES, ...DEFAULT_PREFS, ...dirtyFlag(s) })),
+      clearAllTasks: () => set((s) => ({ tasks: [], ...dirtyFlag(s) })), resetTracker: () => set((s) => ({ tasks: [], deletedTasks: [], categories: DEFAULT_CATEGORIES, ...DEFAULT_PREFS, ...dirtyFlag(s) })),
     }),
     {
       name: 'kd-tracker-store',

@@ -17,7 +17,7 @@ interface GistApiResponse {
 }
 
 const extractRevision = (gist: GistApiResponse): string =>
-  gist.history?.[0]?.version || gist.updated_at || '';
+  gist.updated_at || gist.history?.[0]?.version || '';
 
 const buildHeaders = (token: string, json = false): HeadersInit => ({
   Accept: 'application/vnd.github+json',
@@ -136,12 +136,12 @@ export async function pushGist(
       const latestRev = extractRevision(meta.gist);
       if (expectedRevision && latestRev && latestRev !== expectedRevision) {
         const pull = await pullGist(id, token, snapshot.preferences, targetName);
-        if (pull.ok) {
-          return {
-            ok: false, conflict: true, remoteSnapshot: pull.snapshot,
-            remoteRevision: pull.remoteRevision, remoteUpdatedAt: pull.remoteUpdatedAt,
-          };
-        }
+        return {
+          ok: false, conflict: true, status: 'conflict',
+          remoteRevision: pull.ok ? pull.remoteRevision : latestRev,
+          message: 'Remote Gist was updated since your last sync.',
+          ...(pull.ok ? { remoteSnapshot: pull.snapshot, remoteUpdatedAt: pull.remoteUpdatedAt } : {}),
+        };
       }
     }
   }
@@ -157,7 +157,16 @@ export async function pushGist(
     return { ok: false, conflict: false, ...formatFetchError(err, true) };
   }
 
+  if (res.status === 409) {
+    let body: { error?: unknown; message?: unknown; remoteRevision?: unknown } = {};
+    try { body = (await res.json()) as typeof body; } catch { /* non-JSON body */ }
+    return {
+      ok: false, conflict: true, status: 'conflict',
+      remoteRevision: typeof body.remoteRevision === 'string' ? body.remoteRevision : '',
+      message: typeof body.error === 'string' ? body.error : typeof body.message === 'string' ? body.message : 'Conflict detected (HTTP 409).',
+    };
+  }
   if (!res.ok) return { ok: false, conflict: false, error: await readHttpError(res) };
   const updated = (await res.json()) as GistApiResponse;
-  return { ok: true, remoteRevision: extractRevision(updated), remoteUpdatedAt: updated.updated_at, resolvedFileName: targetName };
+  return { ok: true, remoteRevision: updated.updated_at || extractRevision(updated), remoteUpdatedAt: updated.updated_at, resolvedFileName: targetName };
 }

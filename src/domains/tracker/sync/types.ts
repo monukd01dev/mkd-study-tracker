@@ -17,6 +17,7 @@ export interface SyncConfig {
   readonly gistId: string;
   readonly fileName?: string;
   readonly relayUrl?: string;
+  readonly youtubeRelayUrl?: string;
   readonly tokenStorageMode: TokenStorageMode;
   readonly autoPullOnOpen: boolean;
   readonly lastSyncedAt?: string;
@@ -57,9 +58,10 @@ export interface ConflictSummary {
 
 export interface ConflictPayload {
   readonly localSnapshot: SyncSnapshot;
-  readonly remoteSnapshot: SyncSnapshot;
+  readonly remoteSnapshot?: SyncSnapshot;
   readonly remoteRevision: string;
   readonly remoteUpdatedAt?: string;
+  readonly message?: string;
   readonly summary: ConflictSummary;
 }
 
@@ -69,5 +71,5 @@ export type GistPullResult =
 
 export type GistPushResult =
   | { readonly ok: true; readonly remoteRevision: string; readonly remoteUpdatedAt?: string; readonly resolvedFileName: string }
-  | { readonly ok: false; readonly conflict: true; readonly remoteSnapshot: SyncSnapshot; readonly remoteRevision: string; readonly remoteUpdatedAt?: string }
+  | { readonly ok: false; readonly conflict: true; readonly status: 'conflict'; readonly remoteRevision: string; readonly message?: string; readonly remoteSnapshot?: SyncSnapshot; readonly remoteUpdatedAt?: string }
   | { readonly ok: false; readonly conflict: false; readonly error: string; readonly corsBlocked?: boolean };

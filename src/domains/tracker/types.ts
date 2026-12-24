@@ -61,6 +61,13 @@ export interface TaskItem {
   readonly scheduleType: ScheduleType;
   readonly startDate?: string;
   readonly targetEndDate?: string;
+  /** Optional safe HTTPS card background image URL. */
+  readonly backgroundUrl?: string;
+  /** Optional curated CSS gradient preset ID fallback. */
+  readonly backgroundPresetId?: string;
+  /** Optional source YouTube playlist metadata for imported tasks. */
+  readonly sourcePlaylistId?: string;
+  readonly sourcePlaylistUrl?: string;
   /** Baseline effort estimate in hours when subtasks lack durations. */
   readonly estimatedHours: number;
   readonly completed: boolean;

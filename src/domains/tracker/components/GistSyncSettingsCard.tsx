@@ -13,7 +13,7 @@ import { buildSyncSnapshot, downloadSnapshotJson } from '../sync/snapshot';
 
 const BORDER = { borderColor: 'var(--oled-border)' } as const;
 
-export function GistSyncSettingsCard() {
+export function GistSyncSettingsCard({ embedded = false }: { readonly embedded?: boolean } = {}) {
   const {
     syncConfig, syncStatus, hasUnsyncedChanges, lastSyncError, lastSyncCorsBlocked, dateFormatPreset, clock24h,
     setSyncConfig, setTokenStorageMode, syncPull, syncPush, importSnapshotJson,
@@ -80,12 +80,14 @@ export function GistSyncSettingsCard() {
     : 'Never';
 
   return (
-    <div className="card space-y-4">
+    <div className={embedded ? 'space-y-4' : 'card space-y-4'}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Cloud className="accent-blue h-4 w-4" aria-hidden="true" />
-          <h3 className="text-base font-semibold">Cloud Sync (Private Gist)</h3>
-        </div>
+        {!embedded ? (
+          <div className="flex items-center gap-2">
+            <Cloud className="accent-blue h-4 w-4" aria-hidden="true" />
+            <h3 className="text-base font-semibold">Cloud Sync (Private Gist)</h3>
+          </div>
+        ) : <span className="text-xs font-semibold uppercase tracking-wider opacity-80">Connection &amp; Credentials</span>}
         <span className="code rounded px-2 py-0.5 text-[11px]">
           {hasUnsyncedChanges ? 'Unsaved changes' : `Last sync: ${lastSyncedLabel}`}
         </span>

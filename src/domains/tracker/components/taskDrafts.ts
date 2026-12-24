@@ -53,11 +53,13 @@ export function draftsToPayload(params: {
   scheduleType: ScheduleType;
   startDate: string;
   targetEndDate: string;
+  backgroundUrl: string;
+  backgroundPresetId: string;
   estimatedHours: string;
   links: LinkDraft[];
   subtasks: SubDraft[];
 }): Record<string, unknown> {
-  const { editingTask, title, categoryId, categoryName, priority, scheduleType, startDate, targetEndDate, estimatedHours, links, subtasks } = params;
+  const { editingTask, title, categoryId, categoryName, priority, scheduleType, startDate, targetEndDate, backgroundUrl, backgroundPresetId, estimatedHours, links, subtasks } = params;
   const resources = links
     .filter((r) => r.label.trim() || r.url.trim())
     .map((r) => ({ ...(r.origId ? { id: r.origId } : {}), label: r.label.trim() || r.url.trim(), url: r.url.trim(), type: r.type }));
@@ -81,6 +83,7 @@ export function draftsToPayload(params: {
   return {
     ...(editingTask ? {
       id: editingTask.id, description: editingTask.description, tags: editingTask.tags,
+      sourcePlaylistId: editingTask.sourcePlaylistId, sourcePlaylistUrl: editingTask.sourcePlaylistUrl,
       needsRevision: editingTask.needsRevision, revisedAt: editingTask.revisedAt, revisionCount: editingTask.revisionCount,
       createdAt: editingTask.createdAt, completedAt: editingTask.completedAt,
       completed: cleanSubs.length > 0 ? cleanSubs.every((s) => s.completed) : editingTask.completed,
@@ -92,6 +95,8 @@ export function draftsToPayload(params: {
     scheduleType,
     ...(startDate ? { startDate } : {}),
     ...(targetEndDate ? { targetEndDate } : {}),
+    ...(backgroundUrl.trim() ? { backgroundUrl: backgroundUrl.trim() } : {}),
+    ...(backgroundPresetId.trim() ? { backgroundPresetId: backgroundPresetId.trim() } : {}),
     estimatedHours: subTotalHrs > 0 ? Math.round(subTotalHrs * 100) / 100 : (Number.isFinite(manualHrs) && manualHrs >= 0 ? manualHrs : 0),
     resources,
     subtasks: cleanSubs,

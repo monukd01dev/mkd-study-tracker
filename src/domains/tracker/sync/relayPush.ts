@@ -1,7 +1,6 @@
 /**
  * Optional server-to-GitHub relay client.
- * Sends POST { gistId, fileName, snapshot, expectedRevision } with Bearer token
- * so a user-hosted relay can perform the PATCH without browser CORS preflight blocks.
+ * Sends POST with Bearer token; omits expectedRevision on force overwrite pushes.
  */
 
 import { parseSyncSnapshot } from './snapshot';
@@ -17,6 +16,14 @@ export async function pushViaRelay(params: {
   force: boolean;
 }): Promise<GistPushResult> {
   const { relayUrl, gistId, fileName, token, snapshot, expectedRevision, force } = params;
+  // Omit expectedRevision completely on forced overwrite ("keep-local") pushes.
+  const payload: Record<string, unknown> = {
+    gistId,
+    fileName,
+    snapshot,
+    ...(!force && expectedRevision ? { expectedRevision } : {}),
+  };
+
   let res: Response;
   try {
     res = await fetch(relayUrl, {
@@ -26,7 +33,7 @@ export async function pushViaRelay(params: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token.trim()}`,
       },
-      body: JSON.stringify({ gistId, fileName, snapshot, expectedRevision, force }),
+      body: JSON.stringify(payload),
     });
   } catch (err) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -39,18 +46,20 @@ export async function pushViaRelay(params: {
   let body: Record<string, unknown> = {};
   try { body = (await res.json()) as Record<string, unknown>; } catch { /* non-JSON body */ }
 
-  if (res.status === 409 || body.conflict === true) {
+  if (res.status === 409 || body.conflict === true || body.status === 'conflict') {
+    const remoteRevision = typeof body.remoteRevision === 'string' ? body.remoteRevision : typeof body.updated_at === 'string' ? body.updated_at : '';
+    const message = typeof body.error === 'string' ? body.error : typeof body.message === 'string' ? body.message : 'Remote Gist has newer changes.';
     const rawRemote = body.remoteSnapshot;
     const parsed = rawRemote ? parseSyncSnapshot(typeof rawRemote === 'string' ? rawRemote : JSON.stringify(rawRemote), snapshot.preferences) : null;
-    if (parsed?.ok) {
-      return {
-        ok: false,
-        conflict: true,
-        remoteSnapshot: parsed.data,
-        remoteRevision: typeof body.remoteRevision === 'string' ? body.remoteRevision : '',
-        remoteUpdatedAt: typeof body.remoteUpdatedAt === 'string' ? body.remoteUpdatedAt : undefined,
-      };
-    }
+    return {
+      ok: false,
+      conflict: true,
+      status: 'conflict',
+      remoteRevision,
+      message,
+      ...(parsed?.ok ? { remoteSnapshot: parsed.data } : {}),
+      remoteUpdatedAt: typeof body.remoteUpdatedAt === 'string' ? body.remoteUpdatedAt : remoteRevision || undefined,
+    };
   }
 
   if (!res.ok) {
@@ -58,10 +67,12 @@ export async function pushViaRelay(params: {
     return { ok: false, conflict: false, error: `Relay HTTP ${res.status}${msg ? ` — ${msg}` : ''}.` };
   }
 
+  const updatedAt = typeof body.updated_at === 'string' ? body.updated_at : typeof body.remoteUpdatedAt === 'string' ? body.remoteUpdatedAt : undefined;
+  const remoteRevision = updatedAt || (typeof body.remoteRevision === 'string' ? body.remoteRevision : '');
   return {
     ok: true,
-    remoteRevision: typeof body.remoteRevision === 'string' ? body.remoteRevision : '',
-    remoteUpdatedAt: typeof body.remoteUpdatedAt === 'string' ? body.remoteUpdatedAt : undefined,
+    remoteRevision,
+    remoteUpdatedAt: updatedAt,
     resolvedFileName: typeof body.fileName === 'string' && body.fileName.trim() ? body.fileName.trim() : fileName,
   };
 }

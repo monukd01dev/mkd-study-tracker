@@ -1,0 +1,162 @@
+/**
+ * Full Task Detail & interactive Subtasks Modal opened by clicking a TaskCard.
+ * Includes backdrop header, resource links, checklist, Edit & Append JSON triggers,
+ * Escape/backdrop dismissal, and focus restoration.
+ */
+
+import { useEffect, useRef } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ExternalLink, Flag, ListPlus, Pencil, X } from 'lucide-react';
+import { computeTaskHours, formatDuration } from '../metrics';
+import type { Category, DateFormatPreset, TaskItem, TimeFormat } from '../types';
+import { SubtaskList } from './SubtaskList';
+import { TaskCardBackdrop } from './TaskCardBackdrop';
+import { TaskDatesStrip } from './TaskDatesStrip';
+
+interface TaskDetailModalProps {
+  readonly task: TaskItem | null;
+  readonly category?: Category;
+  readonly timeFormat: TimeFormat;
+  readonly dateFormatPreset: DateFormatPreset;
+  readonly onClose: () => void;
+  readonly onEditTask: (task: TaskItem) => void;
+  readonly onOpenAppendSubtasks: (task: TaskItem) => void;
+  readonly onToggleSubtask: (taskId: string, subtaskId: string) => void;
+  readonly onToggleRevision: (taskId: string, subtaskId?: string) => void;
+}
+
+const BORDER = { borderColor: 'var(--oled-border)' } as const;
+
+export function TaskDetailModal({
+  task, category, timeFormat, dateFormatPreset, onClose,
+  onEditTask, onOpenAppendSubtasks, onToggleSubtask, onToggleRevision,
+}: TaskDetailModalProps) {
+  const reduceMotion = useReducedMotion();
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!task) return;
+    prevFocusRef.current = document.activeElement as HTMLElement | null;
+    closeBtnRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      prevFocusRef.current?.focus();
+    };
+  }, [task, onClose]);
+
+  const hours = task ? computeTaskHours(task) : { completed: 0, remaining: 0, total: 0 };
+  const pct = hours.total > 0 ? Math.min(100, Math.round((hours.completed / hours.total) * 100)) : task?.completed ? 100 : 0;
+  const doneCount = task ? task.subtasks.filter((s) => s.completed).length : 0;
+  const catColor = category?.color ?? '#60a5fa';
+  const transition = reduceMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const };
+
+  return (
+    <AnimatePresence>
+      {task && (
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduceMotion ? undefined : { opacity: 0 }}
+          transition={transition} onClick={onClose}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
+          style={{ backgroundColor: 'var(--oled-backdrop)' }}
+        >
+          <motion.div
+            role="dialog" aria-modal="true" aria-labelledby="task-detail-title"
+            onClick={(e) => e.stopPropagation()}
+            initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.98 }}
+            transition={transition}
+            className="card flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden p-0"
+          >
+            {/* Poster Banner Header */}
+            <div className="relative overflow-hidden border-b p-6 text-white" style={BORDER}>
+              <TaskCardBackdrop
+                taskId={task.id} categoryId={task.categoryId}
+                backgroundUrl={task.backgroundUrl} backgroundPresetId={task.backgroundPresetId}
+              />
+              <div className="relative z-10 flex items-start justify-between gap-3">
+                <div className="min-w-0 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-md border bg-black/55 px-2.5 py-0.5 text-xs font-semibold" style={{ borderColor: catColor }}>
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }} aria-hidden="true" />
+                      {category?.name ?? task.category}
+                    </span>
+                    <span className="rounded-md border border-white/20 bg-black/55 px-2 py-0.5 text-xs font-semibold uppercase">{task.priority}</span>
+                    <span className="rounded-md border border-white/20 bg-black/55 px-2 py-0.5 text-xs capitalize">{task.scheduleType}</span>
+                  </div>
+                  <h2 id="task-detail-title" className="text-xl font-bold text-white sm:text-2xl">{task.title}</h2>
+                  <TaskDatesStrip task={task} dateFormatPreset={dateFormatPreset} compact />
+                </div>
+                <button ref={closeBtnRef} type="button" onClick={onClose} aria-label="Close task details" className="shrink-0 cursor-pointer rounded-md border border-white/20 bg-black/55 p-1.5 text-white hover:bg-black/80">
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Body */}
+            <div className="flex-1 space-y-5 overflow-y-auto p-6">
+              {task.description && <p className="text-sm">{task.description}</p>}
+
+              {task.resources.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {task.resources.map((r) => (
+                    <a key={r.id} href={r.url} target="_blank" rel="noopener noreferrer" className="accent-blue inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium hover:underline" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}>
+                      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>{r.label}</span>
+                    </a>
+                  ))}
+                </div>
+              )}
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between text-xs font-semibold">
+                  <span className="accent-main">{formatDuration(Math.round(hours.completed * 60), timeFormat)} Done ({pct}%)</span>
+                  <span>{formatDuration(Math.round(hours.remaining * 60), timeFormat)} Left</span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full border" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}>
+                  <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${pct}%`, backgroundColor: 'var(--oled-accent)' }} />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider">Subtasks ({doneCount}/{task.subtasks.length})</h3>
+                  <button type="button" onClick={() => { onClose(); onOpenAppendSubtasks(task); }} className="button button--ghost px-2.5 py-1 text-xs">
+                    <ListPlus className="accent-main h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Add Subtasks (JSON)</span>
+                  </button>
+                </div>
+                {task.subtasks.length === 0 ? (
+                  <p className="mt-2 text-xs opacity-75">No subtasks yet. Use Add Subtasks (JSON) or Edit Task to add items.</p>
+                ) : (
+                  <SubtaskList
+                    taskId={task.id} subtasks={task.subtasks} expanded timeFormat={timeFormat}
+                    onToggleSubtask={onToggleSubtask} onToggleRevision={onToggleRevision}
+                  />
+                )}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t px-6 py-4" style={BORDER}>
+              <button type="button" onClick={() => onToggleRevision(task.id)} className="button button--ghost text-xs">
+                <Flag className={`h-3.5 w-3.5 ${task.needsRevision ? 'accent-gold' : ''}`} aria-hidden="true" />
+                <span>{task.needsRevision ? 'Clear Revision Flag' : 'Flag for Revision'}</span>
+              </button>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={onClose} className="button button--ghost text-xs">Close</button>
+                <button type="button" onClick={() => { onClose(); onEditTask(task); }} className="button text-xs">
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Edit Task</span>
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

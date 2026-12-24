@@ -58,20 +58,26 @@ export function SyncConflictModal({
             </div>
 
             <div className="space-y-4 px-6 text-sm">
-              <p>Another device updated your private Gist since your last sync. Choose how to reconcile both copies:</p>
+              <p>{conflict.message || 'Another device updated your private Gist since your last sync. Choose how to reconcile both copies:'}</p>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="theme-surface rounded-lg border p-3.5" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}>
                   <p className="accent-main text-xs font-semibold uppercase tracking-wider">This Device (Local)</p>
                   <p className="heading-ink mt-1 text-xl font-bold">{conflict.summary.localCount} tasks</p>
-                  <p className="mt-0.5 text-xs opacity-75">Only local: {conflict.summary.localOnlyIds.length}</p>
+                  <p className="mt-0.5 text-xs opacity-75">
+                    {conflict.remoteSnapshot ? `Only local: ${conflict.summary.localOnlyIds.length}` : 'Local queue snapshot'}
+                  </p>
                   <p className="mt-1 text-[11px] opacity-70">{fmtStamp(conflict.localSnapshot.exportedAt)}</p>
                 </div>
                 <div className="theme-surface rounded-lg border p-3.5" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}>
                   <p className="accent-blue text-xs font-semibold uppercase tracking-wider">GitHub Gist (Remote)</p>
-                  <p className="heading-ink mt-1 text-xl font-bold">{conflict.summary.remoteCount} tasks</p>
-                  <p className="mt-0.5 text-xs opacity-75">Only remote: {conflict.summary.remoteOnlyIds.length}</p>
-                  <p className="mt-1 text-[11px] opacity-70">{fmtStamp(conflict.remoteUpdatedAt ?? conflict.remoteSnapshot.exportedAt)}</p>
+                  <p className="heading-ink mt-1 text-xl font-bold">
+                    {conflict.remoteSnapshot ? `${conflict.summary.remoteCount} tasks` : 'Newer revision'}
+                  </p>
+                  <p className="mt-0.5 text-xs opacity-75">
+                    {conflict.remoteSnapshot ? `Only remote: ${conflict.summary.remoteOnlyIds.length}` : `Rev: ${conflict.remoteRevision || 'latest'}`}
+                  </p>
+                  <p className="mt-1 text-[11px] opacity-70">{fmtStamp(conflict.remoteUpdatedAt ?? conflict.remoteRevision ?? conflict.remoteSnapshot?.exportedAt)}</p>
                 </div>
               </div>
 

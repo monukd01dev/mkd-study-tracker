@@ -19,6 +19,7 @@ interface CategoryBoardViewProps {
   readonly timeFormat: TimeFormat;
   readonly dateFormatPreset: DateFormatPreset;
   readonly taskLayoutMode: TaskLayoutMode;
+  readonly onOpenDetail: (task: TaskItem) => void;
   readonly onEditTask: (task: TaskItem) => void;
   readonly onOpenAppendSubtasks: (task: TaskItem) => void;
   readonly onToggleSubtask: (taskId: string, subtaskId: string) => void;
@@ -30,7 +31,7 @@ const BORDER = { borderColor: 'var(--oled-border)' } as const;
 
 export function CategoryBoardView({
   tasks, categories, timeFormat, dateFormatPreset, taskLayoutMode,
-  onEditTask, onOpenAppendSubtasks, onToggleSubtask, onToggleRevision, onRemoveTask,
+  onOpenDetail, onEditTask, onOpenAppendSubtasks, onToggleSubtask, onToggleRevision, onRemoveTask,
 }: CategoryBoardViewProps) {
   const reduceMotion = useReducedMotion();
   // Independent local layout state (initialized once; never writes back to Zustand store).
@@ -55,7 +56,7 @@ export function CategoryBoardView({
       task, category: cat, timeFormat, dateFormatPreset,
       onEditTask, onOpenAppendSubtasks, onToggleSubtask, onToggleRevision, onRemoveTask,
     };
-    return boardLayoutMode === 'row' ? <TaskRow key={task.id} {...props} /> : <TaskCard key={task.id} {...props} />;
+    return boardLayoutMode === 'row' ? <TaskRow key={task.id} {...props} onOpenDetail={onOpenDetail} /> : <TaskCard key={task.id} {...props} onOpenDetail={onOpenDetail} />;
   };
 
   return (

@@ -84,10 +84,26 @@ export function createSyncSlice(
       set({ syncStatus: 'pushing', lastSyncError: null, lastSyncCorsBlocked: false });
       const localSnap = buildSyncSnapshot(get());
       const { remoteRevision, fileName, relayUrl } = get().syncConfig;
-      const res = await pushGist(creds.gistId, creds.token, localSnap, remoteRevision, force, fileName, relayUrl);
+      const res = await pushGist(creds.gistId, creds.token, localSnap, force ? undefined : remoteRevision, force, fileName, relayUrl);
       if (!res.ok) {
         if (res.conflict) {
-          set({ syncStatus: 'conflict', conflictData: buildConflictPayload(localSnap, res.remoteSnapshot, res.remoteRevision, res.remoteUpdatedAt), lastSyncError: null, lastSyncCorsBlocked: false });
+          let remoteSnap = res.remoteSnapshot;
+          let remoteRev = res.remoteRevision;
+          let remoteUpdatedAt = res.remoteUpdatedAt;
+          if (!remoteSnap) {
+            const hydrated = await pullGist(creds.gistId, creds.token, localSnap.preferences, fileName);
+            if (hydrated.ok) {
+              remoteSnap = hydrated.snapshot;
+              remoteRev = remoteRev || hydrated.remoteRevision;
+              remoteUpdatedAt = remoteUpdatedAt || hydrated.remoteUpdatedAt;
+            }
+          }
+          set({
+            syncStatus: 'conflict',
+            conflictData: buildConflictPayload(localSnap, remoteSnap, remoteRev, remoteUpdatedAt, res.message),
+            lastSyncError: null,
+            lastSyncCorsBlocked: false,
+          });
           return { ok: false, conflict: true };
         }
         set({ syncStatus: 'error', lastSyncError: res.error, lastSyncCorsBlocked: Boolean(res.corsBlocked) });
@@ -105,10 +121,24 @@ export function createSyncSlice(
       if (!conflict) return;
       if (strategy === 'keep-local') { set({ conflictData: null }); await get().syncPush(true); return; }
       if (strategy === 'use-remote') {
+        if (!conflict.remoteSnapshot) { await get().syncPull(); return; }
         set((s) => ({
-          ...applySnap(conflict.remoteSnapshot, s.categories), syncStatus: 'synced', hasUnsyncedChanges: false,
+          ...applySnap(conflict.remoteSnapshot!, s.categories), syncStatus: 'synced', hasUnsyncedChanges: false,
           conflictData: null, lastSyncError: null,
           syncConfig: { ...s.syncConfig, remoteRevision: conflict.remoteRevision, lastSyncedAt: conflict.remoteUpdatedAt ?? new Date().toISOString() },
+        }));
+        return;
+      }
+      if (!conflict.remoteSnapshot) {
+        const creds = getCreds();
+        if (!creds) { set({ syncStatus: 'error', lastSyncError: 'Missing Gist credentials.' }); return; }
+        const pulled = await pullGist(creds.gistId, creds.token, conflict.localSnapshot.preferences, get().syncConfig.fileName);
+        if (!pulled.ok) { set({ syncStatus: 'error', lastSyncError: pulled.error }); return; }
+        const merged = smartMergeSnapshots(conflict.localSnapshot, pulled.snapshot);
+        set((s) => ({
+          ...applySnap(merged, s.categories), syncStatus: 'idle', hasUnsyncedChanges: true,
+          conflictData: null, lastSyncError: null,
+          syncConfig: { ...s.syncConfig, remoteRevision: conflict.remoteRevision || pulled.remoteRevision },
         }));
         return;
       }

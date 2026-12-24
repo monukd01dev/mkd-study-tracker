@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { CalendarClock, Clock, FileJson, FolderKanban, Moon, Plus, Settings, SquarePlus, Sun, Trash2 } from 'lucide-react';
+import { CalendarClock, Clock, FileJson, FolderKanban, ListVideo, Moon, Plus, Settings, SquarePlus, Sun, Trash2 } from 'lucide-react';
 import { formatDisplayDate, formatDisplayTime, msUntilNextMinute } from '../../domains/tracker/dateFormat';
 import { msUntilNextMottoTick, resolveActiveMotto } from '../../domains/tracker/mottoSelector';
 import type { AppView, DateFormatPreset, MottoRotationMode } from '../../domains/tracker/types';
@@ -19,13 +19,13 @@ interface AppHeaderProps {
   readonly headerMottos: readonly string[]; readonly mottoRotationMode: MottoRotationMode;
   readonly mottoIntervalMinutes: number; readonly activeMottoIndex: number;
   readonly onSelectView: (view: AppView) => void; readonly onToggleTheme: () => void;
-  readonly onOpenAddModal: () => void; readonly onOpenImportModal: () => void;
+  readonly onOpenAddModal: () => void; readonly onOpenImportModal: () => void; readonly onOpenPlaylistModal: () => void;
 }
 
 export function AppHeader({
   theme, activeView, deletedCount, isHeroDateVisible, dateFormatPreset, showNavClock, clock24h,
   headerMottos, mottoRotationMode, mottoIntervalMinutes, activeMottoIndex,
-  onSelectView, onToggleTheme, onOpenAddModal, onOpenImportModal,
+  onSelectView, onToggleTheme, onOpenAddModal, onOpenImportModal, onOpenPlaylistModal,
 }: AppHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -141,6 +141,7 @@ export function AppHeader({
                   style={{ backgroundColor: 'var(--oled-surface)', borderColor: 'var(--oled-hover-border)' }}
                 >
                   <button type="button" role="menuitem" onClick={() => runAction(onOpenAddModal)} className="heading-ink flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-black/15"><Plus className="accent-main h-4 w-4 shrink-0" aria-hidden="true" /><span>Add Task</span></button>
+                  <button type="button" role="menuitem" onClick={() => runAction(onOpenPlaylistModal)} className="heading-ink flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-black/15"><ListVideo className="h-4 w-4 shrink-0 text-red-400" aria-hidden="true" /><span>Import YT Playlist</span></button>
                   <button type="button" role="menuitem" onClick={() => runAction(onOpenImportModal)} className="heading-ink flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-black/15"><FileJson className="accent-blue h-4 w-4 shrink-0" aria-hidden="true" /><span>Import JSON</span></button>
                   <button type="button" role="menuitem" onClick={() => runAction(() => onSelectView(activeView === 'categories' ? 'tasks' : 'categories'))} className="heading-ink flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-black/15"><FolderKanban className="accent-purple h-4 w-4 shrink-0" aria-hidden="true" /><span>{activeView === 'categories' ? 'All Tasks' : 'Categories Board'}</span></button>
                   <button type="button" role="menuitem" onClick={() => runAction(() => onSelectView(activeView === 'upcoming' ? 'tasks' : 'upcoming'))} className="heading-ink flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-black/15"><CalendarClock className="accent-gold h-4 w-4 shrink-0" aria-hidden="true" /><span>{activeView === 'upcoming' ? 'All Tasks' : 'Upcoming Queue'}</span></button>

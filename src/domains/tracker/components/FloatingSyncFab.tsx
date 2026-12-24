@@ -1,9 +1,9 @@
 /**
  * Fixed bottom-right floating Pull/Push sync button with live status dot.
- * Shows a subtle Settings shortcut when Gist sync has not been configured yet.
+ * Closes popover on outside pointerdown, Escape key, or after triggering Pull/Push.
  */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Cloud, CloudDownload, CloudUpload, Loader2, Settings } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
@@ -25,10 +25,27 @@ export function FloatingSyncFab({
   onPull, onPush, onOpenSettings,
 }: FloatingSyncFabProps) {
   const [expanded, setExpanded] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   const hasToken = Boolean(readToken(syncConfig.tokenStorageMode));
   const isConfigured = syncConfig.provider === 'github-gist' && Boolean(syncConfig.gistId.trim()) && hasToken;
   const isBusy = syncStatus === 'pulling' || syncStatus === 'pushing';
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!containerRef.current?.contains(e.target as Node)) setExpanded(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExpanded(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [expanded]);
 
   const dotColor = isBusy
     ? 'var(--oled-blue)'
@@ -66,7 +83,7 @@ export function FloatingSyncFab({
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2">
+    <div ref={containerRef} className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2">
       <AnimatePresence>
         {expanded && (
           <motion.div
@@ -87,10 +104,20 @@ export function FloatingSyncFab({
             </div>
             {lastSyncError && <p className="max-w-[210px] px-2 text-[11px]" style={{ color: 'var(--oled-danger)' }}>{lastSyncError}</p>}
             <div className="flex gap-1.5">
-              <button type="button" disabled={isBusy} onClick={onPull} aria-label="Pull latest tasks from GitHub Gist" className="button button--ghost px-3 py-1.5 text-xs disabled:opacity-50">
+              <button
+                type="button" disabled={isBusy}
+                onClick={() => { setExpanded(false); onPull(); }}
+                aria-label="Pull latest tasks from GitHub Gist"
+                className="button button--ghost px-3 py-1.5 text-xs disabled:opacity-50"
+              >
                 <CloudDownload className="accent-blue h-3.5 w-3.5" aria-hidden="true" /><span>Pull</span>
               </button>
-              <button type="button" disabled={isBusy} onClick={onPush} aria-label="Push local tasks to GitHub Gist" className={`px-3 py-1.5 text-xs disabled:opacity-50 ${hasUnsyncedChanges ? 'button' : 'button button--ghost'}`}>
+              <button
+                type="button" disabled={isBusy}
+                onClick={() => { setExpanded(false); onPush(); }}
+                aria-label="Push local tasks to GitHub Gist"
+                className={`px-3 py-1.5 text-xs disabled:opacity-50 ${hasUnsyncedChanges ? 'button' : 'button button--ghost'}`}
+              >
                 <CloudUpload className="h-3.5 w-3.5" aria-hidden="true" /><span>Push</span>
               </button>
             </div>
