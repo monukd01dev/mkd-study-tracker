@@ -24,7 +24,7 @@ import { SettingsView } from './domains/tracker/components/SettingsView';
 import { SortableTaskGrid } from './domains/tracker/components/SortableTaskGrid';
 import { SyncConflictModal } from './domains/tracker/components/SyncConflictModal';
 import { SyncLoadingOverlay } from './domains/tracker/components/SyncLoadingOverlay';
-import { TaskDetailModal } from './domains/tracker/components/TaskDetailModal';
+import { TaskDetailModal } from './domains/tracker/components/TaskDetailModal'; import { ToastBanner } from './domains/tracker/components/ToastBanner';
 import { TrashBinView } from './domains/tracker/components/TrashBinView';
 import { UpcomingSection } from './domains/tracker/components/UpcomingSection';
 import { contrastTextForHex, hexToRgbString } from './domains/tracker/defaults';
@@ -106,7 +106,7 @@ export function App() {
   const openAdd = () => { if (isReader) setIsAddBookOpen(true); else { setEditingTaskId(null); setIsTaskModalOpen(true); } };
   const openImport = () => { if (isReader) setIsImportBooksOpen(true); else setIsImportOpen(true); };
   const openEditStudyTask = (task: TaskItem) => { if (isReadingTask(task, profiles)) setEditingBookId(task.id); else { setEditingTaskId(task.id); setIsTaskModalOpen(true); } };
-  const activeProfileId = activeProfileIds[0] ?? profiles[0]?.id ?? (isReader ? 'reading' : 'gate');
+  const activeProfileId = activeProfileIds[0] ?? '';
   const contextLabel = isReader ? 'Bookshelf' : activeBucket === 'all' ? 'All Tasks' : `${isAuto ? 'Auto: ' : ''}${activeBucket === 'weekend' ? 'Weekend Mode' : 'Weekday Mode'}`;
   const transition = reduceMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const };
   const sharedGridProps = { catMap, timeFormat, dateFormatPreset, taskLayoutMode, onReorder: reorderTasks, onOpenDetail: (t: TaskItem) => setDetailTaskId(t.id), onEditTask: openEditStudyTask, onOpenAppendSubtasks: setAppendTarget, onToggleSubtask: toggleSubtask, onToggleRevision: toggleRevision, onRemoveTask: requestDelete };
@@ -159,7 +159,7 @@ export function App() {
           </AnimatePresence>
         </main>
 
-        <FloatingSyncFab syncConfig={syncConfig} syncStatus={syncStatus} hasUnsyncedChanges={hasUnsyncedChanges} lastSyncError={lastSyncError} onPull={() => void syncPull()} onPush={() => void syncPush(false)} onOpenSettings={() => setActiveView('settings')} />
+        <FloatingSyncFab syncConfig={syncConfig} syncStatus={syncStatus} hasUnsyncedChanges={hasUnsyncedChanges} lastSyncError={lastSyncError} onPull={() => void syncPull()} onPush={() => void syncPush(false)} onOpenSettings={() => setActiveView('settings')} /><ToastBanner />
         <SyncLoadingOverlay isOpen={isInitialPull} />
         <SyncConflictModal conflict={conflictData} dateFormatPreset={dateFormatPreset} clock24h={clock24h} onResolve={(st) => void resolveConflict(st)} onDismiss={dismissConflict} />
         {isReader ? <BookDetailModal task={detailTask} timeFormat={timeFormat} onClose={() => setDetailTaskId(null)} onEditBook={(b) => setEditingBookId(b.id)} onRemoveTask={requestDelete} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} /> : <TaskDetailModal task={detailTask} category={detailTask ? catMap.get(detailTask.categoryId) : undefined} timeFormat={timeFormat} dateFormatPreset={dateFormatPreset} onClose={() => setDetailTaskId(null)} onEditTask={openEditStudyTask} onOpenAppendSubtasks={setAppendTarget} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} />}

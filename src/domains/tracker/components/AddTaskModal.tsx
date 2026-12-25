@@ -28,7 +28,7 @@ const PRIORITIES: readonly TaskPriority[] = ['low', 'medium', 'high', 'urgent'];
 const SCHEDULES: readonly ScheduleType[] = ['anytime', 'weekday', 'weekend'];
 
 export function AddTaskModal({ isOpen, editingTask = null, categories, onClose, onAddTask, onUpdateTask }: AddTaskModalProps) {
-  const [title, setTitle] = useState(''); const [categoryId, setCategoryId] = useState(categories[0]?.id ?? 'general');
+  const [title, setTitle] = useState(''); const [instructor, setInstructor] = useState(''); const [categoryId, setCategoryId] = useState(categories[0]?.id ?? 'general');
   const [priority, setPriority] = useState<TaskPriority>('medium'); const [scheduleType, setScheduleType] = useState<ScheduleType>('anytime');
   const [startDate, setStartDate] = useState(''); const [targetEndDate, setTargetEndDate] = useState('');
   const [backgroundUrl, setBackgroundUrl] = useState(''); const [backgroundPresetId, setBackgroundPresetId] = useState('');
@@ -40,14 +40,14 @@ export function AddTaskModal({ isOpen, editingTask = null, categories, onClose, 
     if (!isOpen) return;
     if (editingTask) {
       const d = taskToDrafts(editingTask);
-      setTitle(editingTask.title); setCategoryId(editingTask.categoryId || categories[0]?.id || 'general');
+      setTitle(editingTask.title); setInstructor(editingTask.instructor ?? ''); setCategoryId(editingTask.categoryId || categories[0]?.id || 'general');
       setPriority(editingTask.priority); setScheduleType(editingTask.scheduleType ?? 'anytime');
       setStartDate(editingTask.startDate ?? ''); setTargetEndDate(editingTask.targetEndDate ?? '');
       setBackgroundUrl(editingTask.backgroundUrl ?? ''); setBackgroundPresetId(editingTask.backgroundPresetId ?? '');
       setEstimatedHours(editingTask.estimatedHours > 0 ? String(editingTask.estimatedHours) : '');
       setLinks(d.links); setSubtasks(d.subtasks); nextIdRef.current = d.nextRowId;
     } else {
-      setTitle(''); setCategoryId(categories[0]?.id ?? 'general'); setPriority('medium'); setScheduleType('anytime');
+      setTitle(''); setInstructor(''); setCategoryId(categories[0]?.id ?? 'general'); setPriority('medium'); setScheduleType('anytime');
       setStartDate(''); setTargetEndDate(''); setBackgroundUrl(''); setBackgroundPresetId(''); setEstimatedHours('');
       setLinks([]); setSubtasks([blankSub(1)]); nextIdRef.current = 2;
     }
@@ -78,7 +78,9 @@ export function AddTaskModal({ isOpen, editingTask = null, categories, onClose, 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const cat = categories.find((c) => c.id === categoryId);
-    const payload = { profileId: editingTask?.profileId ?? (useTrackerStore.getState().activeProfileIds[0] ?? 'gate'), ...draftsToPayload({ editingTask, title, categoryId, categoryName: cat?.name ?? 'general', priority, scheduleType, startDate, targetEndDate, backgroundUrl, backgroundPresetId, estimatedHours, links, subtasks }) };
+    const targetId = editingTask?.profileId ?? useTrackerStore.getState().resolveTargetProfileId(undefined, 'study');
+    if (!targetId) { setErrors([{ path: 'profileId', message: 'Switch to a Study profile before creating a task.' }]); return; }
+    const payload = { profileId: targetId, ...draftsToPayload({ editingTask, title, instructor, categoryId, categoryName: cat?.name ?? 'general', priority, scheduleType, startDate, targetEndDate, backgroundUrl, backgroundPresetId, estimatedHours, links, subtasks }) };
     if (editingTask && onUpdateTask) {
       const parsed = parseTaskItem(payload, 'task');
       if (!parsed.ok) { setErrors(parsed.errors); return; }
@@ -111,9 +113,9 @@ export function AddTaskModal({ isOpen, editingTask = null, categories, onClose, 
             </div>
 
             <div className="flex-1 space-y-4 overflow-y-auto p-6">
-              <div>
-                <label htmlFor="task-title-input" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider">Task Title *</label>
-                <input id="task-title-input" aria-required="true" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g., System Design Playlist" className="input" />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.4fr_1fr]">
+                <div><label htmlFor="task-title-input" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider">Task Title *</label><input id="task-title-input" aria-required="true" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g., System Design Playlist" className="input" /></div>
+                <div><label htmlFor="task-instructor-input" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider">Instructor / Author</label><input id="task-instructor-input" value={instructor} onChange={(e) => setInstructor(e.target.value)} placeholder="e.g., Pankaj Sharma" className="input" /></div>
               </div>
 
               <div>

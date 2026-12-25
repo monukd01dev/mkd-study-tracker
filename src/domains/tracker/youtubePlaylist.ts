@@ -48,12 +48,13 @@ export { fetchYoutubePlaylistViaRelay } from './youtubePlaylistRelay';
 
 /** Fetch full playlist metadata, items, and video durations via YouTube Data API v3. */
 export async function fetchYoutubePlaylistViaApi(
-  playlistUrl: string, apiKey: string,
+  playlistUrl: string, apiKey: string, targetProfileId: string,
 ): Promise<{ ok: true; data: PlaylistImportResult } | { ok: false; error: string }> {
   const parsed = parseYoutubePlaylistUrl(playlistUrl);
   if (!parsed) return { ok: false, error: 'Enter a valid YouTube or YouTube Music playlist URL containing list=...' };
   const key = apiKey.trim();
   if (!key) return { ok: false, error: 'YouTube Data API v3 key is required for automatic fetching.' };
+  if (!targetProfileId.trim()) return { ok: false, error: 'No active study profile selected.' };
 
   const base = 'https://www.googleapis.com/youtube/v3';
   try {
@@ -105,7 +106,7 @@ export async function fetchYoutubePlaylistViaApi(
         taskInput: {
           title: info?.title?.trim() || `YouTube Playlist (${parsed.playlistId})`,
           description: info?.description?.slice(0, 220) ?? '',
-          category: 'playlist', categoryId: 'playlist', priority: 'medium', scheduleType: 'anytime',
+          category: 'playlist', categoryId: 'playlist', profileId: targetProfileId, priority: 'medium', scheduleType: 'anytime',
           sourcePlaylistId: parsed.playlistId, sourcePlaylistUrl: parsed.canonicalUrl,
           ...(thumb?.startsWith('https://') ? { backgroundUrl: thumb } : {}),
           resources: [{ label: 'YouTube Playlist', url: parsed.canonicalUrl, type: 'playlist' }],
@@ -121,7 +122,7 @@ export async function fetchYoutubePlaylistViaApi(
 }
 
 /** Build a task from pasted playlist JSON (title + subtasks array, offline friendly). */
-export function buildPlaylistFromPastedJson(rawJson: string, fallbackTitle: string, playlistUrl?: string): ParseResult<PlaylistImportResult> {
+export function buildPlaylistFromPastedJson(rawJson: string, fallbackTitle: string, targetProfileId: string, playlistUrl?: string): ParseResult<PlaylistImportResult> {
   let title = fallbackTitle.trim();
   let subtasksSource = rawJson;
   try {
@@ -141,7 +142,7 @@ export function buildPlaylistFromPastedJson(rawJson: string, fallbackTitle: stri
     data: {
       source: 'json',
       taskInput: {
-        title: title || 'Imported Playlist', category: 'playlist', categoryId: 'playlist',
+        title: title || 'Imported Playlist', category: 'playlist', categoryId: 'playlist', profileId: targetProfileId,
         priority: 'medium', scheduleType: 'anytime',
         ...(urlMeta ? { sourcePlaylistId: urlMeta.playlistId, sourcePlaylistUrl: urlMeta.canonicalUrl, resources: [{ label: 'YouTube Playlist', url: urlMeta.canonicalUrl, type: 'playlist' }] } : {}),
         subtasks,
@@ -152,7 +153,7 @@ export function buildPlaylistFromPastedJson(rawJson: string, fallbackTitle: stri
 }
 
 /** URL-only starter task fallback when no API key is provided. */
-export function buildStarterPlaylistTask(playlistUrl: string, customTitle?: string): ParseResult<PlaylistImportResult> {
+export function buildStarterPlaylistTask(playlistUrl: string, targetProfileId: string, customTitle?: string): ParseResult<PlaylistImportResult> {
   const parsed = parseYoutubePlaylistUrl(playlistUrl);
   if (!parsed) return { ok: false, errors: [{ path: 'url', message: 'Enter a valid YouTube or YouTube Music playlist URL with list=...' }] };
   return {
@@ -161,7 +162,7 @@ export function buildStarterPlaylistTask(playlistUrl: string, customTitle?: stri
       source: 'url-fallback',
       taskInput: {
         title: customTitle?.trim() || `YouTube Playlist (${parsed.playlistId.slice(0, 12)})`,
-        category: 'playlist', categoryId: 'playlist', priority: 'medium', scheduleType: 'anytime',
+        category: 'playlist', categoryId: 'playlist', profileId: targetProfileId, priority: 'medium', scheduleType: 'anytime',
         sourcePlaylistId: parsed.playlistId, sourcePlaylistUrl: parsed.canonicalUrl,
         resources: [{ label: 'Open Playlist', url: parsed.canonicalUrl, type: 'playlist' }],
         subtasks: [],

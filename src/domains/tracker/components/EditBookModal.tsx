@@ -64,7 +64,7 @@ export function EditBookModal({ book, categories, onClose }: EditBookModalProps)
     updateTask(book.id, {
       id: book.id, title: title.trim(), description: book.description,
       category: cat?.name.toLowerCase() ?? 'general', categoryId: cat?.id ?? 'reader-general',
-      profileId: book.profileId ?? 'reading', priority: book.priority, scheduleType: 'anytime',
+      profileId: book.profileId, priority: book.priority, scheduleType: 'anytime',
       ...(coverUrl.trim() ? { backgroundUrl: coverUrl.trim() } : {}),
       ...(presetId.trim() ? { backgroundPresetId: presetId.trim() } : {}),
       estimatedHours: 0, completed: done, completedAt: done ? (book.completedAt ?? now) : null,

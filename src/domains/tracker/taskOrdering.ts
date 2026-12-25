@@ -57,7 +57,7 @@ export function filterTasksByQuery(
 
     if (!q) return true;
     const catName = catNames.get(task.categoryId) ?? task.category;
-    if (task.title.toLowerCase().includes(q) || catName.includes(q) || task.category.toLowerCase().includes(q)) return true;
+    if (task.title.toLowerCase().includes(q) || task.instructor?.toLowerCase().includes(q) || catName.includes(q) || task.category.toLowerCase().includes(q)) return true;
     if (task.resources.some((r) => r.label.toLowerCase().includes(q) || r.url.toLowerCase().includes(q))) return true;
     if (task.subtasks.some((s) => s.title.toLowerCase().includes(q))) return true;
     return false;

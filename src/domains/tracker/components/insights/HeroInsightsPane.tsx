@@ -12,7 +12,8 @@ import type { ThemeMode } from '../../../../hooks/useTheme';
 import { formatDisplayDate } from '../../dateFormat';
 import { buildDailyInsight, buildMonthlyInsight, buildWeeklyInsight, getDayBucket } from '../../heroInsights';
 import { computeTaskHours, formatDuration } from '../../metrics';
-import { buildReadingInsights, getProfileViewMode } from '../../readingInsights';
+import { getActiveAppMode } from '../../profiles';
+import { buildReadingInsights } from '../../readingInsights';
 import { buildRollingYearHeatmap, type HeatmapMetric } from '../../rollingYearHeatmap';
 import { useTrackerStore } from '../../store';
 import type { Category, DateFormatPreset, TaskItem, TimeFormat } from '../../types';
@@ -46,7 +47,7 @@ const readCollapsed = (): boolean => { try { return window.localStorage.getItem(
 export function HeroInsightsPane({ tasks, categories, theme, neonAccent, timeFormat, dateFormatPreset }: HeroInsightsPaneProps) {
   const profiles = useTrackerStore((s) => s.profiles);
   const activeProfileIds = useTrackerStore((s) => s.activeProfileIds);
-  const viewMode = useMemo(() => getProfileViewMode(profiles, activeProfileIds), [profiles, activeProfileIds]);
+  const viewMode = useMemo(() => (getActiveAppMode(profiles, activeProfileIds) === 'reader' ? 'reading' : 'study'), [profiles, activeProfileIds]);
 
   const [tab, setTab] = useState<InsightTab>('daily');
   const [heatMetric, setHeatMetric] = useState<HeatmapMetric>('all');
@@ -107,21 +108,14 @@ export function HeroInsightsPane({ tasks, categories, theme, neonAccent, timeFor
           <div className="flex flex-wrap items-center gap-2">
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider">
               {viewMode === 'reading' ? <BookOpen className="accent-gold h-3.5 w-3.5" aria-hidden="true" /> : <Sparkles className="accent-main h-3.5 w-3.5" aria-hidden="true" />}
-              <span>{viewMode === 'reading' ? 'Reading Insights' : viewMode === 'mixed' ? 'Mixed Insights' : 'Hero Insights'}</span>
+              <span>{viewMode === 'reading' ? 'Reading Insights' : 'Hero Insights'}</span>
             </p>
             <button type="button" onClick={toggleCollapsed} aria-expanded={true} aria-label="Toggle Hero Insights" className="inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium opacity-75 hover:opacity-100" style={{ borderColor: 'var(--oled-border)', backgroundColor: 'var(--oled-surface)' }}>
               <span>Collapse</span><ChevronUp className="h-3 w-3" aria-hidden="true" />
             </button>
           </div>
           <p data-hero-date className="heading-ink mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{todayLabel}</p>
-          {viewMode === 'mixed' ? (
-            <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
-              <span className="code rounded-md px-2.5 py-1"><span className="accent-main">Study:</span> {formatDuration(Math.round(studyHours.completed * 60), timeFormat)} logged • {formatDuration(Math.round(studyHours.remaining * 60), timeFormat)} left</span>
-              <span className="code rounded-md px-2.5 py-1"><span className="accent-gold">Reading:</span> {reading.totalPagesLogged} pages • {reading.currentlyReading} reading</span>
-            </div>
-          ) : (
-            <p className="mt-1.5 text-sm font-medium">{headline}</p>
-          )}
+          <p className="mt-1.5 text-sm font-medium">{headline}</p>
         </div>
 
         <div role="tablist" aria-label="Insights views" className="flex flex-wrap gap-1.5 rounded-lg border p-1" style={{ borderColor: 'var(--oled-border)', backgroundColor: 'var(--oled-surface)' }}>

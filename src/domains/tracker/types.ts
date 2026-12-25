@@ -74,6 +74,8 @@ export interface TaskItem {
   readonly id: string;
   readonly title: string;
   readonly description: string;
+  /** Optional instructor, channel, or course author (study tasks). */
+  readonly instructor?: string;
   readonly category: string;
   readonly categoryId: string;
   readonly profileId?: string;

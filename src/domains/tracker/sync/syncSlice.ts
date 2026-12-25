@@ -3,6 +3,7 @@
  * Keeps transient sync status out of localStorage via store partialization.
  */
 
+import { createToast } from '../profileGuards';
 import { migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles } from '../profiles';
 import { pullGist, pushGist } from './gistAdapter';
 import { buildConflictPayload, buildSyncSnapshot, parseSyncSnapshot, smartMergeSnapshots } from './snapshot';
@@ -78,6 +79,7 @@ export function createSyncSlice(
         ...applySnap(res.snapshot, s.categories, s.profiles), syncStatus: 'synced', hasUnsyncedChanges: false,
         lastSyncError: null, conflictData: null,
         syncConfig: { ...s.syncConfig, fileName: res.resolvedFileName, remoteRevision: res.remoteRevision, lastSyncedAt: res.remoteUpdatedAt ?? new Date().toISOString() },
+        lastToast: createToast('Pulled latest snapshot from GitHub Gist', { tone: 'info' }),
       }));
       return { ok: true };
     },
@@ -120,6 +122,7 @@ export function createSyncSlice(
       set((s) => ({
         syncStatus: 'synced', hasUnsyncedChanges: false, lastSyncError: null, lastSyncCorsBlocked: false, conflictData: null,
         syncConfig: { ...s.syncConfig, fileName: res.resolvedFileName, remoteRevision: res.remoteRevision, lastSyncedAt: res.remoteUpdatedAt ?? new Date().toISOString() },
+        lastToast: createToast('Synced changes to GitHub Gist', { tone: 'success' }),
       }));
       return { ok: true };
     },

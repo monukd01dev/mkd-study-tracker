@@ -6,7 +6,7 @@
 
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ExternalLink, Flag, ListPlus, Pencil, X } from 'lucide-react';
+import { ExternalLink, Flag, ListPlus, Pencil, User, X } from 'lucide-react';
 import { sanitizeBackgroundUrl } from '../backgroundPresets';
 import { computeTaskHours, formatDuration } from '../metrics';
 import { computeReadingPercent, isReadingTask } from '../profiles';
@@ -97,6 +97,7 @@ export function TaskDetailModal({
                     <span className="poster-chip rounded-md border px-2 py-0.5 text-xs capitalize">{task.scheduleType}</span>
                   </div>
                   <h2 id="task-detail-title" className="text-xl font-bold leading-snug sm:text-2xl" style={{ color: 'var(--poster-fg)' }}>{task.title}</h2>
+                  {task.instructor && <p className="inline-flex items-center gap-1.5 text-xs font-medium opacity-90" style={{ color: 'var(--poster-muted)' }}><User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span>{task.instructor}</span></p>}
                   <div style={{ color: 'var(--poster-muted)' }}><TaskDatesStrip task={task} dateFormatPreset={dateFormatPreset} compact /></div>
                 </div>
                 <button ref={closeBtnRef} type="button" onClick={onClose} aria-label="Close task details" className="poster-chip shrink-0 cursor-pointer rounded-md border p-1.5 hover:opacity-85">

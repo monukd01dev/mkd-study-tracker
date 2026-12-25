@@ -8,7 +8,7 @@ import { memo } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
-import { ExternalLink, Flag, GripVertical, ListChecks, Pencil, Trash2 } from 'lucide-react';
+import { ExternalLink, Flag, GripVertical, ListChecks, Pencil, Trash2, User } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
 import { sanitizeBackgroundUrl } from '../backgroundPresets';
 import { computeTaskHours, formatDuration } from '../metrics';
@@ -127,10 +127,9 @@ export const TaskCard = memo(function TaskCard({
       </div>
 
       {/* Middle: Title + Dates */}
-      <div className="relative z-10 my-4 space-y-2.5">
-        <h2 className={`line-clamp-2 text-lg font-bold leading-snug ${task.completed ? 'line-through opacity-75' : ''}`} style={{ color: 'var(--poster-fg)' }}>
-          {task.title}
-        </h2>
+      <div className="relative z-10 my-4 space-y-2">
+        <h2 className={`line-clamp-2 text-lg font-bold leading-snug ${task.completed ? 'line-through opacity-75' : ''}`} style={{ color: 'var(--poster-fg)' }}>{task.title}</h2>
+        {task.instructor && <p className="inline-flex items-center gap-1.5 text-xs font-medium opacity-90" style={{ color: 'var(--poster-muted)' }}><User className="h-3 w-3 shrink-0" aria-hidden="true" /><span className="truncate">{task.instructor}</span></p>}
         <div style={{ color: 'var(--poster-muted)' }}><TaskDatesStrip task={task} dateFormatPreset={dateFormatPreset} compact /></div>
       </div>
 

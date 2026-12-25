@@ -47,6 +47,7 @@ export function taskToDrafts(task: TaskItem): { links: LinkDraft[]; subtasks: Su
 export function draftsToPayload(params: {
   editingTask: TaskItem | null;
   title: string;
+  instructor: string;
   categoryId: string;
   categoryName: string;
   priority: TaskPriority;
@@ -59,7 +60,7 @@ export function draftsToPayload(params: {
   links: LinkDraft[];
   subtasks: SubDraft[];
 }): Record<string, unknown> {
-  const { editingTask, title, categoryId, categoryName, priority, scheduleType, startDate, targetEndDate, backgroundUrl, backgroundPresetId, estimatedHours, links, subtasks } = params;
+  const { editingTask, title, instructor, categoryId, categoryName, priority, scheduleType, startDate, targetEndDate, backgroundUrl, backgroundPresetId, estimatedHours, links, subtasks } = params;
   const resources = links
     .filter((r) => r.label.trim() || r.url.trim())
     .map((r) => ({ ...(r.origId ? { id: r.origId } : {}), label: r.label.trim() || r.url.trim(), url: r.url.trim(), type: r.type }));
@@ -90,6 +91,7 @@ export function draftsToPayload(params: {
       completed: cleanSubs.length > 0 ? cleanSubs.every((s) => s.completed) : editingTask.completed,
     } : {}),
     title: title.trim(),
+    ...(instructor.trim() ? { instructor: instructor.trim() } : {}),
     category: categoryName.trim().toLowerCase() || 'general',
     categoryId: categoryId || 'general',
     priority,

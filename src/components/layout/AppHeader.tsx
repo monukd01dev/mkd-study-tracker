@@ -10,7 +10,7 @@ import { BookOpen, CalendarClock, Clock, FileJson, FolderKanban, ListVideo, Menu
 import { ProfileSwitcher } from '../../domains/tracker/components/ProfileSwitcher';
 import { formatDisplayDate, formatDisplayTime, msUntilNextMinute } from '../../domains/tracker/dateFormat';
 import { msUntilNextMottoTick, resolveActiveMotto } from '../../domains/tracker/mottoSelector';
-import { getProfileViewMode } from '../../domains/tracker/readingInsights';
+import { getActiveAppMode } from '../../domains/tracker/profiles';
 import { useTrackerStore } from '../../domains/tracker/store';
 import type { AppView, DateFormatPreset, MottoRotationMode } from '../../domains/tracker/types';
 import type { ThemeMode } from '../../hooks/useTheme';
@@ -41,7 +41,7 @@ export function AppHeader({
   const isDark = theme === 'dark';
   const profiles = useTrackerStore((s) => s.profiles);
   const activeProfileIds = useTrackerStore((s) => s.activeProfileIds);
-  const isReadingMode = useMemo(() => getProfileViewMode(profiles, activeProfileIds) === 'reading', [profiles, activeProfileIds]);
+  const isReadingMode = useMemo(() => getActiveAppMode(profiles, activeProfileIds) === 'reader', [profiles, activeProfileIds]);
 
   useEffect(() => {
     const el = headerRef.current; if (!el) return;

@@ -4,14 +4,12 @@
  * keeps TaskCard untouched for Study mode, and adapts cleanly in Mixed mode.
  */
 
-import { useMemo } from 'react';
 import {
   closestCenter, DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors,
 } from '@dnd-kit/core';
 import { rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { AnimatePresence } from 'framer-motion';
-import { isReadingTask } from '../profiles';
-import { getProfileViewMode } from '../readingInsights';
+import { getActiveAppMode, isReadingTask } from '../profiles';
 import { useTrackerStore } from '../store';
 import type { Category, DateFormatPreset, TaskItem, TaskLayoutMode, TimeFormat } from '../types';
 import { BookCard } from './BookCard';
@@ -40,20 +38,16 @@ export function SortableTaskGrid({
 }: SortableTaskGridProps) {
   const profiles = useTrackerStore((s) => s.profiles);
   const activeProfileIds = useTrackerStore((s) => s.activeProfileIds);
-  const viewMode = useMemo(() => getProfileViewMode(profiles, activeProfileIds), [profiles, activeProfileIds]);
-
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
-
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) onReorder(String(active.id), String(over.id));
   };
-
   const isRow = taskLayoutMode === 'row';
-  const isBookshelf = !isRow && viewMode === 'reading';
+  const isBookshelf = !isRow && getActiveAppMode(profiles, activeProfileIds) === 'reader';
   const listClass = isRow
     ? 'flex flex-col gap-3'
     : isBookshelf

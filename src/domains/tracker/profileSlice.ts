@@ -4,13 +4,14 @@
  */
 
 import { normalizeHexColor, slugifyCategory } from './defaults';
+import { createToast, type ToastNotice, type ToastTone } from './profileGuards';
 import {
   DEFAULT_PROFILE_ID, DEFAULT_PROFILES, getProfileMode, normalizeActiveProfileIds,
   type DurationUnit, type Profile, type ProfileTemplate,
 } from './profiles';
 import { localDayKey } from './readingInsights';
 import type { TrackerState } from './store';
-import type { ReadingProgress } from './types';
+import type { AppMode, ReadingProgress } from './types';
 
 export interface CreateProfileInput {
   readonly name: string;
@@ -23,6 +24,9 @@ export interface CreateProfileInput {
 export interface ProfileSlice {
   readonly profiles: readonly Profile[];
   readonly activeProfileIds: readonly string[];
+  readonly lastToast: ToastNotice | null;
+  showToast: (message: string, opts?: { profileName?: string; mode?: AppMode; tone?: ToastTone }) => void;
+  dismissToast: () => void;
   createProfile: (input: CreateProfileInput) => Profile | null;
   renameProfile: (id: string, name: string) => void;
   updateProfile: (id: string, patch: Partial<Omit<Profile, 'id'>>) => void;
@@ -43,6 +47,9 @@ export function createProfileSlice(
   return {
     profiles: DEFAULT_PROFILES,
     activeProfileIds: [DEFAULT_PROFILE_ID],
+    lastToast: null,
+    showToast: (message, opts) => set({ lastToast: createToast(message, opts) }),
+    dismissToast: () => set({ lastToast: null }),
 
     createProfile: (input) => {
       const clean = input.name.trim();

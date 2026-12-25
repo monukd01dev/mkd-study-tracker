@@ -30,6 +30,11 @@ interface SnapshotSource {
   readonly requireTwoStepDelete: boolean;
 }
 
+const stripSecrets = (prefs: Record<string, unknown>): SyncPreferences => {
+  const { youtubeApiKey: _a, ytApiKey: _b, ...safe } = prefs;
+  return safe as unknown as SyncPreferences;
+};
+
 /** Build a serializable v1 SyncSnapshot from current tracker store state. */
 export function buildSyncSnapshot(s: SnapshotSource): SyncSnapshot {
   return {
@@ -40,14 +45,14 @@ export function buildSyncSnapshot(s: SnapshotSource): SyncSnapshot {
     categories: s.categories,
     profiles: s.profiles,
     activeProfileIds: s.activeProfileIds,
-    preferences: {
+    preferences: stripSecrets({
       neonAccent: s.neonAccent, headerMottos: s.headerMottos,
       mottoRotationMode: s.mottoRotationMode, mottoIntervalMinutes: s.mottoIntervalMinutes,
       activeMottoIndex: s.activeMottoIndex, scheduleMode: s.scheduleMode,
       taskLayoutMode: s.taskLayoutMode, defaultView: s.defaultView,
       timeFormat: s.timeFormat, dateFormatPreset: s.dateFormatPreset,
       showNavClock: s.showNavClock, clock24h: s.clock24h, requireTwoStepDelete: s.requireTwoStepDelete,
-    },
+    }),
   };
 }
 
@@ -91,7 +96,7 @@ export function parseSyncSnapshot(raw: string, fallbackPrefs: SyncPreferences): 
       version: 1,
       exportedAt: typeof rec.exportedAt === 'string' ? rec.exportedAt : new Date().toISOString(),
       tasks: migratedTasks, deletedTasks, categories: migrateCategoriesMode(categories), profiles, activeProfileIds,
-      preferences: { ...fallbackPrefs, ...prefObj },
+      preferences: stripSecrets({ ...fallbackPrefs, ...prefObj }),
     },
   };
 }
