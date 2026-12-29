@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { AccountSettingsCard } from '../../auth/components/AccountSettingsCard';
+import { CLOUD_SYNC_MODES } from '../../cloud/config/cloudSyncCopy';
+import { useCloudSyncStore } from '../../cloud/state/useCloudSyncStore';
 import { formatDisplayDate } from '../core/dateFormat';
 import { formatActiveProfileSummary } from '../core/profiles';
 import { useTrackerStore } from '../state/store';
@@ -36,6 +38,7 @@ export function SettingsView() {
     timeFormat: s.timeFormat, dateFormatPreset: s.dateFormatPreset, showNavClock: s.showNavClock, clock24h: s.clock24h,
     syncConfig: s.syncConfig, syncStatus: s.syncStatus, hasUnsyncedChanges: s.hasUnsyncedChanges,
   })));
+  const syncMode = useCloudSyncStore((s) => s.syncMode);
   const [activeModal, setActiveModal] = useState<SettingsSectionId | null>(null);
 
   const isConfigured = syncConfig.provider === 'github-gist' && Boolean(syncConfig.gistId);
@@ -104,12 +107,12 @@ export function SettingsView() {
           pills={<><span className={PILL_CLS} style={PILL_STYLE}>{categories.length} categories</span><span className={PILL_CLS} style={PILL_STYLE}>{timeFormat === 'base60' ? 'Base-60' : 'Decimal'}</span><span className={`${PILL_CLS} capitalize`} style={PILL_STYLE}>{defaultView}</span></>}
         />
         <SettingsBentoCard
-          title="Cloud Sync (Gist)"
-          subtitle="BYOK private GitHub Gist sync, relay URL, and token vault."
+          title="Cloud Sync"
+          subtitle="Choose Local Only, GitHub Gist (BYOK), or Firebase Cloud Account."
           icon={<Cloud className="accent-main h-5 w-5" aria-hidden="true" />}
           isActive={activeModal === 'sync'}
           onClick={() => setActiveModal('sync')}
-          pills={<><span className={PILL_CLS} style={PILL_STYLE}><span className="h-2 w-2 rounded-full" style={{ backgroundColor: syncBadge.color }} aria-hidden="true" />{syncBadge.label}</span><span className={PILL_CLS} style={PILL_STYLE}>{syncConfig.tokenStorageMode === 'device' ? 'Device' : 'Session'}</span></>}
+          pills={<><span className={PILL_CLS} style={PILL_STYLE}>{CLOUD_SYNC_MODES[syncMode].shortLabel}</span><span className={PILL_CLS} style={PILL_STYLE}><span className="h-2 w-2 rounded-full" style={{ backgroundColor: syncMode === 'gist' ? syncBadge.color : 'var(--accent)' }} aria-hidden="true" />{syncMode === 'gist' ? syncBadge.label : CLOUD_SYNC_MODES[syncMode].badge}</span></>}
         />
         <SettingsBentoCard
           title="Demo & Backup Data"
