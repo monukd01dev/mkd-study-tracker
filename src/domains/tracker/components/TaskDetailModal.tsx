@@ -7,7 +7,9 @@
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ExternalLink, Flag, Pencil, Share2, User, X } from 'lucide-react';
+import { useActiveTheme } from '../../../hooks/useTheme';
 import { sanitizeBackgroundUrl } from '../core/backgroundPresets';
+import { deriveBadgeStyle } from '../core/colorSystem';
 import { useShareUiStore } from '../io/shareUiStore';
 import { computeTaskHours, formatDuration } from '../insights/metrics';
 import { computeReadingPercent, isReadingTask } from '../core/profiles';
@@ -49,6 +51,7 @@ export function TaskDetailModal({
     return () => { window.removeEventListener('keydown', onKey); prevFocusRef.current?.focus(); };
   }, [task, onClose]);
 
+  const theme = useActiveTheme();
   const profiles = useTrackerStore((s) => s.profiles);
   const updateTaskReading = useTrackerStore((s) => s.updateTaskReading);
   const readingMode = task ? isReadingTask(task, profiles) : false;
@@ -58,7 +61,9 @@ export function TaskDetailModal({
     : (hours.total > 0 ? Math.min(100, Math.round((hours.completed / hours.total) * 100)) : task?.completed ? 100 : 0);
   const allTaskSubs = task ? [...task.subtasks, ...flattenSectionSubtasks(task.sections)] : [];
   const doneCount = allTaskSubs.filter((s) => s.completed).length;
-  const catColor = category?.color ?? '#60a5fa';
+  const catColor = category?.color ?? '#38bdf8';
+  const hasImage = Boolean(task && sanitizeBackgroundUrl(task.backgroundUrl));
+  const badgeStyle = deriveBadgeStyle(catColor, hasImage ? 'dark' : theme);
   const transition = reduceMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const };
 
   return (
@@ -72,8 +77,8 @@ export function TaskDetailModal({
               <div className="relative z-10 flex items-start justify-between gap-3">
                 <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="poster-chip inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-semibold" style={{ borderColor: catColor }}>
-                      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }} aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-semibold" style={badgeStyle}>
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: badgeStyle.color }} aria-hidden="true" />
                       {category?.name ?? task.category}
                     </span>
                     <span className="poster-chip rounded-md border px-2 py-0.5 text-xs font-semibold uppercase">{task.priority}</span>
@@ -95,7 +100,7 @@ export function TaskDetailModal({
               {task.resources.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {task.resources.map((r) => (
-                    <a key={r.id} href={r.url} target="_blank" rel="noopener noreferrer" className="accent-blue inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium hover:underline" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}>
+                    <a key={r.id} href={r.url} target="_blank" rel="noopener noreferrer" className="accent-main inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium hover:underline" style={{ ...BORDER, backgroundColor: 'var(--bg-mist)' }}>
                       <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" /><span>{r.label}</span>
                     </a>
                   ))}
@@ -107,8 +112,8 @@ export function TaskDetailModal({
                   <span className="accent-main">{formatDuration(Math.round(hours.completed * 60), timeFormat)} Done ({pct}%)</span>
                   <span>{formatDuration(Math.round(hours.remaining * 60), timeFormat)} Left</span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full border" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}>
-                  <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${pct}%`, backgroundColor: 'var(--oled-accent)' }} />
+                <div className="h-2 w-full overflow-hidden rounded-full border" style={{ ...BORDER, backgroundColor: 'var(--bg-mist)' }}>
+                  <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${pct}%`, backgroundColor: 'var(--accent)' }} />
                 </div>
               </div>
 

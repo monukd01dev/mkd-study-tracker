@@ -5,8 +5,8 @@
 
 import { ActivityCalendar } from 'react-activity-calendar';
 import type { ThemeMode } from '../../../../hooks/useTheme';
+import { deriveHeatmapScale } from '../../core/colorSystem';
 import { formatDisplayDate } from '../../core/dateFormat';
-import { hexToRgbString } from '../../core/defaults';
 import { formatDuration } from '../../insights/metrics';
 import type { HeatmapMetric, RollingYearHeatmap } from '../../insights/rollingYearHeatmap';
 import type { DateFormatPreset, TimeFormat } from '../../core/types';
@@ -32,12 +32,12 @@ export function StreakHeatmapView({
   heatmap, theme, neonAccent, timeFormat, dateFormatPreset, metric = 'all', onMetricChange,
 }: StreakHeatmapViewProps) {
   const { year, months, currentStreak, bestStreak, activeDays, bestDayLabel, totalMinutes, totalPages, minutesByDay, pagesByDay } = heatmap;
-  const rgb = hexToRgbString(neonAccent);
   const calendarTheme = {
-    dark: ['#161b22', `rgba(${rgb}, 0.28)`, `rgba(${rgb}, 0.52)`, `rgba(${rgb}, 0.78)`, neonAccent],
-    light: ['#dfe4ea', '#bbf7d0', '#4ade80', '#22c55e', '#15803d'],
+    dark: deriveHeatmapScale(neonAccent, 'dark'),
+    light: deriveHeatmapScale(neonAccent, theme === 'warm' ? 'warm' : 'light'),
   };
   const activeScale = theme === 'dark' ? calendarTheme.dark : calendarTheme.light;
+  const calScheme = theme === 'dark' ? 'dark' : 'light';
 
   const formatTip = (date: string) => {
     const mins = minutesByDay[date] ?? 0;
@@ -76,7 +76,7 @@ export function StreakHeatmapView({
         )}
       </div>
 
-      <div className="theme-surface overflow-x-auto rounded-lg border p-4" style={{ ...BORDER, backgroundColor: 'var(--oled-black)', color: 'var(--oled-text)' }}>
+      <div className="theme-surface overflow-x-auto rounded-lg border p-4" style={{ ...BORDER, backgroundColor: 'var(--bg-surface)', color: 'var(--text-supporting)', boxShadow: 'var(--shadow-card)' }}>
         <div className="inline-flex items-end" style={{ gap: BLOCK_SIZE }}>
           <div className="grid shrink-0 pr-1 text-right text-[10px] font-medium leading-none" style={{ gridTemplateRows: `repeat(7, ${BLOCK_SIZE}px)`, gap: BLOCK_MARGIN, color: 'var(--oled-text)' }} aria-hidden="true">
             <span className="flex items-center justify-end" style={{ gridRow: 2 }}>Mon</span>
@@ -87,7 +87,7 @@ export function StreakHeatmapView({
             <div key={group.key} className="flex shrink-0 flex-col gap-1.5">
               <span className="text-[11px] font-semibold leading-none" style={{ color: 'var(--oled-text)' }}>{group.label}</span>
               <ActivityCalendar
-                data={group.activities} colorScheme={theme} theme={calendarTheme}
+                data={group.activities} colorScheme={calScheme} theme={calendarTheme}
                 blockSize={BLOCK_SIZE} blockMargin={BLOCK_MARGIN} blockRadius={2}
                 showMonthLabels={false} showWeekdayLabels={false} showColorLegend={false} showTotalCount={false}
                 tooltips={{ activity: { text: (a) => formatTip(a.date), withArrow: true } }}

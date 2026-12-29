@@ -30,8 +30,7 @@ interface SnapshotSource {
   readonly timeFormat: SyncPreferences['timeFormat'];
   readonly dateFormatPreset: SyncPreferences['dateFormatPreset'];
   readonly showNavClock: boolean;
-  readonly clock24h: boolean;
-  readonly requireTwoStepDelete: boolean;
+  readonly clock24h: boolean; readonly requireTwoStepDelete: boolean; readonly themeMode?: SyncPreferences['themeMode'];
 }
 
 const stripSecrets = (prefs: Record<string, unknown>): SyncPreferences => {
@@ -57,7 +56,7 @@ export function buildSyncSnapshot(s: SnapshotSource): SyncSnapshot {
       activeMottoIndex: s.activeMottoIndex, scheduleMode: s.scheduleMode,
       taskLayoutMode: s.taskLayoutMode, defaultView: s.defaultView,
       timeFormat: s.timeFormat, dateFormatPreset: s.dateFormatPreset,
-      showNavClock: s.showNavClock, clock24h: s.clock24h, requireTwoStepDelete: s.requireTwoStepDelete,
+      showNavClock: s.showNavClock, clock24h: s.clock24h, requireTwoStepDelete: s.requireTwoStepDelete, ...(s.themeMode ? { themeMode: s.themeMode } : {}),
     }),
   };
 }

@@ -21,7 +21,7 @@ import { SettingsView } from './domains/tracker/components/SettingsView'; import
 import { SyncConflictModal } from './domains/tracker/components/SyncConflictModal'; import { SyncLoadingOverlay } from './domains/tracker/components/SyncLoadingOverlay';
 import { TaskDetailModal } from './domains/tracker/components/TaskDetailModal'; import { ToastBanner } from './domains/tracker/components/ToastBanner';
 import { TrashBinView } from './domains/tracker/components/TrashBinView'; import { UpcomingSection } from './domains/tracker/components/UpcomingSection';
-import { contrastTextForHex, hexToRgbString } from './domains/tracker/core/defaults'; import { partitionTasksBySchedule } from './domains/tracker/insights/heroInsights';
+import { applyThemeAccentVars } from './domains/tracker/core/colorSystem'; import { partitionTasksBySchedule } from './domains/tracker/insights/heroInsights';
 import { filterCategoriesByMode, filterTasksByProfiles, getActiveAppMode, isReadingTask } from './domains/tracker/core/profiles'; import { useTrackerStore } from './domains/tracker/state/store';
 import { readToken } from './domains/tracker/sync/tokenVault';
 import { filterBooksByQuery, filterTasksByQuery, sortTasksCompletedLast } from './domains/tracker/state/taskOrdering';
@@ -63,11 +63,7 @@ export function App() {
     if (syncConfig.provider === 'github-gist' && syncConfig.autoPullOnOpen && syncConfig.gistId.trim() && token) { setIsInitialPull(true); void syncPull({ silent: true }).finally(() => setIsInitialPull(false)); }
   }, [syncConfig.provider, syncConfig.autoPullOnOpen, syncConfig.gistId, syncConfig.tokenStorageMode, syncPull]);
 
-  useEffect(() => {
-    const root = document.documentElement.style;
-    if (theme === 'dark') { root.setProperty('--oled-accent', neonAccent); root.setProperty('--oled-green', neonAccent); root.setProperty('--oled-accent-rgb', hexToRgbString(neonAccent)); root.setProperty('--oled-btn-bg', neonAccent); root.setProperty('--oled-btn-text', contrastTextForHex(neonAccent)); }
-    else ['--oled-accent', '--oled-green', '--oled-accent-rgb', '--oled-btn-bg', '--oled-btn-text'].forEach((k) => root.removeProperty(k));
-  }, [neonAccent, theme]);
+  useEffect(() => { applyThemeAccentVars(neonAccent, theme); }, [neonAccent, theme]);
 
   const appMode = useMemo(() => getActiveAppMode(profiles, activeProfileIds), [profiles, activeProfileIds]);
   const isReader = appMode === 'reader'; const studyTab = isReader ? 'tasks' : activeStudyTab;
@@ -109,7 +105,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen" style={{ backgroundColor: 'var(--oled-black)' }}>
+      <div className="min-h-screen" style={{ backgroundColor: 'var(--bg-canvas)' }}>
         <AppHeader theme={theme} activeView={activeView} deletedCount={scopedDeletedCount} isHeroDateVisible={isHeroDateVisible} dateFormatPreset={dateFormatPreset} showNavClock={showNavClock} clock24h={clock24h} headerMottos={headerMottos} mottoRotationMode={mottoRotationMode} mottoIntervalMinutes={mottoIntervalMinutes} activeMottoIndex={activeMottoIndex} onSelectView={setActiveView} onToggleTheme={toggleTheme} onOpenAddModal={openAdd} onOpenImportModal={openImport} onOpenPlaylistModal={() => setIsPlaylistOpen(true)} />
         <main className="mx-auto w-full max-w-6xl px-4 py-7 pb-24 sm:px-6 lg:px-8">
           <AnimatePresence mode="wait">

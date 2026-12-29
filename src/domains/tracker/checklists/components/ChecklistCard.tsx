@@ -32,14 +32,14 @@ export const ChecklistCard = memo(function ChecklistCard({
     <article
       onClick={() => onOpen(checklist)}
       className="card flex cursor-pointer flex-col justify-between gap-4 p-5"
-      style={{ backgroundColor: 'var(--oled-surface)', borderColor: doneAll ? 'var(--oled-accent)' : 'var(--oled-border)' }}
+      style={{ borderColor: doneAll ? 'var(--accent-border)' : 'var(--border-subtle)' }}
     >
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="code rounded-md px-2 py-0.5 text-[10px] font-semibold">{profileName}</span>
             {checklist.tag && (
-              <span className="accent-main rounded-md border px-2 py-0.5 text-[10px] font-semibold" style={{ borderColor: 'rgba(var(--oled-accent-rgb), 0.4)' }}>
+              <span className="accent-pill rounded-md border px-2 py-0.5 text-[10px] font-semibold">
                 {checklist.tag}
               </span>
             )}
@@ -60,8 +60,8 @@ export const ChecklistCard = memo(function ChecklistCard({
             <span className="accent-main">{stats.pct}% checked</span>
             <span className="opacity-70">{stats.total - stats.done} left</span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full border" style={{ ...BORDER, backgroundColor: 'var(--oled-black)' }}>
-            <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${stats.pct}%`, backgroundColor: 'var(--oled-accent)' }} />
+          <div className="h-1.5 w-full overflow-hidden rounded-full border" style={{ ...BORDER, backgroundColor: 'var(--bg-mist)' }}>
+            <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${stats.pct}%`, backgroundColor: 'var(--accent)' }} />
           </div>
         </div>
 
@@ -69,7 +69,7 @@ export const ChecklistCard = memo(function ChecklistCard({
           {confirmDel ? (
             <div className="flex items-center gap-1.5 text-xs">
               <button type="button" onClick={() => setConfirmDel(false)} className="button button--ghost px-2 py-1 text-[11px]">Cancel</button>
-              <button type="button" onClick={() => onDelete(checklist.id)} className="button px-2 py-1 text-[11px]" style={{ backgroundColor: 'var(--oled-danger)', color: '#000000', boxShadow: 'none' }}>Delete</button>
+              <button type="button" onClick={() => onDelete(checklist.id)} className="button px-2 py-1 text-[11px]" style={{ backgroundColor: 'var(--oled-danger)', color: 'var(--danger-fg)', boxShadow: 'none' }}>Delete</button>
             </div>
           ) : (
             <>
@@ -80,7 +80,7 @@ export const ChecklistCard = memo(function ChecklistCard({
               </ActionTooltip>
               <ActionTooltip label="Export PDF">
                 <button type="button" onClick={() => onExportPdf(checklist)} aria-label={`Export ${checklist.title} to PDF`} className="button button--ghost button--icon">
-                  <FileDown className="accent-blue h-3.5 w-3.5" aria-hidden="true" />
+                  <FileDown className="accent-main h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </ActionTooltip>
               <ActionTooltip label="Edit checklist">

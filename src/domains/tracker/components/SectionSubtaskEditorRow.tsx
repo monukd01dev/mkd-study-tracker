@@ -59,7 +59,7 @@ export const SectionSubtaskEditorRow = memo(function SectionSubtaskEditorRow({
 
       {confirmDelete ? (
         <div className="flex shrink-0 items-center gap-1 text-[10px]">
-          <button type="button" onClick={onConfirmDelete} className="button px-2 py-1 text-[10px]" style={{ backgroundColor: 'var(--oled-danger)', color: '#000000', boxShadow: 'none' }}>Confirm</button>
+          <button type="button" onClick={onConfirmDelete} className="button px-2 py-1 text-[10px]" style={{ backgroundColor: 'var(--oled-danger)', color: 'var(--danger-fg)', boxShadow: 'none' }}>Confirm</button>
           <button type="button" onClick={onCancelDelete} className="cursor-pointer px-1 opacity-75 hover:opacity-100">Cancel</button>
         </div>
       ) : (

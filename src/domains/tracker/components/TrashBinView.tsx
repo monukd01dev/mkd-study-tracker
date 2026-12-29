@@ -8,8 +8,10 @@
 import { useState } from 'react';
 import { BookOpen, ListChecks, RotateCcw, Trash2 } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
+import { useActiveTheme } from '../../../hooks/useTheme';
 import { countChecklistStats } from '../checklists/schema';
 import type { DeletedChecklist } from '../checklists/types';
+import { deriveBadgeStyle } from '../core/colorSystem';
 import { formatDisplayDate, formatDisplayTime } from '../core/dateFormat';
 import { getProfileName } from '../state/profileGuards';
 import type { Profile } from '../core/profiles';
@@ -36,6 +38,7 @@ export function TrashBinView({
   appMode, profiles, deletedTasks, deletedChecklists, categories, dateFormatPreset, clock24h,
   onRestoreTask, onDeleteTaskForever, onRestoreChecklist, onDeleteChecklistForever, onEmptyTrash,
 }: TrashBinViewProps) {
+  const theme = useActiveTheme();
   const [confirmEmpty, setConfirmEmpty] = useState(false);
   const [confirmDelChkId, setConfirmDelChkId] = useState<string | null>(null);
   const catMap = new Map(categories.map((c) => [c.id, c]));
@@ -61,7 +64,7 @@ export function TrashBinView({
               <button type="button" onClick={() => setConfirmEmpty(false)} className="button button--ghost text-xs">Cancel</button>
               <button
                 type="button" onClick={() => { onEmptyTrash(); setConfirmEmpty(false); }} className="button text-xs"
-                style={{ backgroundColor: 'var(--oled-danger)', color: '#000000', boxShadow: 'none' }}
+                style={{ backgroundColor: 'var(--oled-danger)', color: 'var(--danger-fg)', boxShadow: 'none' }}
               >
                 Confirm Empty Bin
               </button>
@@ -94,13 +97,13 @@ export function TrashBinView({
               <ul className="space-y-3">
                 {deletedTasks.map((task) => {
                   const cat = catMap.get(task.categoryId);
-                  const catColor = cat?.color ?? 'var(--oled-blue)';
+                  const badgeStyle = deriveBadgeStyle(cat?.color ?? '#38bdf8', theme);
                   return (
                     <li key={task.id} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="code inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-semibold">{isReader && <BookOpen className="h-3 w-3" aria-hidden="true" />}{getProfileName(profiles, task.profileId)}</span>
-                          <span className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold" style={{ borderColor: catColor, color: catColor }}><span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }} aria-hidden="true" />{cat?.name ?? task.category}</span>
+                          <span className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold" style={badgeStyle}><span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: badgeStyle.color }} aria-hidden="true" />{cat?.name ?? task.category}</span>
                           <span className="code rounded px-2 py-0.5 text-[11px]">{isReader ? `${task.reading?.totalPages ?? 0} pages` : `${task.subtasks.length} subtasks`}</span>
                           <span className="text-[11px] opacity-75">Deleted {fmtStamp(task.deletedAt)}</span>
                         </div>
@@ -132,7 +135,7 @@ export function TrashBinView({
                             <ListChecks className="accent-main h-3 w-3" aria-hidden="true" />
                             {getProfileName(profiles, chk.profileId)}
                           </span>
-                          {chk.tag && <span className="accent-main rounded-md border px-2 py-0.5 text-[10px] font-semibold" style={{ borderColor: 'rgba(var(--oled-accent-rgb), 0.4)' }}>{chk.tag}</span>}
+                          {chk.tag && <span className="accent-pill rounded-md border px-2 py-0.5 text-[10px] font-semibold">{chk.tag}</span>}
                           <span className="code rounded px-2 py-0.5 text-[11px]">{stats.total} {stats.total === 1 ? 'item' : 'items'}</span>
                           <span className="text-[11px] opacity-75">Deleted {fmtStamp(chk.deletedAt)}</span>
                         </div>
@@ -145,7 +148,7 @@ export function TrashBinView({
                         {confirmDelChkId === chk.id ? (
                           <div className="flex items-center gap-1.5">
                             <button type="button" onClick={() => setConfirmDelChkId(null)} className="button button--ghost px-2 py-1 text-xs">Cancel</button>
-                            <button type="button" onClick={() => { onDeleteChecklistForever(chk.id); setConfirmDelChkId(null); }} className="button px-2.5 py-1 text-xs" style={{ backgroundColor: 'var(--oled-danger)', color: '#000000', boxShadow: 'none' }}>Confirm</button>
+                            <button type="button" onClick={() => { onDeleteChecklistForever(chk.id); setConfirmDelChkId(null); }} className="button px-2.5 py-1 text-xs" style={{ backgroundColor: 'var(--oled-danger)', color: 'var(--danger-fg)', boxShadow: 'none' }}>Confirm</button>
                           </div>
                         ) : (
                           <button type="button" onClick={() => setConfirmDelChkId(chk.id)} aria-label={`Delete checklist ${chk.title} forever`} className="button button--ghost px-3 py-1.5 text-xs" style={BORDER}>

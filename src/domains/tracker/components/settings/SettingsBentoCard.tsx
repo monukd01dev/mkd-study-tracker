@@ -26,8 +26,8 @@ export function SettingsBentoCard({
 
   const surfaceStyle = danger
     ? {
-        borderColor: 'color-mix(in srgb, var(--oled-danger) 35%, var(--oled-border))',
-        backgroundColor: 'color-mix(in srgb, var(--oled-danger) 6%, var(--oled-black))',
+        borderColor: 'color-mix(in srgb, var(--oled-danger) 35%, var(--border-subtle))',
+        backgroundColor: 'color-mix(in srgb, var(--oled-danger) 6%, var(--bg-surface))',
       }
     : undefined;
 
@@ -58,11 +58,11 @@ export function SettingsBentoCard({
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border"
             style={{
               borderColor: danger
-                ? 'color-mix(in srgb, var(--oled-danger) 40%, var(--oled-border))'
-                : 'var(--oled-border)',
+                ? 'color-mix(in srgb, var(--oled-danger) 40%, var(--border-subtle))'
+                : isActive ? 'var(--accent-border)' : 'var(--border-subtle)',
               backgroundColor: danger
-                ? 'color-mix(in srgb, var(--oled-danger) 12%, var(--oled-surface))'
-                : 'var(--oled-surface)',
+                ? 'color-mix(in srgb, var(--oled-danger) 12%, var(--bg-surface))'
+                : isActive ? 'var(--accent-soft)' : 'var(--bg-mist)',
             }}
           >
             {icon}

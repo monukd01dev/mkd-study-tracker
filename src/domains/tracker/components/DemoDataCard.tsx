@@ -60,7 +60,7 @@ export function DemoDataCard({ taskCount, onLoadDemo, onClearAllTasks, embedded 
             {confirmReplace ? (
               <button
                 type="button" onClick={() => handleLoad('replace')} className="button text-xs"
-                style={{ backgroundColor: 'var(--oled-gold)', color: '#000000', boxShadow: 'none' }}
+                style={{ backgroundColor: 'var(--oled-gold)', color: 'var(--gold-fg)', boxShadow: 'none' }}
               >
                 Confirm Replace ({taskCount})
               </button>
@@ -75,7 +75,7 @@ export function DemoDataCard({ taskCount, onLoadDemo, onClearAllTasks, embedded 
         {confirmClear ? (
           <button
             type="button" onClick={handleClear} className="button text-xs"
-            style={{ backgroundColor: 'var(--oled-danger)', color: '#000000', boxShadow: 'none' }}
+            style={{ backgroundColor: 'var(--oled-danger)', color: 'var(--danger-fg)', boxShadow: 'none' }}
           >
             Confirm Clear All
           </button>

@@ -5,6 +5,8 @@
  * Includes KD's Tracker branding, smart zero-noise counts, legend, and custom footer.
  */
 
+import { deriveThemeAccent } from '../core/colorSystem';
+import { DEFAULT_NEON_ACCENT } from '../core/defaults';
 import { formatDisplayDate, formatDisplayTime } from '../core/dateFormat';
 import { buildTimelineEntries } from '../sections/timelineUtils';
 import type { DateFormatPreset } from '../core/types';
@@ -26,18 +28,20 @@ export function buildChecklistPrintHtml(params: {
   readonly state: ChecklistPdfState;
   readonly dateFormatPreset: DateFormatPreset;
   readonly clock24h?: boolean;
+  readonly accentHex?: string;
 }): string {
-  const { checklist, profileName, theme, state, dateFormatPreset, clock24h = false } = params;
+  const { checklist, profileName, theme, state, dateFormatPreset, clock24h = false, accentHex = DEFAULT_NEON_ACCENT } = params;
   const isDark = theme === 'dark';
   const showChecked = state === 'current';
   const stats = countChecklistStats(checklist);
   const entries = buildTimelineEntries(checklist.sections, checklist.items, checklist.timelineOrder);
   const now = new Date();
   const stamp = `${formatDisplayDate(now, dateFormatPreset)} • ${formatDisplayTime(now, clock24h)}`;
+  const derivedAccent = deriveThemeAccent(accentHex, theme);
 
   const c = isDark
-    ? { bg: '#000000', surface: '#111113', text: '#e5e7eb', muted: '#9ca3af', heading: '#ffffff', border: '#27272a', accent: '#38bdf8', checkInk: '#000000' }
-    : { bg: '#ffffff', surface: '#f8fafc', text: '#1e293b', muted: '#475569', heading: '#0f172a', border: '#cbd5e1', accent: '#0284c7', checkInk: '#ffffff' };
+    ? { bg: '#090c12', surface: '#111622', text: '#e8eef5', muted: '#94a3b8', heading: '#e8eef5', border: '#1e293b', accent: derivedAccent.accent, checkInk: derivedAccent.accentFg }
+    : { bg: '#ffffff', surface: '#f8fafc', text: '#1e293b', muted: '#475569', heading: '#0f172a', border: '#cbd5e1', accent: derivedAccent.accent, checkInk: derivedAccent.accentFg };
 
   const pageCss = isDark
     ? '@page { size: A4; margin: 0; }'
@@ -142,6 +146,7 @@ export function exportChecklistPdf(params: {
   readonly state: ChecklistPdfState;
   readonly dateFormatPreset: DateFormatPreset;
   readonly clock24h?: boolean;
+  readonly accentHex?: string;
 }): { ok: true } | { ok: false; error: string } {
   if (typeof window === 'undefined') return { ok: false, error: 'PDF export requires a browser window.' };
   const popup = window.open('', '_blank', 'width=900,height=720');

@@ -119,7 +119,7 @@ export function PackImportDropzone() {
             confirmReplaceApp ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2 text-xs" style={{ borderColor: 'var(--oled-danger)' }}>
                 <span>Replace ALL local data with this backup?</span>
-                <div className="flex gap-1.5"><button type="button" onClick={() => setConfirmReplaceApp(false)} className="button button--ghost px-2 py-1 text-xs">Cancel</button><button type="button" onClick={() => runAppImport('replace')} className="button px-2.5 py-1 text-xs" style={{ backgroundColor: 'var(--oled-danger)', color: '#000000', boxShadow: 'none' }}>Confirm Replace</button></div>
+                <div className="flex gap-1.5"><button type="button" onClick={() => setConfirmReplaceApp(false)} className="button button--ghost px-2 py-1 text-xs">Cancel</button><button type="button" onClick={() => runAppImport('replace')} className="button px-2.5 py-1 text-xs" style={{ backgroundColor: 'var(--oled-danger)', color: 'var(--danger-fg)', boxShadow: 'none' }}>Confirm Replace</button></div>
               </div>
             ) : (
               <div className="flex flex-wrap justify-end gap-2">

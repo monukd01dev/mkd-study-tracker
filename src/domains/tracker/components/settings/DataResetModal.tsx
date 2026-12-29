@@ -103,7 +103,7 @@ export function DataResetModal({ isOpen, mode, onClose }: DataResetModalProps) {
               <button
                 type="button" disabled={!canReset} onClick={handleReset}
                 className="button text-xs disabled:cursor-not-allowed disabled:opacity-40"
-                style={{ backgroundColor: 'var(--oled-danger)', color: '#000000', boxShadow: 'none' }}
+                style={{ backgroundColor: 'var(--oled-danger)', color: 'var(--danger-fg)', boxShadow: 'none' }}
               >
                 Reset Everything
               </button>

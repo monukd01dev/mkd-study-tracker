@@ -13,7 +13,7 @@ interface TaskDatesStripProps {
   readonly compact?: boolean;
 }
 
-const BORDER = { borderColor: 'var(--oled-border)' } as const;
+const BORDER = { borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-mist)' } as const;
 
 export function TaskDatesStrip({ task, dateFormatPreset, compact = false }: TaskDatesStripProps) {
   const startLabel = task.startDate ? formatDisplayDate(task.startDate, dateFormatPreset) : '';
@@ -28,19 +28,19 @@ export function TaskDatesStrip({ task, dateFormatPreset, compact = false }: Task
   return (
     <div className={`flex flex-wrap items-center gap-1.5 ${textSize}`}>
       {startLabel && (
-        <span className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium" style={BORDER}>
-          <Calendar className="accent-blue h-3 w-3 shrink-0" aria-hidden="true" />
+        <span className="text-shy inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium" style={BORDER}>
+          <Calendar className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
           <span>Start: {startLabel}</span>
         </span>
       )}
       {dueLabel && (
         <span
-          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-semibold ${overdue ? 'accent-gold' : ''}`}
-          style={overdue ? { borderColor: 'var(--oled-gold)' } : BORDER}
+          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 ${overdue ? 'accent-gold font-semibold' : 'text-shy font-medium'}`}
+          style={overdue ? { borderColor: 'var(--oled-gold)', backgroundColor: 'var(--bg-mist)' } : BORDER}
         >
           {overdue
             ? <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-            : <Calendar className="accent-gold h-3 w-3 shrink-0" aria-hidden="true" />}
+            : <Calendar className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />}
           <span>{overdue ? `Overdue: ${dueLabel}` : `Due: ${dueLabel}`}</span>
         </span>
       )}

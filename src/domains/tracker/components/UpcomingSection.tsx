@@ -5,6 +5,8 @@
 
 import { CalendarClock, ListPlus, Pencil } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
+import { useActiveTheme } from '../../../hooks/useTheme';
+import { deriveBadgeStyle } from '../core/colorSystem';
 import { computeTaskHours, formatDuration, getUpcomingTasks } from '../insights/metrics';
 import type { Category, TaskItem, TaskPriority, TimeFormat } from '../core/types';
 
@@ -27,6 +29,7 @@ const PRIORITY_COLOR: Readonly<Record<TaskPriority, string>> = {
 export function UpcomingSection({
   tasks, categories, timeFormat, onEditTask, onOpenAppendSubtasks,
 }: UpcomingSectionProps) {
+  const theme = useActiveTheme();
   const upcoming = getUpcomingTasks(tasks);
   const catMap = new Map(categories.map((c) => [c.id, c]));
 
@@ -52,17 +55,17 @@ export function UpcomingSection({
         <ul className="space-y-3">
           {upcoming.map((task) => {
             const cat = catMap.get(task.categoryId);
-            const catColor = cat?.color ?? 'var(--oled-blue)';
+            const badgeStyle = deriveBadgeStyle(cat?.color ?? '#38bdf8', theme);
             const remMin = Math.round(computeTaskHours(task).remaining * 60);
             return (
               <li key={task.id} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md border px-2 py-0.5 text-xs font-semibold uppercase" style={{ ...BORDER, color: PRIORITY_COLOR[task.priority] }}>
+                    <span className="rounded-md border px-2 py-0.5 text-xs font-semibold uppercase" style={{ ...BORDER, backgroundColor: 'var(--bg-mist)', color: PRIORITY_COLOR[task.priority] }}>
                       {task.priority}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold" style={{ borderColor: catColor, color: catColor }}>
-                      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }} aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold" style={badgeStyle}>
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: badgeStyle.color }} aria-hidden="true" />
                       {cat?.name ?? task.category}
                     </span>
                     <span className="code rounded px-2 py-0.5 text-xs">

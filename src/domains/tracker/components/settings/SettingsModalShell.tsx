@@ -67,14 +67,14 @@ export function SettingsModalShell({
             exit={reduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.98 }}
             transition={transition}
             className={`card card--flush flex max-h-[90vh] w-full flex-col overflow-hidden ${maxWidthClass}`}
-            style={{ borderColor: panelBorder }}
+            style={{ borderColor: panelBorder, backgroundColor: 'var(--bg-elevated)', boxShadow: 'var(--shadow-elevated)' }}
           >
             {/* Sticky Modal Header */}
             <div
               className="flex shrink-0 items-start justify-between gap-3 border-b px-6 py-4"
               style={{
-                borderColor: danger ? 'color-mix(in srgb, var(--oled-danger) 28%, var(--oled-border))' : 'var(--oled-border)',
-                backgroundColor: danger ? 'color-mix(in srgb, var(--oled-danger) 6%, var(--oled-black))' : 'var(--oled-black)',
+                borderColor: danger ? 'color-mix(in srgb, var(--oled-danger) 28%, var(--border-subtle))' : 'var(--border-subtle)',
+                backgroundColor: danger ? 'color-mix(in srgb, var(--oled-danger) 6%, var(--bg-elevated))' : 'var(--bg-elevated)',
               }}
             >
               <div className="flex min-w-0 items-center gap-2.5">
@@ -101,7 +101,7 @@ export function SettingsModalShell({
             {/* Sticky Footer */}
             <div
               className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t px-6 py-4"
-              style={{ ...BORDER, backgroundColor: 'var(--oled-black)' }}
+              style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
             >
               {footer ?? (
                 <button type="button" onClick={onClose} className="button text-xs">Done</button>

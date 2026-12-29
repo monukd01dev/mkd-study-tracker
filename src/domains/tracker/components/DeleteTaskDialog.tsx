@@ -79,14 +79,14 @@ export function DeleteTaskDialog({ task, permanent = false, onCancel, onConfirm 
               {step === 1 ? (
                 <button
                   type="button" onClick={() => setStep(2)} className="button text-xs"
-                  style={{ backgroundColor: 'var(--oled-gold)', color: '#000000', boxShadow: 'none' }}
+                  style={{ backgroundColor: 'var(--oled-gold)', color: 'var(--gold-fg)', boxShadow: 'none' }}
                 >
                   Continue
                 </button>
               ) : (
                 <button
                   type="button" onClick={() => onConfirm(task.id)} className="button text-xs"
-                  style={{ backgroundColor: 'var(--oled-danger)', color: '#000000', boxShadow: 'none' }}
+                  style={{ backgroundColor: 'var(--oled-danger)', color: 'var(--danger-fg)', boxShadow: 'none' }}
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Confirm Delete</span>

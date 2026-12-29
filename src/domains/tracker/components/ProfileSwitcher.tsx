@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { BookOpen, Check, ChevronDown, Layers, Settings } from 'lucide-react';
+import { getReadableTextColor } from '../core/colorSystem';
 import { formatActiveProfileSummary, getProfileMode } from '../core/profiles';
 import { useTrackerStore } from '../state/store';
 
@@ -73,7 +74,7 @@ export function ProfileSwitcher({ onOpenManageProfiles }: ProfileSwitcherProps) 
               exit={reduceMotion ? undefined : { opacity: 0, y: -4, scale: 0.98 }}
               transition={transition}
               className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,320px)] -translate-x-1/2 -translate-y-1/2 space-y-2 rounded-xl border p-3 shadow-2xl md:absolute md:left-0 md:top-full md:mt-2 md:w-64 md:translate-x-0 md:translate-y-0 md:p-2"
-              style={{ backgroundColor: 'var(--oled-surface)', borderColor: 'var(--oled-hover-border)' }}
+              style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-elevated)', boxShadow: 'var(--shadow-elevated)' }}
             >
             {/* Study Mode Group (Mixable) */}
             {studyProfiles.length > 0 && (
@@ -89,12 +90,12 @@ export function ProfileSwitcher({ onOpenManageProfiles }: ProfileSwitcherProps) 
                     const checked = activeProfileIds.includes(p.id);
                     const onlyOneLeft = checked && activeProfileIds.length <= 1;
                     return (
-                      <li key={p.id} className="flex items-center gap-1 rounded-lg px-1.5 py-1 hover:bg-black/15">
+                      <li key={p.id} className="flex items-center gap-1 rounded-lg px-1.5 py-1 hover:bg-[var(--bg-mist-hover)]">
                         <button
                           type="button" disabled={onlyOneLeft} onClick={() => toggleMixedProfile(p.id)}
                           aria-label={`${checked ? 'Exclude' : 'Include'} ${p.name} in study view`} aria-pressed={checked}
                           className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded border disabled:cursor-not-allowed disabled:opacity-50"
-                          style={{ borderColor: checked ? p.accentColor : 'var(--oled-hover-border)', backgroundColor: checked ? p.accentColor : 'transparent', color: '#000000' }}
+                          style={{ borderColor: checked ? p.accentColor : 'var(--border-elevated)', backgroundColor: checked ? p.accentColor : 'transparent', color: getReadableTextColor(p.accentColor) }}
                         >
                           {checked && <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />}
                         </button>
@@ -119,7 +120,7 @@ export function ProfileSwitcher({ onOpenManageProfiles }: ProfileSwitcherProps) 
                       <li key={p.id}>
                         <button
                           type="button" onClick={() => { selectSingleProfile(p.id); setOpen(false); }} aria-pressed={active}
-                          className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-medium hover:bg-black/15"
+                          className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-medium hover:bg-[var(--bg-mist-hover)]"
                           style={active ? { backgroundColor: 'color-mix(in srgb, var(--oled-gold) 14%, transparent)' } : undefined}
                         >
                           <span className="heading-ink flex min-w-0 items-center gap-2 truncate">
@@ -137,7 +138,7 @@ export function ProfileSwitcher({ onOpenManageProfiles }: ProfileSwitcherProps) 
 
             {onOpenManageProfiles && (
               <div className="border-t pt-1.5" style={{ borderColor: 'var(--oled-border)' }}>
-                <button type="button" onClick={() => { setOpen(false); onOpenManageProfiles(); }} className="heading-ink flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium hover:bg-black/15">
+                <button type="button" onClick={() => { setOpen(false); onOpenManageProfiles(); }} className="heading-ink flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--bg-mist-hover)]">
                   <Settings className="h-3.5 w-3.5 opacity-75" aria-hidden="true" /><span>Manage Profiles</span>
                 </button>
               </div>

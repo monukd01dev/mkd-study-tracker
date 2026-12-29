@@ -47,7 +47,7 @@ export function ProfileResetCard() {
           <span>{resetMode === 'clear' ? `Clear all items in "${activeProf?.name}"?` : `Reset all progress in "${activeProf?.name}"?`}</span>
           <div className="flex gap-1.5">
             <button type="button" onClick={() => setConfirming(false)} className="button button--ghost px-2.5 py-1 text-xs">Cancel</button>
-            <button type="button" onClick={handleConfirm} className="button px-2.5 py-1 text-xs" style={{ backgroundColor: 'var(--oled-danger)', color: '#000000', boxShadow: 'none' }}>Confirm</button>
+            <button type="button" onClick={handleConfirm} className="button px-2.5 py-1 text-xs" style={{ backgroundColor: 'var(--oled-danger)', color: 'var(--danger-fg)', boxShadow: 'none' }}>Confirm</button>
           </div>
         </div>
       ) : (

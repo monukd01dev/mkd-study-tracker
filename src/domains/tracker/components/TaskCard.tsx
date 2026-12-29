@@ -10,7 +10,9 @@ import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
 import { ExternalLink, Flag, GripVertical, ListChecks, Pencil, Share2, Trash2, User } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
+import { useActiveTheme } from '../../../hooks/useTheme';
 import { sanitizeBackgroundUrl } from '../core/backgroundPresets';
+import { deriveBadgeStyle } from '../core/colorSystem';
 import { useShareUiStore } from '../io/shareUiStore';
 import { computeTaskHours, formatDuration } from '../insights/metrics';
 import { computeReadingPercent, isReadingTask } from '../core/profiles';
@@ -46,6 +48,7 @@ export const TaskCard = memo(function TaskCard({
     id: task.id, disabled: !enableDrag,
   });
 
+  const theme = useActiveTheme();
   const profiles = useTrackerStore((s) => s.profiles);
   const readingMode = isReadingTask(task, profiles);
   const hours = computeTaskHours(task); const doneMin = Math.round(hours.completed * 60); const remMin = Math.round(hours.remaining * 60);
@@ -55,14 +58,9 @@ export const TaskCard = memo(function TaskCard({
   const catLabel = category?.name ?? task.category;
   const primaryLink = task.resources[0];
   const hasImage = Boolean(sanitizeBackgroundUrl(task.backgroundUrl));
+  const badgeStyle = deriveBadgeStyle(catColor, hasImage ? 'dark' : theme);
 
-  const cardStyle = {
-    transform: CSS.Transform.toString(transform),
-    transition: reduceMotion ? undefined : transition,
-    opacity: isDragging ? 0.85 : 1,
-    zIndex: isDragging ? 15 : undefined,
-    borderColor: isDragging ? 'var(--oled-accent)' : 'var(--poster-card-border)',
-  };
+  const cardStyle = { transform: CSS.Transform.toString(transform), transition: reduceMotion ? undefined : transition, opacity: isDragging ? 0.85 : 1, zIndex: isDragging ? 15 : undefined, borderColor: isDragging ? 'var(--accent)' : 'var(--poster-card-border)', boxShadow: 'var(--shadow-card)' };
 
   return (
     <article
@@ -75,17 +73,14 @@ export const TaskCard = memo(function TaskCard({
       onClick={() => onOpenDetail(task)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenDetail(task); } }}
       className={`group relative isolate flex min-h-[208px] cursor-pointer flex-col justify-between overflow-hidden rounded-xl border p-5 transition-[border-color,box-shadow,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[224px] ${!isDragging && !reduceMotion ? 'hover:-translate-y-0.5 active:scale-[0.99]' : ''}`}
     >
-      <TaskCardBackdrop
-        taskId={task.id} categoryId={task.categoryId}
-        backgroundUrl={task.backgroundUrl} backgroundPresetId={task.backgroundPresetId}
-      />
+      <TaskCardBackdrop taskId={task.id} categoryId={task.categoryId} backgroundUrl={task.backgroundUrl} backgroundPresetId={task.backgroundPresetId} />
 
       {/* Top Row: Badges + Drag Handle + Actions */}
       <div className="relative z-[1] flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="poster-chip inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold backdrop-blur-xs" style={{ borderColor: catColor }}><span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }} aria-hidden="true" />{catLabel}</span>
-          <span className="poster-chip rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase" style={hasImage ? { color: PRIORITY_DARK[task.priority] } : undefined}>{task.priority}</span>
-          <span className="poster-chip rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize">{task.scheduleType ?? 'anytime'}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold backdrop-blur-xs" style={badgeStyle}><span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: badgeStyle.color }} aria-hidden="true" />{catLabel}</span>
+          <span className="poster-chip rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase opacity-80" style={hasImage ? { color: PRIORITY_DARK[task.priority] } : { color: 'var(--poster-muted)' }}>{task.priority}</span>
+          <span className="poster-chip rounded-md border px-2 py-0.5 text-[10px] font-medium capitalize opacity-75" style={{ color: 'var(--poster-muted)' }}>{task.scheduleType ?? 'anytime'}</span>
           {task.revisionCount > 0 && (
             <span className="poster-chip rounded-md border px-2 py-0.5 text-[11px] font-semibold" style={{ color: 'var(--poster-rev)' }}>↻ {task.revisionCount}</span>
           )}
@@ -156,7 +151,7 @@ export const TaskCard = memo(function TaskCard({
         </div>
 
         <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--poster-track)' }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${task.title} progress`}>
-          <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${pct}%`, backgroundColor: 'var(--oled-accent)' }} />
+          <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${pct}%`, backgroundColor: 'var(--accent)' }} />
         </div>
 
         {primaryLink && (

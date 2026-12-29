@@ -7,6 +7,8 @@ import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronDown, ChevronUp, FolderKanban, LayoutGrid, List } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
+import { useActiveTheme } from '../../../hooks/useTheme';
+import { deriveBadgeStyle, deriveThemeAccent } from '../core/colorSystem';
 import { computeTaskHours, formatDuration } from '../insights/metrics';
 import { filterCategoriesByMode } from '../core/profiles';
 import { isTaskCompleted, sortTasksCompletedLast } from '../state/taskOrdering';
@@ -36,6 +38,7 @@ export function CategoryBoardView({
   appMode, tasks, categories, timeFormat, dateFormatPreset, taskLayoutMode,
   onOpenDetail, onEditTask, onOpenAppendSubtasks, onToggleSubtask, onToggleRevision, onRemoveTask,
 }: CategoryBoardViewProps) {
+  const theme = useActiveTheme();
   const reduceMotion = useReducedMotion();
   const isReader = appMode === 'reader';
   const modeCats = filterCategoriesByMode(categories, appMode);
@@ -75,16 +78,16 @@ export function CategoryBoardView({
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div className="theme-surface rounded-lg border p-3" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}>
-            <p className="text-[11px] font-semibold uppercase tracking-wider">{isReader ? 'Books Finished' : 'Tasks Done'}</p>
+          <div className="theme-surface rounded-lg border p-3" style={{ ...BORDER, backgroundColor: 'var(--bg-mist)' }}>
+            <p className="text-shy text-[11px] font-semibold uppercase tracking-wider">{isReader ? 'Books Finished' : 'Tasks Done'}</p>
             <p className="accent-main mt-1 text-lg font-bold">{overallDone} / {tasks.length}</p>
           </div>
-          <div className="theme-surface rounded-lg border p-3" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}>
-            <p className="text-[11px] font-semibold uppercase tracking-wider">{isReader ? 'Pages Read' : 'Time Done'}</p>
-            <p className="accent-blue mt-1 text-lg font-bold">{isReader ? `${totalPagesRead}` : formatDuration(Math.round(overallHours.completed * 60), timeFormat)}</p>
+          <div className="theme-surface rounded-lg border p-3" style={{ ...BORDER, backgroundColor: 'var(--bg-mist)' }}>
+            <p className="text-shy text-[11px] font-semibold uppercase tracking-wider">{isReader ? 'Pages Read' : 'Time Done'}</p>
+            <p className="heading-ink mt-1 text-lg font-bold">{isReader ? `${totalPagesRead}` : formatDuration(Math.round(overallHours.completed * 60), timeFormat)}</p>
           </div>
-          <div className="theme-surface rounded-lg border p-3" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}>
-            <p className="text-[11px] font-semibold uppercase tracking-wider">{isReader ? 'Pages Left' : 'Time Left'}</p>
+          <div className="theme-surface rounded-lg border p-3" style={{ ...BORDER, backgroundColor: 'var(--bg-mist)' }}>
+            <p className="text-shy text-[11px] font-semibold uppercase tracking-wider">{isReader ? 'Pages Left' : 'Time Left'}</p>
             <p className="heading-ink mt-1 text-lg font-bold">{isReader ? `${Math.max(0, totalPagesAll - totalPagesRead)}` : formatDuration(Math.round(overallHours.remaining * 60), timeFormat)}</p>
           </div>
         </div>
@@ -99,21 +102,23 @@ export function CategoryBoardView({
           ? (() => { const tot = catItems.reduce((s, t) => s + (t.reading?.totalPages ?? 0), 0); const cur = catItems.reduce((s, t) => s + (t.reading?.currentPage ?? 0), 0); return tot > 0 ? Math.min(100, Math.round((cur / tot) * 100)) : 0; })()
           : (hrs.total > 0 ? Math.min(100, Math.round((hrs.completed / hrs.total) * 100)) : catItems.length > 0 ? Math.round((doneCount / catItems.length) * 100) : 0);
 
+        const catAccent = deriveThemeAccent(cat.color, theme).accent;
+        const catBadge = deriveBadgeStyle(cat.color, theme);
         return (
           <div key={cat.id} className="space-y-3">
             <button
               type="button" onClick={() => setExpandedCategoryId((prev) => (prev === cat.id ? null : cat.id))} aria-expanded={isOpen}
               className="theme-surface flex w-full cursor-pointer flex-col gap-3 rounded-xl border p-4 text-left sm:flex-row sm:items-center sm:justify-between"
-              style={{ borderColor: isOpen ? cat.color : 'var(--oled-border)', backgroundColor: 'var(--oled-surface)' }}
+              style={{ borderColor: isOpen ? catBadge.borderColor : 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)', boxShadow: 'var(--shadow-card)' }}
             >
               <div className="flex items-center gap-2.5">
-                <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: cat.color }} aria-hidden="true" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: catAccent }} aria-hidden="true" />
                 <h3 className="text-base font-semibold">{cat.name}</h3>
-                <span className="code rounded px-2 py-0.5 text-xs">{doneCount} / {catItems.length} {isReader ? 'books' : 'done'}</span>
+                <span className="rounded-md border px-2 py-0.5 text-xs font-semibold" style={catBadge}>{doneCount} / {catItems.length} {isReader ? 'books' : 'done'}</span>
               </div>
               <div className="flex items-center gap-3 text-xs font-medium">
                 <div className="flex items-center gap-2">
-                  <div className="h-2 w-24 overflow-hidden rounded-full border" style={{ ...BORDER, backgroundColor: 'var(--oled-black)' }}><div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: cat.color }} /></div>
+                  <div className="h-2 w-24 overflow-hidden rounded-full border" style={{ ...BORDER, backgroundColor: 'var(--bg-mist)' }}><div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: catAccent }} /></div>
                   <span className="heading-ink">{pct}%</span>
                 </div>
                 {isOpen ? <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" /> : <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />}

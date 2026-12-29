@@ -110,7 +110,7 @@ export function CategoriesSettingsModal({ isOpen, onClose, onOpenAppearance }: C
                     <select value={reassignToId} onChange={(e) => setReassignToId(e.target.value)} aria-label={`Reassign from ${cat.name}`} className="input py-1 text-xs">
                       {otherCats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
-                    <button type="button" onClick={() => { removeCategory(cat.id, reassignToId || undefined); setPendingDeleteId(null); }} className="button px-2.5 py-1 text-xs" style={{ backgroundColor: 'var(--oled-danger)', color: '#000000', boxShadow: 'none' }}>Move &amp; Delete</button>
+                    <button type="button" onClick={() => { removeCategory(cat.id, reassignToId || undefined); setPendingDeleteId(null); }} className="button px-2.5 py-1 text-xs" style={{ backgroundColor: 'var(--oled-danger)', color: 'var(--danger-fg)', boxShadow: 'none' }}>Move &amp; Delete</button>
                     <button type="button" onClick={() => setPendingDeleteId(null)} className="button button--ghost px-2.5 py-1 text-xs">Cancel</button>
                   </div>
                 </div>

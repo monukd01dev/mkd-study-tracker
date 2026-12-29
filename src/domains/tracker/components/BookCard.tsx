@@ -8,7 +8,9 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
 import { BookOpen, GripVertical, Headphones, Share2, Tablet } from 'lucide-react';
+import { useActiveTheme } from '../../../hooks/useTheme';
 import { sanitizeBackgroundUrl } from '../core/backgroundPresets';
+import { deriveBadgeStyle } from '../core/colorSystem';
 import { useShareUiStore } from '../io/shareUiStore';
 import { computeReadingPercent } from '../core/profiles';
 import { resolveBookStatus } from '../insights/readingInsights';
@@ -40,9 +42,11 @@ export const BookCard = memo(function BookCard({ task, category, enableDrag = fa
     id: task.id, disabled: !enableDrag,
   });
 
+  const theme = useActiveTheme();
   const hasImage = Boolean(sanitizeBackgroundUrl(task.backgroundUrl));
   const status = resolveBookStatus(task);
   const badge = STATUS_STYLE[status];
+  const badgeStyle = category ? deriveBadgeStyle(category.color, hasImage ? 'dark' : theme) : undefined;
   const fmt = FORMAT_META[task.reading?.format ?? 'book'];
   const FormatIcon = fmt.Icon;
   const cur = task.reading?.currentPage ?? 0;
@@ -55,7 +59,8 @@ export const BookCard = memo(function BookCard({ task, category, enableDrag = fa
     transition: reduceMotion ? undefined : transition,
     opacity: isDragging ? 0.85 : 1,
     zIndex: isDragging ? 15 : undefined,
-    borderColor: isDragging ? 'var(--oled-accent)' : 'var(--poster-card-border)',
+    borderColor: isDragging ? 'var(--accent)' : 'var(--poster-card-border)',
+    boxShadow: 'var(--shadow-card)',
   };
 
   return (
@@ -130,9 +135,9 @@ export const BookCard = memo(function BookCard({ task, category, enableDrag = fa
           {task.subtasks.length > 0 && (
             <span className="poster-chip rounded border px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur-xs">{chDone}/{task.subtasks.length} ch</span>
           )}
-          {category && (
-            <span className="poster-chip inline-flex max-w-[105px] items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur-xs" style={{ borderColor: category.color }}>
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: category.color }} aria-hidden="true" />
+          {category && badgeStyle && (
+            <span className="inline-flex max-w-[105px] items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur-xs" style={badgeStyle}>
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: badgeStyle.color }} aria-hidden="true" />
               <span className="truncate">{category.name}</span>
             </span>
           )}
@@ -144,7 +149,7 @@ export const BookCard = memo(function BookCard({ task, category, enableDrag = fa
             <span style={{ color: 'var(--poster-muted)' }}>{pct}%</span>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--poster-track)' }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${task.title} reading progress`}>
-            <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${pct}%`, backgroundColor: 'var(--oled-accent)' }} />
+            <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${pct}%`, backgroundColor: 'var(--accent)' }} />
           </div>
         </div>
       </div>

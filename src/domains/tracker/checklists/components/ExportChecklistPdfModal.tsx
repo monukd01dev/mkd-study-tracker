@@ -22,6 +22,7 @@ const BORDER = { borderColor: 'var(--oled-border)' } as const;
 
 export function ExportChecklistPdfModal({ checklist, onClose }: ExportChecklistPdfModalProps) {
   const profiles = useTrackerStore((s) => s.profiles);
+  const neonAccent = useTrackerStore((s) => s.neonAccent);
   const dateFormatPreset = useTrackerStore((s) => s.dateFormatPreset);
   const clock24h = useTrackerStore((s) => s.clock24h);
   const showToast = useTrackerStore((s) => s.showToast);
@@ -39,7 +40,7 @@ export function ExportChecklistPdfModal({ checklist, onClose }: ExportChecklistP
   const handleExport = () => {
     if (!checklist) return;
     const profileName = getProfileName(profiles, checklist.profileId);
-    const res = exportChecklistPdf({ checklist, profileName, theme: pdfTheme, state: pdfState, dateFormatPreset, clock24h });
+    const res = exportChecklistPdf({ checklist, profileName, theme: pdfTheme, state: pdfState, dateFormatPreset, clock24h, accentHex: neonAccent });
     if (!res.ok) { showToast(res.error, { tone: 'warning' }); return; }
     showToast(`Opened PDF print view for "${checklist.title}" (${pdfTheme}, ${pdfState === 'current' ? 'current state' : 'blank'})`, { tone: 'success' });
     onClose();

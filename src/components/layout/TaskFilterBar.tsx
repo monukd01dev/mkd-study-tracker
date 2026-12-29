@@ -62,7 +62,7 @@ export function TaskFilterBar({
   return (
     <div
       className="theme-surface sticky z-20 -mx-4 border-b px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
-      style={{ top: 'var(--app-header-h, 58px)', backgroundColor: 'var(--oled-black)', borderColor: 'var(--oled-border)' }}
+      style={{ top: 'var(--app-header-h, 58px)', backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
     >
       {/* Always-visible compact row: Search + Filters toggle (+ count) */}
       <div className="flex items-center gap-2">
@@ -73,6 +73,7 @@ export function TaskFilterBar({
             placeholder={isReader ? 'Search books, authors, notes...' : 'Search tasks, subtasks, links...'}
             aria-label={isReader ? 'Search books, authors, genres, and notes' : 'Search tasks, categories, links, and subtasks'}
             className="input input--search py-1.5 pl-10 pr-9 text-xs"
+            style={{ backgroundColor: 'var(--bg-surface)' }}
           />
           {searchQuery && (
             <span className="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center">
@@ -127,7 +128,7 @@ export function TaskFilterBar({
 
                 <div className="flex items-center gap-2">
                   {activeFilterCount > 0 && (
-                    <button type="button" onClick={resetFilters} className="accent-blue cursor-pointer text-xs font-semibold hover:underline">Clear filters</button>
+                    <button type="button" onClick={resetFilters} className="accent-main cursor-pointer text-xs font-semibold hover:underline">Clear filters</button>
                   )}
                   <div className="flex gap-1 border-l pl-2" style={{ borderColor: 'var(--oled-border)' }} role="group" aria-label="Layout mode">
                     <ActionTooltip label={isReader ? 'Bookshelf view' : 'Card view'}>

@@ -23,7 +23,7 @@ type SettingsSectionId = 'profiles' | 'mottos' | 'datetime' | 'appearance' | 'ca
 const MODE_LABELS = { manual: 'Manual', daily: 'Daily', interval: 'Interval' } as const;
 const SCHEDULE_LABELS = { auto: 'Auto', weekday: 'Weekday', weekend: 'Weekend', all: 'All Tasks' } as const;
 const PILL_CLS = 'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium';
-const PILL_STYLE = { borderColor: 'var(--oled-border)', backgroundColor: 'var(--oled-surface)' } as const;
+const PILL_STYLE = { borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-mist)', color: 'var(--text-supporting)' } as const;
 
 export function SettingsView() {
   const {
@@ -75,7 +75,7 @@ export function SettingsView() {
         <SettingsBentoCard
           title="Date & Time"
           subtitle="Display format, navbar clock visibility, and 12h/24h style."
-          icon={<Calendar className="accent-blue h-5 w-5" aria-hidden="true" />}
+          icon={<Calendar className="accent-main h-5 w-5" aria-hidden="true" />}
           isActive={activeModal === 'datetime'}
           onClick={() => setActiveModal('datetime')}
           pills={<><span className={PILL_CLS} style={PILL_STYLE}>{formatDisplayDate(new Date(), dateFormatPreset)}</span><span className={PILL_CLS} style={PILL_STYLE}>{clock24h ? '24h' : '12h'} • {showNavClock ? 'Nav ON' : 'Nav OFF'}</span></>}
@@ -86,12 +86,12 @@ export function SettingsView() {
           icon={<Palette className="accent-main h-5 w-5" aria-hidden="true" />}
           isActive={activeModal === 'appearance'}
           onClick={() => setActiveModal('appearance')}
-          pills={<><span className={PILL_CLS} style={PILL_STYLE}>{SCHEDULE_LABELS[scheduleMode]}</span><span className={PILL_CLS} style={PILL_STYLE}><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: neonAccent }} aria-hidden="true" />{neonAccent.toUpperCase()}</span></>}
+          pills={<><span className={PILL_CLS} style={PILL_STYLE}>{SCHEDULE_LABELS[scheduleMode]}</span><span className={PILL_CLS} style={PILL_STYLE}><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: 'var(--accent)' }} aria-hidden="true" />{neonAccent.toUpperCase()}</span></>}
         />
         <SettingsBentoCard
           title="Categories & Layout"
           subtitle="Color-coded tags, duration notation, and landing view."
-          icon={<FolderKanban className="accent-blue h-5 w-5" aria-hidden="true" />}
+          icon={<FolderKanban className="accent-main h-5 w-5" aria-hidden="true" />}
           isActive={activeModal === 'categories'}
           onClick={() => setActiveModal('categories')}
           pills={<><span className={PILL_CLS} style={PILL_STYLE}>{categories.length} categories</span><span className={PILL_CLS} style={PILL_STYLE}>{timeFormat === 'base60' ? 'Base-60' : 'Decimal'}</span><span className={`${PILL_CLS} capitalize`} style={PILL_STYLE}>{defaultView}</span></>}
@@ -99,7 +99,7 @@ export function SettingsView() {
         <SettingsBentoCard
           title="Cloud Sync (Gist)"
           subtitle="BYOK private GitHub Gist sync, relay URL, and token vault."
-          icon={<Cloud className="accent-blue h-5 w-5" aria-hidden="true" />}
+          icon={<Cloud className="accent-main h-5 w-5" aria-hidden="true" />}
           isActive={activeModal === 'sync'}
           onClick={() => setActiveModal('sync')}
           pills={<><span className={PILL_CLS} style={PILL_STYLE}><span className="h-2 w-2 rounded-full" style={{ backgroundColor: syncBadge.color }} aria-hidden="true" />{syncBadge.label}</span><span className={PILL_CLS} style={PILL_STYLE}>{syncConfig.tokenStorageMode === 'device' ? 'Device' : 'Session'}</span></>}

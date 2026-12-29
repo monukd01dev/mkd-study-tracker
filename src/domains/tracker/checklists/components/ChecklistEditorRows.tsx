@@ -61,7 +61,7 @@ export const ChkSecConfirmDelBar = memo(function ChkSecConfirmDelBar({
       <span className="heading-ink font-medium">Delete &quot;{section.title}&quot;?</span>
       <div className="flex flex-wrap gap-1.5">
         {section.items.length > 0 && <button type="button" onClick={() => onDelete(section.id, 'promote')} className="button button--ghost px-2.5 py-1 text-xs">Move to Ungrouped &amp; Delete</button>}
-        <button type="button" onClick={() => onDelete(section.id, 'cascade')} className="button px-2.5 py-1 text-xs" style={{ backgroundColor: 'var(--oled-danger)', color: '#000000', boxShadow: 'none' }}>Confirm</button>
+        <button type="button" onClick={() => onDelete(section.id, 'cascade')} className="button px-2.5 py-1 text-xs" style={{ backgroundColor: 'var(--oled-danger)', color: 'var(--danger-fg)', boxShadow: 'none' }}>Confirm</button>
         <button type="button" onClick={onCancel} className="cursor-pointer px-2 opacity-75">Cancel</button>
       </div>
     </div>

@@ -4,6 +4,7 @@
  */
 
 import { Palette, RotateCcw } from 'lucide-react';
+import { deriveThemeAccent } from '../../core/colorSystem';
 import { DEFAULT_NEON_ACCENT, NEON_PRESETS } from '../../core/defaults';
 
 interface AccentPickerBlockProps {
@@ -17,6 +18,8 @@ const BORDER = { borderColor: 'var(--oled-border)' } as const;
 
 export function AccentPickerBlock({ neonAccent, customHex, onSelectHex, onCustomHexChange }: AccentPickerBlockProps) {
   const isDefault = neonAccent.toUpperCase() === DEFAULT_NEON_ACCENT;
+  const lightTone = deriveThemeAccent(neonAccent, 'light');
+  const darkTone = deriveThemeAccent(neonAccent, 'dark');
 
   return (
     <div className="space-y-3 border-t pt-4" style={BORDER}>
@@ -36,19 +39,23 @@ export function AccentPickerBlock({ neonAccent, customHex, onSelectHex, onCustom
         </button>
       </div>
       <div className="flex flex-wrap gap-2">
-        {NEON_PRESETS.map((p) => (
-          <button
-            key={p.hex}
-            type="button"
-            onClick={() => onSelectHex(p.hex)}
-            aria-pressed={neonAccent.toUpperCase() === p.hex}
-            className="button button--ghost px-3 py-1.5 text-xs"
-            style={neonAccent.toUpperCase() === p.hex ? { borderColor: p.hex } : undefined}
-          >
-            <span className="h-3 w-3 rounded-full" style={{ backgroundColor: p.hex }} aria-hidden="true" />
-            <span>{p.label}</span>
-          </button>
-        ))}
+        {NEON_PRESETS.map((p) => {
+          const active = neonAccent.toUpperCase() === p.hex;
+          return (
+            <button
+              key={p.hex} type="button" onClick={() => onSelectHex(p.hex)} aria-pressed={active}
+              className="button button--ghost px-3 py-1.5 text-xs"
+              style={active ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent-border)', color: 'var(--accent)' } : undefined}
+            >
+              <span className="h-3 w-3 rounded-full" style={{ backgroundColor: p.hex }} aria-hidden="true" />
+              <span>{p.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
+        <span className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5" style={{ backgroundColor: lightTone.accentSoft, borderColor: lightTone.accentBorder, color: lightTone.accentText }}><span className="h-2 w-2 rounded-full" style={{ backgroundColor: lightTone.accent }} aria-hidden="true" />Light &amp; Warm tone</span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5" style={{ backgroundColor: darkTone.accentSoft, borderColor: darkTone.accentBorder, color: darkTone.accentText }}><span className="h-2 w-2 rounded-full" style={{ backgroundColor: darkTone.accent }} aria-hidden="true" />Dark tone</span>
       </div>
       <div className="flex flex-wrap items-center gap-2.5">
         <input

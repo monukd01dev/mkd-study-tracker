@@ -44,7 +44,7 @@ export function ClearAllConfirmBar({ open, sectionCount, subtaskCount, onCancel,
             </span>
             <div className="flex items-center gap-2">
               <button type="button" onClick={onCancel} className="button button--ghost px-2.5 py-1 text-xs">Cancel</button>
-              <button type="button" onClick={onConfirm} className="button px-2.5 py-1 text-xs" style={{ backgroundColor: 'var(--oled-danger)', color: '#000000', boxShadow: 'none' }}>Confirm Clear</button>
+              <button type="button" onClick={onConfirm} className="button px-2.5 py-1 text-xs" style={{ backgroundColor: 'var(--oled-danger)', color: 'var(--danger-fg)', boxShadow: 'none' }}>Confirm Clear</button>
             </div>
           </div>
         </motion.div>

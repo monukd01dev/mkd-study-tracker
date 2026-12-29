@@ -6,7 +6,7 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  CalendarClock, FileJson, FolderKanban, ListVideo, Moon, Settings, Sun, Trash2, X,
+  CalendarClock, Coffee, FileJson, FolderKanban, ListVideo, Moon, Settings, Sun, Trash2, X,
 } from 'lucide-react';
 import type { AppView } from '../../domains/tracker/core/types';
 import type { ThemeMode } from '../../hooks/useTheme';
@@ -31,7 +31,8 @@ export function MobileNavDrawer({
   onClose, onSelectView, onToggleTheme, onOpenImportModal, onOpenPlaylistModal,
 }: MobileNavDrawerProps) {
   const reduceMotion = useReducedMotion();
-  const isDark = theme === 'dark';
+  const nextLabel = theme === 'dark' ? 'Switch to Light Mode' : theme === 'light' ? 'Switch to Warm Paper' : 'Switch to Dark Mode';
+  const nextIcon = theme === 'dark' ? <Sun className="accent-gold h-4 w-4" aria-hidden="true" /> : theme === 'light' ? <Coffee className="accent-gold h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -43,7 +44,7 @@ export function MobileNavDrawer({
   const run = (fn: () => void) => { onClose(); fn(); };
   const fade = reduceMotion ? { duration: 0 } : { duration: 0.16 };
   const slide = reduceMotion ? { duration: 0 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const };
-  const itemCls = 'heading-ink flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium hover:bg-black/15';
+  const itemCls = 'heading-ink flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium hover:bg-[var(--bg-mist-hover)]';
 
   return (
     <AnimatePresence>
@@ -66,7 +67,7 @@ export function MobileNavDrawer({
             exit={reduceMotion ? undefined : { x: '100%' }}
             transition={slide}
             className="flex h-full w-72 max-w-[85vw] flex-col border-l shadow-2xl"
-            style={{ backgroundColor: 'var(--oled-black)', borderColor: 'var(--oled-border)' }}
+            style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-elevated)' }}
           >
             <div className="flex items-center justify-between border-b px-5 py-4" style={BORDER}>
               <span className="text-base font-bold">
@@ -132,8 +133,8 @@ export function MobileNavDrawer({
             <div className="border-t p-4" style={BORDER}>
               <button type="button" onClick={() => { onToggleTheme(); }} className="button button--ghost w-full justify-between text-xs">
                 <span className="inline-flex items-center gap-2">
-                  {isDark ? <Sun className="accent-gold h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
-                  <span>{isDark ? 'Switch to Light Mode' : 'Switch to OLED Dark'}</span>
+                  {nextIcon}
+                  <span>{nextLabel}</span>
                 </span>
               </button>
             </div>

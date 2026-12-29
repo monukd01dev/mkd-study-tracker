@@ -1,47 +1,56 @@
 /**
  * Theme-aware TaskCard & modal poster backdrop utilities.
- * Keeps dark OLED gradients and soft light gradients in sync via data-theme,
+ * Warm Paper shares the light surface rules purely via CSS custom properties,
  * while custom user HTTPS images always keep a dark scrim for WCAG AA contrast.
  */
 
 .card--flush { padding: 0; }
 
 .bg-preset { background: var(--preset-dark); }
-[data-theme="light"] .bg-preset { background: var(--preset-light); }
+[data-theme="light"] .bg-preset,
+[data-theme="warm"] .bg-preset { background: var(--preset-light); }
 
 .bg-scrim {
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.62) 42%, rgba(0, 0, 0, 0.88) 100%);
+  background: linear-gradient(180deg, rgba(9, 12, 18, 0.58) 0%, rgba(9, 12, 18, 0.50) 44%, rgba(9, 12, 18, 0.80) 100%);
 }
 [data-theme="light"] .bg-scrim {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.12) 48%, rgba(244, 245, 247, 0.6) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.46) 46%, rgba(255, 255, 255, 0.82) 100%);
+}
+[data-theme="warm"] .bg-scrim {
+  background: linear-gradient(180deg, rgba(251, 248, 241, 0.72) 0%, rgba(251, 248, 241, 0.58) 46%, rgba(251, 248, 241, 0.88) 100%);
 }
 .bg-scrim--image {
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.66) 0%, rgba(0, 0, 0, 0.54) 42%, rgba(0, 0, 0, 0.86) 100%);
+  background: linear-gradient(180deg, rgba(9, 12, 18, 0.64) 0%, rgba(9, 12, 18, 0.52) 42%, rgba(9, 12, 18, 0.86) 100%);
 }
 
 [data-poster] {
-  --poster-fg: #ffffff;
-  --poster-muted: #e2e8f0;
-  --poster-chip-bg: rgba(0, 0, 0, 0.55);
-  --poster-chip-border: rgba(255, 255, 255, 0.18);
-  --poster-card-border: rgba(255, 255, 255, 0.14);
-  --poster-track: rgba(255, 255, 255, 0.18);
+  --poster-fg: #e8eef5;
+  --poster-muted: #94a3b8;
+  --poster-chip-bg: rgba(9, 12, 18, 0.52);
+  --poster-chip-border: rgba(255, 255, 255, 0.12);
+  --poster-card-border: rgba(255, 255, 255, 0.08);
+  --poster-track: rgba(255, 255, 255, 0.14);
   --poster-done: #4ade80;
-  --poster-link: #7dd3fc;
-  --poster-rev: #fde047;
+  --poster-link: #93c5fd;
+  --poster-rev: #fbbf24;
   color: var(--poster-fg);
 }
 
-[data-theme="light"] [data-poster="preset"] {
-  --poster-fg: #0f172a;
-  --poster-muted: #334155;
-  --poster-chip-bg: rgba(255, 255, 255, 0.72);
-  --poster-chip-border: rgba(15, 23, 42, 0.14);
-  --poster-card-border: rgba(15, 23, 42, 0.14);
-  --poster-track: rgba(15, 23, 42, 0.12);
-  --poster-done: #15803d;
-  --poster-link: #0369a1;
-  --poster-rev: #92400e;
+[data-theme="dark"] [data-poster="preset"] {
+  --poster-link: var(--accent-text);
+}
+
+[data-theme="light"] [data-poster="preset"],
+[data-theme="warm"] [data-poster="preset"] {
+  --poster-fg: var(--text-primary);
+  --poster-muted: var(--text-supporting);
+  --poster-chip-bg: color-mix(in srgb, var(--bg-surface) 80%, transparent);
+  --poster-chip-border: var(--border-subtle);
+  --poster-card-border: var(--border-subtle);
+  --poster-track: var(--bg-mist-hover);
+  --poster-done: var(--oled-green);
+  --poster-link: var(--accent-text);
+  --poster-rev: var(--oled-gold);
 }
 
 .poster-chip {

@@ -8,6 +8,8 @@ import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
 import { ExternalLink, Flag, GripVertical, ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
+import { useActiveTheme } from '../../../hooks/useTheme';
+import { deriveBadgeStyle } from '../core/colorSystem';
 import { computeTaskHours, formatDuration } from '../insights/metrics';
 import { computeReadingPercent, isReadingTask } from '../core/profiles';
 import { useTrackerStore } from '../state/store';
@@ -28,9 +30,9 @@ interface TaskRowProps {
   readonly onRemoveTask: (taskId: string) => void;
 }
 
-const BORDER = { borderColor: 'var(--oled-border)' } as const;
+const BORDER = { borderColor: 'var(--border-subtle)' } as const;
 const PRIORITY_COLOR: Readonly<Record<TaskPriority, string>> = {
-  urgent: 'var(--oled-purple)', high: 'var(--oled-gold)', medium: 'var(--oled-blue)', low: 'var(--oled-text)',
+  urgent: 'var(--oled-purple)', high: 'var(--oled-gold)', medium: 'var(--text-supporting)', low: 'var(--text-shy)',
 };
 
 export function TaskRow({
@@ -42,6 +44,7 @@ export function TaskRow({
     id: task.id, disabled: !enableDrag,
   });
 
+  const theme = useActiveTheme();
   const profiles = useTrackerStore((s) => s.profiles);
   const readingMode = isReadingTask(task, profiles);
   const hours = computeTaskHours(task);
@@ -51,7 +54,8 @@ export function TaskRow({
     ? computeReadingPercent(task.reading)
     : (hours.total > 0 ? Math.min(100, Math.round((hours.completed / hours.total) * 100)) : task.completed ? 100 : 0);
   const doneCount = task.subtasks.filter((s) => s.completed).length;
-  const catColor = category?.color ?? 'var(--oled-blue)';
+  const catColor = category?.color ?? '#38bdf8';
+  const badgeStyle = deriveBadgeStyle(catColor, theme);
   const catLabel = category?.name ?? task.category;
   const primaryLink = task.resources[0];
 
@@ -60,7 +64,7 @@ export function TaskRow({
     transition: reduceMotion ? undefined : transition,
     opacity: isDragging ? 0.85 : 1,
     zIndex: isDragging ? 30 : undefined,
-    borderColor: isDragging ? 'var(--oled-accent)' : undefined,
+    borderColor: isDragging ? 'var(--accent)' : undefined,
   };
 
   return (
@@ -98,26 +102,26 @@ export function TaskRow({
               {task.title}
             </h2>
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold" style={{ borderColor: catColor, color: catColor }}>
-                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }} aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold" style={badgeStyle}>
+                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: badgeStyle.color }} aria-hidden="true" />
                 {catLabel}
               </span>
-              <span className="rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase" style={{ ...BORDER, color: PRIORITY_COLOR[task.priority] }}>
+              <span className="rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase" style={{ ...BORDER, backgroundColor: 'var(--bg-mist)', color: PRIORITY_COLOR[task.priority] }}>
                 {task.priority}
               </span>
-              <span className="rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize" style={BORDER}>
+              <span className="text-shy rounded-md border px-2 py-0.5 text-[10px] font-medium capitalize" style={{ ...BORDER, backgroundColor: 'var(--bg-mist)' }}>
                 {task.scheduleType ?? 'anytime'}
               </span>
               {task.revisionCount > 0 && (
-                <span className="accent-gold rounded-md border px-2 py-0.5 text-[11px] font-semibold" style={BORDER}>↻ {task.revisionCount}</span>
+                <span className="accent-gold rounded-md border px-2 py-0.5 text-[10px] font-semibold" style={{ ...BORDER, backgroundColor: 'var(--bg-mist)' }}>↻ {task.revisionCount}</span>
               )}
               <TaskDatesStrip task={task} dateFormatPreset={dateFormatPreset} compact />
               {primaryLink && (
                 <a
                   href={primaryLink.url} target="_blank" rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
-                  className="accent-blue inline-flex max-w-[180px] items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium hover:underline"
-                  style={BORDER}
+                  className="text-shy inline-flex max-w-[180px] items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium hover:text-[var(--accent)] hover:underline"
+                  style={{ ...BORDER, backgroundColor: 'var(--bg-mist)' }}
                 >
                   <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span className="truncate">{primaryLink.label}</span>
@@ -141,8 +145,8 @@ export function TaskRow({
                 {doneCount}/{task.subtasks.length}
               </span>
             </div>
-            <div className="h-1.5 w-36 overflow-hidden rounded-full border" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${task.title} progress`}>
-              <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${pct}%`, backgroundColor: 'var(--oled-accent)' }} />
+            <div className="h-1.5 w-36 overflow-hidden rounded-full border" style={{ ...BORDER, backgroundColor: 'var(--bg-mist)' }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${task.title} progress`}>
+              <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${pct}%`, backgroundColor: 'var(--accent)' }} />
             </div>
           </div>
 

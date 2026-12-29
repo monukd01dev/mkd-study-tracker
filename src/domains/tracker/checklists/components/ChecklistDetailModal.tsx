@@ -76,7 +76,7 @@ export function ChecklistDetailModal({ checklist, onClose, onEdit, onExportPdf }
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="code rounded px-2 py-0.5 text-[10px] font-semibold">{getProfileName(profiles, checklist.profileId)}</span>
-                  {checklist.tag && <span className="accent-main rounded border px-2 py-0.5 text-[10px] font-semibold" style={{ borderColor: 'rgba(var(--oled-accent-rgb), 0.4)' }}>{checklist.tag}</span>}
+                  {checklist.tag && <span className="accent-pill rounded border px-2 py-0.5 text-[10px] font-semibold">{checklist.tag}</span>}
                 </div>
                 <h2 className="text-xl font-bold leading-snug">{checklist.title}</h2>
                 {checklist.note && <p className="text-xs opacity-75">{checklist.note}</p>}
@@ -93,7 +93,7 @@ export function ChecklistDetailModal({ checklist, onClose, onEdit, onExportPdf }
                     {stats.done > 0 && <button type="button" onClick={() => resetChecks(checklist.id)} className="button button--ghost px-2 py-0.5 text-[11px]"><RotateCcw className="h-3 w-3" aria-hidden="true" /><span>Reset</span></button>}
                   </div>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full border" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}><div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${stats.pct}%`, backgroundColor: 'var(--oled-accent)' }} /></div>
+                <div className="h-2 w-full overflow-hidden rounded-full border" style={{ ...BORDER, backgroundColor: 'var(--bg-mist)' }}><div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${stats.pct}%`, backgroundColor: 'var(--accent)' }} /></div>
               </div>
 
               {entries.length === 0 ? <p className="py-6 text-center text-xs opacity-70">Empty checklist — click <strong>Edit</strong> below to add items, sections, or import JSON.</p> : (
@@ -114,7 +114,7 @@ export function ChecklistDetailModal({ checklist, onClose, onEdit, onExportPdf }
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t px-6 py-4" style={BORDER}>
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => onExportPdf(checklist)} className="button button--ghost text-xs"><FileDown className="accent-blue h-3.5 w-3.5" aria-hidden="true" /><span>Export PDF</span></button>
+                <button type="button" onClick={() => onExportPdf(checklist)} className="button button--ghost text-xs"><FileDown className="accent-main h-3.5 w-3.5" aria-hidden="true" /><span>Export PDF</span></button>
                 <button type="button" onClick={() => useShareUiStore.getState().openShare({ kind: 'checklist', item: checklist })} aria-label="Share" className="button button--ghost text-xs"><Share2 className="h-3.5 w-3.5" aria-hidden="true" /><span>Share</span></button>
               </div>
               <div className="flex items-center gap-2">

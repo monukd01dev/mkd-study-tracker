@@ -155,7 +155,7 @@ export function ProfilesSettingsModal({ isOpen, onClose }: ProfilesSettingsModal
                     <select value={reassignToId} onChange={(e) => setReassignToId(e.target.value)} aria-label={`Reassign items from ${p.name}`} className="input py-1 text-xs">
                       {reassignPool.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
                     </select>
-                    <button type="button" onClick={() => { deleteProfile(p.id, reassignToId || undefined); setPendingDeleteId(null); }} className="button px-2.5 py-1 text-xs" style={{ backgroundColor: 'var(--oled-danger)', color: '#000000', boxShadow: 'none' }}>Move &amp; Delete</button>
+                    <button type="button" onClick={() => { deleteProfile(p.id, reassignToId || undefined); setPendingDeleteId(null); }} className="button px-2.5 py-1 text-xs" style={{ backgroundColor: 'var(--oled-danger)', color: 'var(--danger-fg)', boxShadow: 'none' }}>Move &amp; Delete</button>
                     <button type="button" onClick={() => setPendingDeleteId(null)} className="button button--ghost px-2.5 py-1 text-xs">Cancel</button>
                   </div>
                 </div>

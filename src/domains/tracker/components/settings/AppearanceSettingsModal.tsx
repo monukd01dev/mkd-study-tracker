@@ -4,7 +4,8 @@
  */
 
 import { useState } from 'react';
-import { Calendar, Clock, SlidersHorizontal } from 'lucide-react';
+import { Calendar, Clock, Coffee, Moon, SlidersHorizontal, Sun } from 'lucide-react';
+import { useTheme, type ThemeMode } from '../../../../hooks/useTheme';
 import { DATE_FORMAT_PRESETS, formatDisplayDate, formatDisplayTime } from '../../core/dateFormat';
 import { useTrackerStore } from '../../state/store';
 import type { AppView, ScheduleMode, TimeFormat } from '../../core/types';
@@ -31,8 +32,12 @@ export function AppearanceSettingsModal({ isOpen, onClose }: AppearanceSettingsM
     setNeonAccent, setScheduleMode, setDefaultView, setTimeFormat,
     setDateFormatPreset, setShowNavClock, setClock24h, setRequireTwoStepDelete,
   } = useTrackerStore();
+  const { theme, setTheme } = useTheme();
   const [customHex, setCustomHex] = useState(neonAccent);
   const now = new Date();
+  const themeOpts: readonly { id: ThemeMode; label: string; Icon: typeof Moon }[] = [
+    { id: 'dark', label: 'Dark', Icon: Moon }, { id: 'light', label: 'Light', Icon: Sun }, { id: 'warm', label: 'Warm Paper', Icon: Coffee },
+  ];
 
   return (
     <SettingsModalShell
@@ -42,6 +47,18 @@ export function AppearanceSettingsModal({ isOpen, onClose }: AppearanceSettingsM
       subtitle="Customize date formats, live clock, schedule filter, neon accent, and defaults."
       icon={<SlidersHorizontal className="accent-main h-5 w-5" aria-hidden="true" />}
     >
+      {/* Theme Mode (Dark / Light / Warm Paper) */}
+      <div className="space-y-2.5 border-b pb-4" style={BORDER}>
+        <span className="block text-xs font-semibold uppercase tracking-wider">Theme</span>
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Color theme">
+          {themeOpts.map(({ id, label, Icon }) => (
+            <button key={id} type="button" onClick={() => setTheme(id)} aria-pressed={theme === id} className={`text-xs ${theme === id ? 'button' : 'button button--ghost'}`}>
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" /><span>{label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Date & Time */}
       <div className="space-y-3">
         <div className="flex items-center gap-2">
