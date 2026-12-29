@@ -3,6 +3,7 @@
  * Keeps transient sync status out of localStorage via store partialization.
  */
 
+import { normalizeChecklists, normalizeDeletedChecklists } from '../checklists/schema';
 import { createToast } from '../profileGuards';
 import { migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles } from '../profiles';
 import { pullGist, pushGist } from './gistAdapter';
@@ -37,11 +38,11 @@ const applySnap = (snap: SyncSnapshot, fallbackCats: TrackerState['categories'],
   const fallbackId = profiles[0]?.id ?? 'gate';
   const activeProfileIds = normalizeActiveProfileIds(snap.activeProfileIds, profiles);
   return {
-    tasks: migrateTasksToProfiles(snap.tasks, fallbackId),
-    deletedTasks: snap.deletedTasks,
+    tasks: migrateTasksToProfiles(snap.tasks, fallbackId), deletedTasks: snap.deletedTasks,
     categories: snap.categories.length > 0 ? snap.categories : fallbackCats,
-    profiles, activeProfileIds,
-    ...snap.preferences,
+    checklists: snap.checklists ? normalizeChecklists(snap.checklists) : [],
+    deletedChecklists: snap.deletedChecklists ? normalizeDeletedChecklists(snap.deletedChecklists) : [],
+    profiles, activeProfileIds, ...snap.preferences,
   };
 };
 

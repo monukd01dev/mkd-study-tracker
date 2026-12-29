@@ -2,6 +2,8 @@
  * Snapshot serialization, validation, conflict diffing, and smart-merge helpers.
  */
 
+import { normalizeChecklists, normalizeDeletedChecklists } from '../checklists/schema';
+import type { Checklist, DeletedChecklist } from '../checklists/types';
 import { migrateCategoriesMode } from '../defaults';
 import { DEFAULT_PROFILES, migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles, type Profile } from '../profiles';
 import { parseTaskItem } from '../schema';
@@ -11,6 +13,8 @@ import type { ConflictPayload, SyncPreferences, SyncSnapshot } from './types';
 
 interface SnapshotSource {
   readonly tasks: readonly TaskItem[];
+  readonly checklists?: readonly Checklist[];
+  readonly deletedChecklists?: readonly DeletedChecklist[];
   readonly deletedTasks: readonly DeletedTask[];
   readonly categories: readonly Category[];
   readonly profiles: readonly Profile[];
@@ -45,6 +49,8 @@ export function buildSyncSnapshot(s: SnapshotSource): SyncSnapshot {
     categories: s.categories,
     profiles: s.profiles,
     activeProfileIds: s.activeProfileIds,
+    checklists: s.checklists ?? [],
+    deletedChecklists: s.deletedChecklists ?? [],
     preferences: stripSecrets({
       neonAccent: s.neonAccent, headerMottos: s.headerMottos,
       mottoRotationMode: s.mottoRotationMode, mottoIntervalMinutes: s.mottoIntervalMinutes,
@@ -95,7 +101,7 @@ export function parseSyncSnapshot(raw: string, fallbackPrefs: SyncPreferences): 
     data: {
       version: 1,
       exportedAt: typeof rec.exportedAt === 'string' ? rec.exportedAt : new Date().toISOString(),
-      tasks: migratedTasks, deletedTasks, categories: migrateCategoriesMode(categories), profiles, activeProfileIds,
+      tasks: migratedTasks, deletedTasks, categories: migrateCategoriesMode(categories), profiles, activeProfileIds, checklists: normalizeChecklists(rec.checklists), deletedChecklists: normalizeDeletedChecklists(rec.deletedChecklists),
       preferences: stripSecrets({ ...fallbackPrefs, ...prefObj }),
     },
   };
@@ -152,14 +158,13 @@ export function smartMergeSnapshots(local: SyncSnapshot, remote: SyncSnapshot): 
     if (live && taskTimestamp(live) > (Date.parse(del.deletedAt) || 0)) delMap.delete(id);
     else if (live) byId.delete(id);
   }
-  return {
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    tasks: [...byId.values()],
-    deletedTasks: [...delMap.values()],
-    categories: mergeCategories(local.categories, remote.categories),
-    preferences: local.preferences,
-  };
+  const chkMap = new Map<string, Checklist>();
+  for (const c of remote.checklists ?? []) chkMap.set(c.id, c);
+  for (const c of local.checklists ?? []) { const prev = chkMap.get(c.id); if (!prev || (Date.parse(c.updatedAt) || 0) >= (Date.parse(prev.updatedAt) || 0)) chkMap.set(c.id, c); }
+  const delChkMap = new Map<string, DeletedChecklist>();
+  for (const d of [...(remote.deletedChecklists ?? []), ...(local.deletedChecklists ?? [])]) { const prev = delChkMap.get(d.id); if (!prev || d.deletedAt > prev.deletedAt) delChkMap.set(d.id, d); }
+  for (const [id, del] of [...delChkMap.entries()]) { const live = chkMap.get(id); if (live && (Date.parse(live.updatedAt) || 0) > (Date.parse(del.deletedAt) || 0)) delChkMap.delete(id); else if (live) chkMap.delete(id); }
+  return { version: 1, exportedAt: new Date().toISOString(), tasks: [...byId.values()], deletedTasks: [...delMap.values()], categories: mergeCategories(local.categories, remote.categories), checklists: [...chkMap.values()], deletedChecklists: [...delChkMap.values()], preferences: local.preferences };
 }
 
 /** Trigger a client-side JSON download for manual backups. */

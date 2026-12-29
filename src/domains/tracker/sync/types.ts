@@ -2,6 +2,7 @@
  * Domain types for BYOK Private GitHub Gist synchronization.
  */
 
+import type { Checklist, DeletedChecklist } from '../checklists/types';
 import type { Profile } from '../profiles';
 import type {
   AppView, Category, DateFormatPreset, DeletedTask,
@@ -49,6 +50,8 @@ export interface SyncSnapshot {
   readonly categories: readonly Category[];
   readonly profiles?: readonly Profile[];
   readonly activeProfileIds?: readonly string[];
+  readonly checklists?: readonly Checklist[];
+  readonly deletedChecklists?: readonly DeletedChecklist[];
   readonly preferences: SyncPreferences;
 }
 

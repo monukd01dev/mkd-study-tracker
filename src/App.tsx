@@ -8,29 +8,20 @@ import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'framer-
 import { BookOpen, ChevronDown, ChevronUp, FileJson, ListTodo, ListVideo, Plus, Sparkles } from 'lucide-react';
 import { AppHeader } from './components/layout/AppHeader';
 import { TaskFilterBar } from './components/layout/TaskFilterBar';
-import { AddBookModal } from './domains/tracker/components/AddBookModal';
-import { AddTaskModal } from './domains/tracker/components/AddTaskModal';
-import { SubtaskJsonImportModal } from './domains/tracker/components/SubtaskJsonImportModal';
-import { BookDetailModal } from './domains/tracker/components/BookDetailModal';
-import { CategoryBoardView } from './domains/tracker/components/CategoryBoardView';
-import { DeleteTaskDialog } from './domains/tracker/components/DeleteTaskDialog';
-import { EditBookModal } from './domains/tracker/components/EditBookModal';
-import { FloatingSyncFab } from './domains/tracker/components/FloatingSyncFab';
-import { ImportBooksJsonModal } from './domains/tracker/components/ImportBooksJsonModal';
-import { ImportJsonModal } from './domains/tracker/components/ImportJsonModal';
-import { HeroInsightsPane } from './domains/tracker/components/insights/HeroInsightsPane';
-import { PlaylistImportModal } from './domains/tracker/components/PlaylistImportModal';
-import { SettingsView } from './domains/tracker/components/SettingsView';
-import { SortableTaskGrid } from './domains/tracker/components/SortableTaskGrid';
-import { SyncConflictModal } from './domains/tracker/components/SyncConflictModal';
-import { SyncLoadingOverlay } from './domains/tracker/components/SyncLoadingOverlay';
+import { ChecklistWorkspace } from './domains/tracker/checklists/components/ChecklistWorkspace';
+import { StudyWorkspaceSwitch } from './domains/tracker/checklists/components/StudyWorkspaceSwitch';
+import { AddBookModal } from './domains/tracker/components/AddBookModal'; import { AddTaskModal } from './domains/tracker/components/AddTaskModal';
+import { SubtaskJsonImportModal } from './domains/tracker/components/SubtaskJsonImportModal'; import { BookDetailModal } from './domains/tracker/components/BookDetailModal';
+import { CategoryBoardView } from './domains/tracker/components/CategoryBoardView'; import { DeleteTaskDialog } from './domains/tracker/components/DeleteTaskDialog';
+import { EditBookModal } from './domains/tracker/components/EditBookModal'; import { FloatingSyncFab } from './domains/tracker/components/FloatingSyncFab';
+import { ImportBooksJsonModal } from './domains/tracker/components/ImportBooksJsonModal'; import { ImportJsonModal } from './domains/tracker/components/ImportJsonModal';
+import { HeroInsightsPane } from './domains/tracker/components/insights/HeroInsightsPane'; import { PlaylistImportModal } from './domains/tracker/components/PlaylistImportModal';
+import { SettingsView } from './domains/tracker/components/SettingsView'; import { SortableTaskGrid } from './domains/tracker/components/SortableTaskGrid';
+import { SyncConflictModal } from './domains/tracker/components/SyncConflictModal'; import { SyncLoadingOverlay } from './domains/tracker/components/SyncLoadingOverlay';
 import { TaskDetailModal } from './domains/tracker/components/TaskDetailModal'; import { ToastBanner } from './domains/tracker/components/ToastBanner';
-import { TrashBinView } from './domains/tracker/components/TrashBinView';
-import { UpcomingSection } from './domains/tracker/components/UpcomingSection';
-import { contrastTextForHex, hexToRgbString } from './domains/tracker/defaults';
-import { partitionTasksBySchedule } from './domains/tracker/heroInsights';
-import { filterCategoriesByMode, filterTasksByProfiles, getActiveAppMode, isReadingTask } from './domains/tracker/profiles';
-import { useTrackerStore } from './domains/tracker/store';
+import { TrashBinView } from './domains/tracker/components/TrashBinView'; import { UpcomingSection } from './domains/tracker/components/UpcomingSection';
+import { contrastTextForHex, hexToRgbString } from './domains/tracker/defaults'; import { partitionTasksBySchedule } from './domains/tracker/heroInsights';
+import { filterCategoriesByMode, filterTasksByProfiles, getActiveAppMode, isReadingTask } from './domains/tracker/profiles'; import { useTrackerStore } from './domains/tracker/store';
 import { readToken } from './domains/tracker/sync/tokenVault';
 import { filterBooksByQuery, filterTasksByQuery, sortTasksCompletedLast } from './domains/tracker/taskOrdering';
 import type { AppView, DeletedTask, ReadingFormat, ReadingStatus, TaskFilter, TaskItem, TaskPriority } from './domains/tracker/types';
@@ -42,11 +33,11 @@ export function App() {
   const { theme, toggleTheme } = useTheme();
   const reduceMotion = useReducedMotion();
   const {
-    tasks, deletedTasks, categories, profiles, activeProfileIds, neonAccent, headerMottos, mottoRotationMode, mottoIntervalMinutes, activeMottoIndex,
+    tasks, checklists, deletedChecklists, activeStudyTab, setActiveStudyTab, deletedTasks, categories, profiles, activeProfileIds, neonAccent, headerMottos, mottoRotationMode, mottoIntervalMinutes, activeMottoIndex,
     scheduleMode, taskLayoutMode, defaultView, timeFormat, dateFormatPreset, showNavClock, clock24h, requireTwoStepDelete,
     syncConfig, syncStatus, hasUnsyncedChanges, lastSyncError, conflictData,
     addTask, updateTask, importJsonTasks, toggleSubtask, toggleRevision,
-    removeTask, restoreTask, deleteTaskPermanently, reorderTasks, emptyTrash, setScheduleMode, setTaskLayoutMode, loadDemoData, seedFirstRunIfNeeded,
+    removeTask, restoreTask, deleteTaskPermanently, restoreChecklist, deleteChecklistPermanently, reorderTasks, emptyTrash, setScheduleMode, setTaskLayoutMode, loadDemoData, seedFirstRunIfNeeded,
     syncPull, syncPush, resolveConflict, dismissConflict,
   } = useTrackerStore();
 
@@ -78,8 +69,12 @@ export function App() {
   }, [neonAccent, theme]);
 
   const appMode = useMemo(() => getActiveAppMode(profiles, activeProfileIds), [profiles, activeProfileIds]);
-  const isReader = appMode === 'reader';
-  useEffect(() => { setCategoryFilter('all'); setSearchQuery(''); setDetailTaskId(null); setEditingTaskId(null); setEditingBookId(null); }, [appMode]);
+  const isReader = appMode === 'reader'; const studyTab = isReader ? 'tasks' : activeStudyTab;
+  const activeChecklistCount = useMemo(() => (isReader ? 0 : checklists.filter((c) => activeProfileIds.includes(c.profileId)).length), [isReader, checklists, activeProfileIds]);
+  const visibleDeletedTasks = useMemo(() => deletedTasks.filter((t) => Boolean(t.profileId && activeProfileIds.includes(t.profileId)) && isReadingTask(t, profiles) === isReader), [deletedTasks, activeProfileIds, profiles, isReader]);
+  const visibleDeletedChecklists = useMemo(() => (isReader ? [] : deletedChecklists.filter((c) => activeProfileIds.includes(c.profileId))), [isReader, deletedChecklists, activeProfileIds]);
+  const scopedDeletedCount = visibleDeletedTasks.length + visibleDeletedChecklists.length;
+  useEffect(() => { setCategoryFilter('all'); setSearchQuery(''); setDetailTaskId(null); setEditingTaskId(null); setEditingBookId(null); if (isReader) setActiveStudyTab('tasks'); }, [appMode, isReader, setActiveStudyTab]);
 
   const modeCats = useMemo(() => filterCategoriesByMode(categories, appMode), [categories, appMode]);
   const catMap = useMemo(() => new Map(modeCats.map((c) => [c.id, c])), [modeCats]);
@@ -114,19 +109,21 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen" style={{ backgroundColor: 'var(--oled-black)' }}>
-        <AppHeader theme={theme} activeView={activeView} deletedCount={deletedTasks.length} isHeroDateVisible={isHeroDateVisible} dateFormatPreset={dateFormatPreset} showNavClock={showNavClock} clock24h={clock24h} headerMottos={headerMottos} mottoRotationMode={mottoRotationMode} mottoIntervalMinutes={mottoIntervalMinutes} activeMottoIndex={activeMottoIndex} onSelectView={setActiveView} onToggleTheme={toggleTheme} onOpenAddModal={openAdd} onOpenImportModal={openImport} onOpenPlaylistModal={() => setIsPlaylistOpen(true)} />
+        <AppHeader theme={theme} activeView={activeView} deletedCount={scopedDeletedCount} isHeroDateVisible={isHeroDateVisible} dateFormatPreset={dateFormatPreset} showNavClock={showNavClock} clock24h={clock24h} headerMottos={headerMottos} mottoRotationMode={mottoRotationMode} mottoIntervalMinutes={mottoIntervalMinutes} activeMottoIndex={activeMottoIndex} onSelectView={setActiveView} onToggleTheme={toggleTheme} onOpenAddModal={openAdd} onOpenImportModal={openImport} onOpenPlaylistModal={() => setIsPlaylistOpen(true)} />
         <main className="mx-auto w-full max-w-6xl px-4 py-7 pb-24 sm:px-6 lg:px-8">
           <AnimatePresence mode="wait">
             {activeView === 'settings' ? (
               <motion.div key="settings" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition}><SettingsView /></motion.div>
             ) : activeView === 'trash' ? (
-              <motion.div key="trash" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition}><TrashBinView deletedTasks={deletedTasks} categories={categories} dateFormatPreset={dateFormatPreset} clock24h={clock24h} onRestore={restoreTask} onDeleteForever={requestPermanentDelete} onEmptyTrash={emptyTrash} /></motion.div>
+              <motion.div key="trash" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition}><TrashBinView appMode={appMode} profiles={profiles} deletedTasks={visibleDeletedTasks} deletedChecklists={visibleDeletedChecklists} categories={modeCats} dateFormatPreset={dateFormatPreset} clock24h={clock24h} onRestoreTask={restoreTask} onDeleteTaskForever={requestPermanentDelete} onRestoreChecklist={restoreChecklist} onDeleteChecklistForever={deleteChecklistPermanently} onEmptyTrash={emptyTrash} /></motion.div>
             ) : activeView === 'categories' ? (
               <motion.div key={`categories-${appMode}`} initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition}><CategoryBoardView appMode={appMode} tasks={visibleTasks} categories={modeCats} timeFormat={timeFormat} dateFormatPreset={dateFormatPreset} taskLayoutMode={taskLayoutMode} onOpenDetail={(t) => setDetailTaskId(t.id)} onEditTask={openEditStudyTask} onOpenAppendSubtasks={setAppendTarget} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} onRemoveTask={requestDelete} /></motion.div>
             ) : activeView === 'upcoming' ? (
               <motion.div key="upcoming" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition}><UpcomingSection tasks={visibleTasks} categories={modeCats} timeFormat={timeFormat} onEditTask={openEditStudyTask} onOpenAppendSubtasks={setAppendTarget} /></motion.div>
             ) : (
               <motion.div key={`home-${appMode}`} initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition} className="space-y-6">
+                {!isReader && <StudyWorkspaceSwitch activeTab={studyTab} checklistCount={activeChecklistCount} onChange={setActiveStudyTab} />}
+                {studyTab === 'checklists' ? <ChecklistWorkspace /> : (<>
                 <HeroInsightsPane tasks={visibleTasks} categories={modeCats} theme={theme} neonAccent={neonAccent} timeFormat={timeFormat} dateFormatPreset={dateFormatPreset} />
                 <TaskFilterBar appMode={appMode} contextLabel={contextLabel} activeCount={primary.length} totalCount={visibleTasks.length} categories={modeCats} searchQuery={searchQuery} statusFilter={statusFilter} priorityFilter={priorityFilter} bookStatusFilter={bookStatusFilter} bookFormatFilter={bookFormatFilter} categoryFilter={categoryFilter} scheduleMode={scheduleMode} taskLayoutMode={taskLayoutMode} onSearchChange={setSearchQuery} onStatusChange={setStatusFilter} onPriorityChange={setPriorityFilter} onBookStatusChange={setBookStatusFilter} onBookFormatChange={setBookFormatFilter} onCategoryChange={setCategoryFilter} onSetScheduleMode={setScheduleMode} onSetTaskLayoutMode={setTaskLayoutMode} />
                 {visibleTasks.length === 0 ? (
@@ -154,6 +151,7 @@ export function App() {
                     )}
                   </>
                 )}
+                </>)}
               </motion.div>
             )}
           </AnimatePresence>
