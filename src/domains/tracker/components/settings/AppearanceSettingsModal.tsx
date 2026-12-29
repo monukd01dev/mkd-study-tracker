@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react';
-import { Calendar, Clock, Coffee, Moon, SlidersHorizontal, Sun } from 'lucide-react';
+import { Calendar, Clock, Coffee, Contrast, Moon, SlidersHorizontal, Sun } from 'lucide-react';
 import { useTheme, type ThemeMode } from '../../../../hooks/useTheme';
 import { DATE_FORMAT_PRESETS, formatDisplayDate, formatDisplayTime } from '../../core/dateFormat';
 import { useTrackerStore } from '../../state/store';
@@ -36,7 +36,8 @@ export function AppearanceSettingsModal({ isOpen, onClose }: AppearanceSettingsM
   const [customHex, setCustomHex] = useState(neonAccent);
   const now = new Date();
   const themeOpts: readonly { id: ThemeMode; label: string; Icon: typeof Moon }[] = [
-    { id: 'dark', label: 'Dark', Icon: Moon }, { id: 'light', label: 'Light', Icon: Sun }, { id: 'warm', label: 'Warm Paper', Icon: Coffee },
+    { id: 'dark', label: 'Dark', Icon: Moon }, { id: 'light', label: 'Light', Icon: Sun },
+    { id: 'warm', label: 'Warm Paper', Icon: Coffee }, { id: 'oled', label: 'Pure OLED', Icon: Contrast },
   ];
 
   return (
@@ -50,7 +51,7 @@ export function AppearanceSettingsModal({ isOpen, onClose }: AppearanceSettingsM
       {/* Theme Mode (Dark / Light / Warm Paper) */}
       <div className="space-y-2.5 border-b pb-4" style={BORDER}>
         <span className="block text-xs font-semibold uppercase tracking-wider">Theme</span>
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Color theme">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Color theme">
           {themeOpts.map(({ id, label, Icon }) => (
             <button key={id} type="button" onClick={() => setTheme(id)} aria-pressed={theme === id} className={`text-xs ${theme === id ? 'button' : 'button button--ghost'}`}>
               <Icon className="h-3.5 w-3.5" aria-hidden="true" /><span>{label}</span>

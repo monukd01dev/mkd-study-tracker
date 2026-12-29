@@ -10,7 +10,7 @@ import { useTrackerStore } from '../domains/tracker/state/store';
 export type ThemeMode = ColorTheme;
 
 const STORAGE_KEY = 'nb-tracker-theme';
-const THEME_CYCLE: readonly ThemeMode[] = ['dark', 'light', 'warm'];
+const THEME_CYCLE: readonly ThemeMode[] = ['dark', 'light', 'warm', 'oled'];
 
 /** Read saved theme preference safely, defaulting to "dark". */
 function readInitialTheme(): ThemeMode {

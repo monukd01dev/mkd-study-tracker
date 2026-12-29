@@ -94,18 +94,27 @@ export function MottosSettingsModal({ isOpen, onClose }: MottosSettingsModalProp
       </div>
 
       {/* Add Custom Motto */}
-      <form onSubmit={handleAdd} className="flex flex-wrap items-center gap-2">
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="Add a motto or shloka..."
-          aria-label="New header motto"
-          className="input font-deva min-w-[200px] flex-1 text-sm"
-        />
-        <button type="submit" className="button text-xs">
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Add</span>
-        </button>
+      <form onSubmit={handleAdd} className="space-y-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Add a motto or shloka..."
+            aria-label="New header motto"
+            aria-describedby="motto-length-hint"
+            className="input font-deva min-w-[200px] flex-1 py-2 leading-[1.6] text-sm"
+          />
+          <button type="submit" className="button text-xs">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Add</span>
+          </button>
+        </div>
+        <div id="motto-length-hint" className="flex items-center justify-between text-[11px]">
+          <span className="text-shy">Tip: &lt;= 70 chars fits cleanly in the header</span>
+          {draft.length > 0 && (
+            <span className={draft.length > 70 ? 'accent-gold font-medium' : 'text-shy'}>{draft.length}/70</span>
+          )}
+        </div>
       </form>
 
       {/* Saved Mottos List */}

@@ -32,12 +32,13 @@ export function StreakHeatmapView({
   heatmap, theme, neonAccent, timeFormat, dateFormatPreset, metric = 'all', onMetricChange,
 }: StreakHeatmapViewProps) {
   const { year, months, currentStreak, bestStreak, activeDays, bestDayLabel, totalMinutes, totalPages, minutesByDay, pagesByDay } = heatmap;
+  const isDarkLike = theme === 'dark' || theme === 'oled';
   const calendarTheme = {
-    dark: deriveHeatmapScale(neonAccent, 'dark'),
+    dark: deriveHeatmapScale(neonAccent, theme === 'oled' ? 'oled' : 'dark'),
     light: deriveHeatmapScale(neonAccent, theme === 'warm' ? 'warm' : 'light'),
   };
-  const activeScale = theme === 'dark' ? calendarTheme.dark : calendarTheme.light;
-  const calScheme = theme === 'dark' ? 'dark' : 'light';
+  const activeScale = isDarkLike ? calendarTheme.dark : calendarTheme.light;
+  const calScheme = isDarkLike ? 'dark' : 'light';
 
   const formatTip = (date: string) => {
     const mins = minutesByDay[date] ?? 0;

@@ -55,7 +55,7 @@ export function AccentPickerBlock({ neonAccent, customHex, onSelectHex, onCustom
       </div>
       <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
         <span className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5" style={{ backgroundColor: lightTone.accentSoft, borderColor: lightTone.accentBorder, color: lightTone.accentText }}><span className="h-2 w-2 rounded-full" style={{ backgroundColor: lightTone.accent }} aria-hidden="true" />Light &amp; Warm tone</span>
-        <span className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5" style={{ backgroundColor: darkTone.accentSoft, borderColor: darkTone.accentBorder, color: darkTone.accentText }}><span className="h-2 w-2 rounded-full" style={{ backgroundColor: darkTone.accent }} aria-hidden="true" />Dark tone</span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5" style={{ backgroundColor: darkTone.accentSoft, borderColor: darkTone.accentBorder, color: darkTone.accentText }}><span className="h-2 w-2 rounded-full" style={{ backgroundColor: darkTone.accent }} aria-hidden="true" />Dark &amp; OLED tone</span>
       </div>
       <div className="flex flex-wrap items-center gap-2.5">
         <input
