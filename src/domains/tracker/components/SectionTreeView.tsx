@@ -13,9 +13,9 @@ import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrate
 import { ChevronsDownUp, ChevronsUpDown, Folder, GripVertical } from 'lucide-react';
 import { useVisibleWindow } from '../../../hooks/useVisibleWindow';
 import { formatDuration } from '../metrics';
-import { computeSectionStats, flattenSectionSubtasks } from '../sectionUtils';
+import { computeSectionStats, flattenSectionSubtasks } from '../sections/sectionUtils';
 import { useTrackerStore } from '../store';
-import { buildTimelineEntries } from '../timelineUtils';
+import { buildTimelineEntries } from '../sections/timelineUtils';
 import type { Subtask, SubtaskSection, TimeFormat, TimelineRef } from '../types';
 import type { MoveTargetOption } from './MoveToMenu';
 import { SectionNode } from './SectionTreeViewNode';

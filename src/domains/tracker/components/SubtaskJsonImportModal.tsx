@@ -4,7 +4,7 @@
 
 import { formatDuration } from '../metrics';
 import { parseSubtasksAndSectionsJson } from '../schema';
-import { countSections, flattenSectionSubtasks } from '../sectionUtils';
+import { countSections, flattenSectionSubtasks } from '../sections/sectionUtils';
 import { useTrackerStore } from '../store';
 import { JsonPromptImportModal, type JsonPromptMode } from '../io/JsonPromptImportModal';
 import type { Subtask, SubtaskSection, TaskItem, TimeFormat } from '../types';

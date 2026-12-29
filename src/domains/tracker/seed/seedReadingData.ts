@@ -3,7 +3,7 @@
  * formats, statuses, cover gradient presets, chapters, notes, and daily logs).
  */
 
-import type { Subtask, TaskItem } from './types';
+import type { Subtask, TaskItem } from '../types';
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
 const dateAtOffset = (ref: Date, deltaDays: number): Date => {

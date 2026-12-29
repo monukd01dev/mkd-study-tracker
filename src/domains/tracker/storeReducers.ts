@@ -3,7 +3,7 @@
  * Keeps telemetry timestamps and revision counters consistent across actions.
  */
 
-import { flattenSectionSubtasks, toggleRevisionInSections, toggleSubtaskInSections } from './sectionUtils';
+import { flattenSectionSubtasks, toggleRevisionInSections, toggleSubtaskInSections } from './sections/sectionUtils';
 import type { Category, Subtask, TaskItem } from './types';
 
 /** Reorder any array of identified items by moving activeId to overId's position. */

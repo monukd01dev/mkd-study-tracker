@@ -5,7 +5,7 @@
 
 import { mapSectionById } from './sectionUtils';
 import { moveTimelineRef, normalizeTimelineOrder, syncSectionOrders } from './timelineUtils';
-import type { Subtask, SubtaskSection, TimelineRef } from './types';
+import type { Subtask, SubtaskSection, TimelineRef } from '../types';
 
 export interface MoveResult {
   readonly ok: true;

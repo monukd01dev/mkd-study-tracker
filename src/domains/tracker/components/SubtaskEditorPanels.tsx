@@ -10,7 +10,7 @@ import { Check, Copy, Sparkles, X } from 'lucide-react';
 import { copyToClipboard } from '../clipboard';
 import { formatDuration } from '../metrics';
 import { parseSubtasksAndSectionsJson } from '../schema';
-import { countSections, flattenSectionSubtasks } from '../sectionUtils';
+import { countSections, flattenSectionSubtasks } from '../sections/sectionUtils';
 import { useTrackerStore } from '../store';
 import type { SubtaskSection } from '../types';
 import { IMPORT_AI_PROMPTS, IMPORT_FORMAT_EXAMPLES, type JsonImportKind } from './subtaskImportTemplates';

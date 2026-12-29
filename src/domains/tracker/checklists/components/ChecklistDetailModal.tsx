@@ -14,7 +14,7 @@ import { useShareUiStore } from '../../io/shareUiStore';
 import { getProfileName } from '../../profileGuards';
 import { resolveMoveTargets } from '../../sections/sectionMath';
 import { useTrackerStore } from '../../store';
-import { buildTimelineEntries } from '../../timelineUtils';
+import { buildTimelineEntries } from '../../sections/timelineUtils';
 import { countChecklistStats } from '../schema';
 import type { Checklist } from '../types';
 import { ChecklistDetailItemRow, ChecklistDetailSectionBlock } from './ChecklistDetailRows';

@@ -3,8 +3,8 @@
  * sectioned Study task featuring optional `instructor` metadata.
  */
 
-import type { Checklist } from './checklists/types';
-import type { TaskItem } from './types';
+import type { Checklist } from '../checklists/types';
+import type { TaskItem } from '../types';
 
 export function buildDemoChecklists(nowIso: string): Checklist[] {
   return [

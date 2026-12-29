@@ -3,14 +3,14 @@
  * unified timeline DnD moves, and bundle JSON imports.
  */
 
-import { createToast } from './profileGuards';
+import { createToast } from '../profileGuards';
 import {
   addSectionToTree, createSectionNode, deleteSection, mapSectionById,
   moveSubtaskOrSection, toggleSectionCompletion,
 } from './sectionUtils';
-import type { TrackerState } from './store';
+import type { TrackerState } from '../store';
 import { normalizeTimelineOrder } from './timelineUtils';
-import type { Subtask, SubtaskSection, TaskItem } from './types';
+import type { Subtask, SubtaskSection, TaskItem } from '../types';
 
 export interface SectionSlice {
   addSection: (taskId: string, parentSectionId: string | null, title: string) => boolean;

@@ -3,7 +3,7 @@
  * revision queues, upcoming task sorting, heatmaps, and streaks.
  */
 
-import { flattenSectionSubtasks } from './sectionUtils';
+import { flattenSectionSubtasks } from './sections/sectionUtils';
 import type {
   DailyHeatmap, DailyInsight, HeatmapIntensity,
   RevisionQueueItem, TaskHoursBreakdown, TaskItem, TaskPriority, TimeFormat,

@@ -13,7 +13,7 @@ import { useWindowedRows } from '../../../../hooks/useWindowedRows';
 import { JsonPromptImportModal } from '../../io/JsonPromptImportModal';
 import { moveItemBetweenContainers, reorderById, resolveMoveTargets } from '../../sections/sectionMath';
 import { useTrackerStore } from '../../store';
-import { moveTimelineRef } from '../../timelineUtils';
+import { moveTimelineRef } from '../../sections/timelineUtils';
 import type { TimelineRef } from '../../types';
 import { CHECKLIST_AI_PROMPTS, CHECKLIST_FORMAT_EXAMPLES } from '../checklistTemplates';
 import { projectChecklistVirtualRows } from '../checklistVirtualRows';

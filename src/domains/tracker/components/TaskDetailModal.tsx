@@ -11,7 +11,7 @@ import { sanitizeBackgroundUrl } from '../backgroundPresets';
 import { useShareUiStore } from '../io/shareUiStore';
 import { computeTaskHours, formatDuration } from '../metrics';
 import { computeReadingPercent, isReadingTask } from '../profiles';
-import { flattenSectionSubtasks } from '../sectionUtils';
+import { flattenSectionSubtasks } from '../sections/sectionUtils';
 import { useTrackerStore } from '../store';
 import type { Category, DateFormatPreset, TaskItem, TimeFormat } from '../types';
 import { ReadingProgressPanel } from './ReadingProgressPanel';

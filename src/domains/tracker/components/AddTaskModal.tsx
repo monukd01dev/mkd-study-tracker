@@ -7,7 +7,7 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, Plus, Save, Trash2, X } from 'lucide-react';
 import { parseTaskItem } from '../schema';
-import { clampSectionsToMaxDepth } from '../sectionUtils';
+import { clampSectionsToMaxDepth } from '../sections/sectionUtils';
 import { useTrackerStore } from '../store';
 import type { Category, ParseResult, ScheduleType, SubtaskSection, TaskItem, TaskPriority, TimelineRef, ValidationIssue } from '../types';
 import { BackgroundPickerField } from './BackgroundPickerField';

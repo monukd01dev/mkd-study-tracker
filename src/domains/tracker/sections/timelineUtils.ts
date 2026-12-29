@@ -4,7 +4,7 @@
  * legacy tasks that only store `sections` and `subtasks` separately.
  */
 
-import type { SubtaskSection, TimelineRef } from './types';
+import type { SubtaskSection, TimelineRef } from '../types';
 
 export interface HasId {
   readonly id: string;

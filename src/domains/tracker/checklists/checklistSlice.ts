@@ -6,7 +6,7 @@
 import { createToast, getProfileName, resolveTargetProfileId } from '../profileGuards';
 import { getActiveAppMode, getProfileMode } from '../profiles';
 import { moveItemBetweenContainers, reorderById, toggleAllItems } from '../sections/sectionMath';
-import { moveTimelineRef, normalizeTimelineOrder } from '../timelineUtils';
+import { moveTimelineRef, normalizeTimelineOrder } from '../sections/timelineUtils';
 import type { TrackerState } from '../store';
 import { makeChecklistId } from './schema';
 import type { Checklist, ChecklistItem, ChecklistSection, DeletedChecklist, StudyWorkspaceTab } from './types';

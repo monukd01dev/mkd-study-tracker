@@ -3,7 +3,7 @@
  * Supports Both ({ sections, items }), Sections array/object, or plain Items array.
  */
 
-import { parseTimelineOrder } from '../timelineUtils';
+import { parseTimelineOrder } from '../sections/timelineUtils';
 import type { ParseResult, ValidationIssue } from '../types';
 import type { Checklist, ChecklistItem, ChecklistSection, DeletedChecklist } from './types';
 

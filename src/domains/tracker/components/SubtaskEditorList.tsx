@@ -10,11 +10,11 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSo
 import { useReducedMotion } from 'framer-motion';
 import { ChevronsDownUp, ChevronsUpDown, FileJson, FolderPlus, Plus, Trash2 } from 'lucide-react';
 import { useWindowedRows } from '../../../hooks/useWindowedRows';
-import { createSectionNode, deleteSection, flattenSectionSubtasks } from '../sectionUtils';
+import { createSectionNode, deleteSection, flattenSectionSubtasks } from '../sections/sectionUtils';
 import { useTrackerStore } from '../store';
-import { moveTimelineRef } from '../timelineUtils';
+import { moveTimelineRef } from '../sections/timelineUtils';
 import type { Subtask, SubtaskSection, TimelineRef } from '../types';
-import { projectEditorVirtualRows } from '../virtualRows';
+import { projectEditorVirtualRows } from '../sections/virtualRows';
 import type { MoveTargetOption } from './MoveToMenu';
 import { moveDraftToSection, moveSectionSubToTarget, subtaskToDraftOmitId } from './subtaskEditorHelpers';
 import { ClearAllConfirmBar, EditorDragOverlay } from './SubtaskEditorOverlays';

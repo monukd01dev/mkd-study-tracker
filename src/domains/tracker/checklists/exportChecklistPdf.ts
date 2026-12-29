@@ -6,7 +6,7 @@
  */
 
 import { formatDisplayDate, formatDisplayTime } from '../dateFormat';
-import { buildTimelineEntries } from '../timelineUtils';
+import { buildTimelineEntries } from '../sections/timelineUtils';
 import type { DateFormatPreset } from '../types';
 import { countChecklistStats } from './schema';
 import type { Checklist, ChecklistPdfState, ChecklistPdfTheme } from './types';
