@@ -6,7 +6,7 @@
 import type { CSSProperties } from 'react';
 import { DEFAULT_NEON_ACCENT, normalizeHexColor } from './defaults';
 
-export type ColorTheme = 'light' | 'dark' | 'warm';
+export type ColorTheme = 'light' | 'dark' | 'warm' | 'oled';
 
 export interface HslColor {
   readonly h: number;
@@ -28,7 +28,7 @@ const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(ma
 
 /** Safely validate persisted/imported theme strings with fallback to "dark". */
 export function normalizeThemeMode(raw: unknown): ColorTheme {
-  return raw === 'light' || raw === 'dark' || raw === 'warm' ? raw : 'dark';
+  return raw === 'light' || raw === 'dark' || raw === 'warm' || raw === 'oled' ? raw : 'dark';
 }
 
 /** Convert #RRGGBB into rounded HSL values (h: 0-360, s: 0-100, l: 0-100). */
@@ -87,11 +87,12 @@ export function contrastTextForHsl(h: number, s: number, l: number): '#FFFFFF' |
   return contrastRatio(bgLum, 1) >= contrastRatio(bgLum, SLATE_LUM) ? '#FFFFFF' : '#0F172A';
 }
 
-/** Ensure accent text meets >= 4.5:1 contrast on light (#FFFFFF), warm (#FBF8F1), or dark (#111622). */
+/** Ensure accent text meets >= 4.5:1 contrast on light (#FFFFFF), warm (#FBF8F1), dark (#111622), or oled (#0A0D12). */
 function ensureAccessibleTextHsl(h: number, s: number, l: number, theme: ColorTheme): string {
-  const surfaceLum = theme === 'light' ? 1 : theme === 'warm' ? relativeLuminance(251, 248, 241) : relativeLuminance(17, 22, 34);
+  const isDarkLike = theme === 'dark' || theme === 'oled';
+  const surfaceLum = theme === 'light' ? 1 : theme === 'warm' ? relativeLuminance(251, 248, 241) : theme === 'oled' ? relativeLuminance(10, 13, 18) : relativeLuminance(17, 22, 34);
   let nextL = l;
-  const step = theme === 'dark' ? 2 : -2;
+  const step = isDarkLike ? 2 : -2;
   for (let i = 0; i < 22; i++) {
     const { r, g, b } = hslToRgb(h, s, nextL);
     if (contrastRatio(relativeLuminance(r, g, b), surfaceLum) >= 4.5) break;
@@ -102,7 +103,7 @@ function ensureAccessibleTextHsl(h: number, s: number, l: number, theme: ColorTh
 
 /** Derive theme-adaptive HSLA accent CSS tokens preserving the user's hue. */
 export function deriveThemeAccent(hex: string, theme: ColorTheme): DerivedAccentTokens {
-  const isLightLike = theme !== 'dark';
+  const isLightLike = theme === 'light' || theme === 'warm';
   const raw = hexToHsl(hex);
   const isNeutral = raw.s < 8;
   const h = isNeutral ? 215 : raw.h;
@@ -128,7 +129,7 @@ export function deriveBadgeStyle(hex: string, theme: ColorTheme): CSSProperties 
   const raw = hexToHsl(hex);
   const isNeutral = raw.s < 8;
   const h = isNeutral ? 215 : raw.h;
-  if (theme !== 'dark') {
+  if (theme === 'light' || theme === 'warm') {
     return {
       backgroundColor: `hsl(${h}, ${isNeutral ? 18 : 55}%, 93%)`,
       color: `hsl(${h}, ${isNeutral ? 25 : 72}%, 28%)`,
@@ -146,8 +147,8 @@ export function deriveBadgeStyle(hex: string, theme: ColorTheme): CSSProperties 
 /** Build a 5-stop activity heatmap color scale driven by the active accent hue. */
 export function deriveHeatmapScale(hex: string, theme: ColorTheme): string[] {
   const { hsl, accentRgb, accent } = deriveThemeAccent(hex, theme);
-  if (theme === 'dark') {
-    return ['#151b28', `rgba(${accentRgb}, 0.26)`, `rgba(${accentRgb}, 0.48)`, `rgba(${accentRgb}, 0.72)`, accent];
+  if (theme === 'dark' || theme === 'oled') {
+    return [theme === 'oled' ? '#121722' : '#151b28', `rgba(${accentRgb}, 0.26)`, `rgba(${accentRgb}, 0.48)`, `rgba(${accentRgb}, 0.72)`, accent];
   }
   const emptyCell = theme === 'warm' ? '#e6ded0' : '#e2e8f0';
   return [emptyCell, `hsla(${hsl.h}, ${hsl.s}%, 52%, 0.24)`, `hsla(${hsl.h}, ${hsl.s}%, 46%, 0.44)`, `hsla(${hsl.h}, ${hsl.s}%, 42%, 0.68)`, accent];

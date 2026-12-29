@@ -40,7 +40,7 @@ export interface SyncPreferences {
   readonly showNavClock: boolean;
   readonly clock24h: boolean;
   readonly requireTwoStepDelete: boolean;
-  readonly themeMode?: 'light' | 'dark' | 'warm';
+  readonly themeMode?: 'light' | 'dark' | 'warm' | 'oled';
 }
 
 export interface SyncSnapshot {

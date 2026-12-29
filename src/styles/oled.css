@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /**
- * Semantic HSLA design tokens for Dark, Light, and Warm Paper (CSS-only 3rd theme).
+ * Semantic HSLA design tokens for Dark, Light, Warm Paper, and Pure OLED (CSS-only).
  * Accent vars (--accent, --accent-text, --accent-soft, --accent-border, --accent-fg, --accent-rgb)
  * are computed dynamically in colorSystem.ts and applied in ALL themes from App.tsx.
  */
@@ -31,6 +31,15 @@
   --oled-accent: var(--accent); --oled-accent-rgb: var(--accent-rgb); --oled-focus: var(--accent);
   --oled-btn-bg: var(--accent); --oled-btn-text: var(--accent-fg);
   --oled-ease: ease-out; --oled-duration: 180ms;
+}
+
+[data-theme="oled"] {
+  --bg-canvas: #000000; --bg-surface: #0a0d12; --bg-elevated: #121722;
+  --bg-mist: rgba(255, 255, 255, 0.06); --bg-mist-hover: rgba(255, 255, 255, 0.11);
+  --border-subtle: rgba(255, 255, 255, 0.09); --border-elevated: rgba(255, 255, 255, 0.12);
+  --shadow-card: none; --shadow-elevated: 0 16px 40px rgba(0, 0, 0, 0.72);
+  --text-primary: #f1f5f9; --text-supporting: #94a3b8; --text-shy: #64748b;
+  --oled-backdrop: rgba(0, 0, 0, 0.84); --oled-btn-glow: none;
 }
 
 [data-theme="light"] {

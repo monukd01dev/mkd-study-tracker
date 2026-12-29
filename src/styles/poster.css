@@ -19,6 +19,9 @@
 [data-theme="warm"] .bg-scrim {
   background: linear-gradient(180deg, rgba(251, 248, 241, 0.72) 0%, rgba(251, 248, 241, 0.58) 46%, rgba(251, 248, 241, 0.88) 100%);
 }
+[data-theme="oled"] .bg-scrim {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.64) 44%, rgba(0, 0, 0, 0.90) 100%);
+}
 .bg-scrim--image {
   background: linear-gradient(180deg, rgba(9, 12, 18, 0.64) 0%, rgba(9, 12, 18, 0.52) 42%, rgba(9, 12, 18, 0.86) 100%);
 }
@@ -36,7 +39,8 @@
   color: var(--poster-fg);
 }
 
-[data-theme="dark"] [data-poster="preset"] {
+[data-theme="dark"] [data-poster="preset"],
+[data-theme="oled"] [data-poster="preset"] {
   --poster-link: var(--accent-text);
 }
 

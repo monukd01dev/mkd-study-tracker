@@ -6,7 +6,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { BookOpen, CalendarClock, Clock, Coffee, FileJson, FolderKanban, ListVideo, Menu, Moon, Plus, Settings, SquarePlus, Sun, Trash2 } from 'lucide-react';
+import { BookOpen, CalendarClock, Clock, Coffee, Contrast, FileJson, FolderKanban, ListVideo, Menu, Moon, Plus, Settings, SquarePlus, Sun, Trash2 } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { ProfileSwitcher } from '../../domains/tracker/components/ProfileSwitcher';
 import { formatDisplayDate, formatDisplayTime, msUntilNextMinute } from '../../domains/tracker/core/dateFormat';
 import { msUntilNextMottoTick, resolveActiveMotto } from '../../domains/tracker/core/mottoSelector';
@@ -15,6 +16,7 @@ import { useTrackerStore } from '../../domains/tracker/state/store';
 import type { AppView, DateFormatPreset, MottoRotationMode } from '../../domains/tracker/core/types';
 import type { ThemeMode } from '../../hooks/useTheme';
 import { ActionTooltip } from '../ui/ActionTooltip';
+import { HeaderMotto } from './HeaderMotto';
 import { MobileNavDrawer } from './MobileNavDrawer';
 
 interface AppHeaderProps {
@@ -38,10 +40,9 @@ export function AppHeader({
   const headerRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
-  const themeLabel = theme === 'dark' ? 'Switch to Light mode' : theme === 'light' ? 'Switch to Warm Paper' : 'Switch to Dark mode';
-  const themeIcon = theme === 'dark' ? <Sun className="accent-gold h-5 w-5" aria-hidden="true" /> : theme === 'light' ? <Coffee className="accent-gold h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />;
-  const profiles = useTrackerStore((s) => s.profiles);
-  const activeProfileIds = useTrackerStore((s) => s.activeProfileIds);
+  const themeLabel = theme === 'dark' ? 'Switch to Light mode' : theme === 'light' ? 'Switch to Warm Paper' : theme === 'warm' ? 'Switch to Pure OLED' : 'Switch to Dark mode';
+  const themeIcon = theme === 'dark' ? <Sun className="accent-gold h-5 w-5" aria-hidden="true" /> : theme === 'light' ? <Coffee className="accent-gold h-5 w-5" aria-hidden="true" /> : theme === 'warm' ? <Contrast className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />;
+  const { profiles, activeProfileIds } = useTrackerStore(useShallow((s) => ({ profiles: s.profiles, activeProfileIds: s.activeProfileIds })));
   const isReadingMode = useMemo(() => getActiveAppMode(profiles, activeProfileIds) === 'reader', [profiles, activeProfileIds]);
 
   useEffect(() => {
@@ -94,14 +95,8 @@ export function AppHeader({
             )}
           </div>
 
-          {/* Middle: Centered Motto (desktop only) */}
-          <div className="hidden overflow-hidden md:flex md:items-center md:justify-center">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.p key={activeMotto} initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={fade} className="font-deva accent-gold text-center text-base font-semibold tracking-wide">
-                {activeMotto}
-              </motion.p>
-            </AnimatePresence>
-          </div>
+          {/* Middle: Devanagari-safe single-line motto (desktop only) */}
+          <HeaderMotto motto={activeMotto} />
 
           {/* Mobile (< md): Primary + Add & Hamburger button */}
           <div className="flex items-center gap-2 justify-self-end md:hidden">
@@ -142,7 +137,7 @@ export function AppHeader({
               </AnimatePresence>
             </div>
             <ActionTooltip label={activeView === 'categories' ? 'Back' : 'Categories'}><button type="button" onClick={() => onSelectView(activeView === 'categories' ? 'tasks' : 'categories')} aria-label="Open categories board" aria-pressed={activeView === 'categories'} className="button button--ghost button--icon" style={activeView === 'categories' ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent-border)', color: 'var(--accent)' } : undefined}><FolderKanban className={`h-5 w-5 ${activeView === 'categories' ? 'accent-main' : ''}`} aria-hidden="true" /></button></ActionTooltip>
-            <ActionTooltip label={`Recycle Bin (${deletedCount})`}><button type="button" onClick={() => onSelectView(activeView === 'trash' ? 'tasks' : 'trash')} aria-label={`Open Recycle Bin (${deletedCount} deleted)`} aria-pressed={activeView === 'trash'} className="button button--ghost button--icon relative" style={activeView === 'trash' ? { borderColor: 'var(--oled-danger)' } : undefined}><Trash2 className="h-5 w-5" style={deletedCount > 0 || activeView === 'trash' ? { color: 'var(--oled-danger)' } : undefined} aria-hidden="true" />{deletedCount > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold" style={{ backgroundColor: 'var(--oled-danger)', color: '#ffffff' }}>{deletedCount}</span>}</button></ActionTooltip>
+            <ActionTooltip label={`Recycle Bin (${deletedCount})`}><button type="button" onClick={() => onSelectView(activeView === 'trash' ? 'tasks' : 'trash')} aria-label={`Open Recycle Bin (${deletedCount} deleted)`} aria-pressed={activeView === 'trash'} className="button button--ghost button--icon relative" style={activeView === 'trash' ? { borderColor: 'var(--oled-danger)' } : undefined}><Trash2 className="h-5 w-5" style={deletedCount > 0 || activeView === 'trash' ? { color: 'var(--oled-danger)' } : undefined} aria-hidden="true" />{deletedCount > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold" style={{ backgroundColor: 'var(--oled-danger)', color: 'var(--danger-fg)' }}>{deletedCount}</span>}</button></ActionTooltip>
             <ActionTooltip label="Settings"><button type="button" onClick={() => onSelectView(activeView === 'settings' ? 'tasks' : 'settings')} aria-label="Open settings" aria-pressed={activeView === 'settings'} className="button button--ghost button--icon" style={activeView === 'settings' ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent-border)', color: 'var(--accent)' } : undefined}><Settings className={`h-5 w-5 ${activeView === 'settings' ? 'accent-main' : ''}`} aria-hidden="true" /></button></ActionTooltip>
             <ActionTooltip label={themeLabel}><button type="button" onClick={onToggleTheme} aria-label={themeLabel} className="button button--ghost button--icon">{themeIcon}</button></ActionTooltip>
           </div>

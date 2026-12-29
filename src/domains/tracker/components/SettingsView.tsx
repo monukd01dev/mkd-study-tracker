@@ -3,20 +3,19 @@
  * Keeps activeModal local (no localStorage bloat) and preserves OLED/Light tokens.
  */
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import {
   AlertTriangle, Calendar, Cloud, Database, FolderKanban, Layers, Palette, ScrollText, Settings,
 } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { formatDisplayDate } from '../core/dateFormat';
 import { formatActiveProfileSummary } from '../core/profiles';
 import { useTrackerStore } from '../state/store';
-import { AppearanceSettingsModal } from './settings/AppearanceSettingsModal';
-import { CategoriesSettingsModal } from './settings/CategoriesSettingsModal';
-import { DataResetModal } from './settings/DataResetModal';
-import { MottosSettingsModal } from './settings/MottosSettingsModal';
-import { ProfilesSettingsModal } from './settings/ProfilesSettingsModal';
+import {
+  LazyAppearanceSettingsModal, LazyCategoriesSettingsModal, LazyDataResetModal,
+  LazyMottosSettingsModal, LazyProfilesSettingsModal, LazySyncSettingsModal,
+} from '../ui/lazyViews';
 import { SettingsBentoCard } from './settings/SettingsBentoCard';
-import { SyncSettingsModal } from './settings/SyncSettingsModal';
 
 type SettingsSectionId = 'profiles' | 'mottos' | 'datetime' | 'appearance' | 'categories' | 'sync' | 'data' | 'danger';
 
@@ -30,7 +29,12 @@ export function SettingsView() {
     tasks, categories, profiles, activeProfileIds, neonAccent, headerMottos, mottoRotationMode,
     scheduleMode, defaultView, timeFormat, dateFormatPreset, showNavClock, clock24h,
     syncConfig, syncStatus, hasUnsyncedChanges,
-  } = useTrackerStore();
+  } = useTrackerStore(useShallow((s) => ({
+    tasks: s.tasks, categories: s.categories, profiles: s.profiles, activeProfileIds: s.activeProfileIds, neonAccent: s.neonAccent,
+    headerMottos: s.headerMottos, mottoRotationMode: s.mottoRotationMode, scheduleMode: s.scheduleMode, defaultView: s.defaultView,
+    timeFormat: s.timeFormat, dateFormatPreset: s.dateFormatPreset, showNavClock: s.showNavClock, clock24h: s.clock24h,
+    syncConfig: s.syncConfig, syncStatus: s.syncStatus, hasUnsyncedChanges: s.hasUnsyncedChanges,
+  })));
   const [activeModal, setActiveModal] = useState<SettingsSectionId | null>(null);
 
   const isConfigured = syncConfig.provider === 'github-gist' && Boolean(syncConfig.gistId);
@@ -124,13 +128,15 @@ export function SettingsView() {
         />
       </div>
 
-      {/* Dedicated Setting Modals */}
-      <ProfilesSettingsModal isOpen={activeModal === 'profiles'} onClose={close} />
-      <MottosSettingsModal isOpen={activeModal === 'mottos'} onClose={close} />
-      <AppearanceSettingsModal isOpen={activeModal === 'datetime' || activeModal === 'appearance'} onClose={close} />
-      <CategoriesSettingsModal isOpen={activeModal === 'categories'} onClose={close} onOpenAppearance={() => setActiveModal('appearance')} />
-      <SyncSettingsModal isOpen={activeModal === 'sync'} onClose={close} />
-      <DataResetModal isOpen={activeModal === 'data' || activeModal === 'danger'} mode={activeModal === 'danger' ? 'danger' : 'data'} onClose={close} />
+      {/* Dedicated Setting Modals (lazy-loaded on demand) */}
+      <Suspense fallback={null}>
+        {activeModal === 'profiles' && <LazyProfilesSettingsModal isOpen onClose={close} />}
+        {activeModal === 'mottos' && <LazyMottosSettingsModal isOpen onClose={close} />}
+        {(activeModal === 'datetime' || activeModal === 'appearance') && <LazyAppearanceSettingsModal isOpen onClose={close} />}
+        {activeModal === 'categories' && <LazyCategoriesSettingsModal isOpen onClose={close} onOpenAppearance={() => setActiveModal('appearance')} />}
+        {activeModal === 'sync' && <LazySyncSettingsModal isOpen onClose={close} />}
+        {(activeModal === 'data' || activeModal === 'danger') && <LazyDataResetModal isOpen mode={activeModal === 'danger' ? 'danger' : 'data'} onClose={close} />}
+      </Suspense>
     </section>
   );
 }

@@ -6,7 +6,7 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  CalendarClock, Coffee, FileJson, FolderKanban, ListVideo, Moon, Settings, Sun, Trash2, X,
+  CalendarClock, Coffee, Contrast, FileJson, FolderKanban, ListVideo, Moon, Settings, Sun, Trash2, X,
 } from 'lucide-react';
 import type { AppView } from '../../domains/tracker/core/types';
 import type { ThemeMode } from '../../hooks/useTheme';
@@ -31,8 +31,8 @@ export function MobileNavDrawer({
   onClose, onSelectView, onToggleTheme, onOpenImportModal, onOpenPlaylistModal,
 }: MobileNavDrawerProps) {
   const reduceMotion = useReducedMotion();
-  const nextLabel = theme === 'dark' ? 'Switch to Light Mode' : theme === 'light' ? 'Switch to Warm Paper' : 'Switch to Dark Mode';
-  const nextIcon = theme === 'dark' ? <Sun className="accent-gold h-4 w-4" aria-hidden="true" /> : theme === 'light' ? <Coffee className="accent-gold h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />;
+  const nextLabel = theme === 'dark' ? 'Switch to Light Mode' : theme === 'light' ? 'Switch to Warm Paper' : theme === 'warm' ? 'Switch to Pure OLED' : 'Switch to Dark Mode';
+  const nextIcon = theme === 'dark' ? <Sun className="accent-gold h-4 w-4" aria-hidden="true" /> : theme === 'light' ? <Coffee className="accent-gold h-4 w-4" aria-hidden="true" /> : theme === 'warm' ? <Contrast className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />;
 
   useEffect(() => {
     if (!isOpen) return;
