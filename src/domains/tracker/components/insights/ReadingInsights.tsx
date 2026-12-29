@@ -4,7 +4,7 @@
  */
 
 import { BookCheck, BookOpen, Flame, TrendingUp } from 'lucide-react';
-import type { ReadingInsightsSummary } from '../../readingInsights';
+import type { ReadingInsightsSummary } from '../../insights/readingInsights';
 
 interface ReadingInsightsProps {
   readonly summary: ReadingInsightsSummary;

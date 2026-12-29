@@ -3,9 +3,9 @@
  * into a single VirtualRow[] list with prefix-sum offsets for fast scroll windowing.
  */
 
-import type { SubDraft } from './components/taskDrafts';
-import { buildEditorTimeline, encodeRootDraftId } from './components/subtaskEditorHelpers';
-import type { Subtask, SubtaskSection, TimelineRef } from './types';
+import type { SubDraft } from '../components/taskDrafts';
+import { buildEditorTimeline, encodeRootDraftId } from '../components/subtaskEditorHelpers';
+import type { Subtask, SubtaskSection, TimelineRef } from '../core/types';
 
 export type VirtualRow =
   | {

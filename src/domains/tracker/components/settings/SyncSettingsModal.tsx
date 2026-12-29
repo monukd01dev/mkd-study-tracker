@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import { Cloud, Download, ListVideo } from 'lucide-react';
-import { useTrackerStore } from '../../store';
+import { useTrackerStore } from '../../state/store';
 import { buildSyncSnapshot, downloadSnapshotJson } from '../../sync/snapshot';
 import { GistSyncSettingsCard } from '../GistSyncSettingsCard';
 import { SettingsModalShell } from './SettingsModalShell';

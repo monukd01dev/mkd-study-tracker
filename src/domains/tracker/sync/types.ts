@@ -3,11 +3,11 @@
  */
 
 import type { Checklist, DeletedChecklist } from '../checklists/types';
-import type { Profile } from '../profiles';
+import type { Profile } from '../core/profiles';
 import type {
   AppView, Category, DateFormatPreset, DeletedTask,
   MottoRotationMode, ScheduleMode, TaskItem, TaskLayoutMode, TimeFormat,
-} from '../types';
+} from '../core/types';
 
 export type SyncProvider = 'none' | 'github-gist';
 export type TokenStorageMode = 'session' | 'device';

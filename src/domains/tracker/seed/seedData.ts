@@ -3,12 +3,12 @@
  * streaks, insights, overdue warnings, upcoming queue, and revision debt stay alive.
  */
 
-import { DEFAULT_HEADER_MOTTO } from './defaults';
-import { GITA_SHLOKAS } from './gitaShlokas';
+import { DEFAULT_HEADER_MOTTO } from '../core/defaults';
+import { GITA_SHLOKAS } from '../core/gitaShlokas';
 import { buildDemoChecklists, buildDemoSectionedTask } from './seedChecklists';
 import { buildSeedBooks } from './seedReadingData';
-import type { Checklist } from './checklists/types';
-import type { Category, ResourceLink, ScheduleType, Subtask, TaskItem, TaskPriority } from './types';
+import type { Checklist } from '../checklists/types';
+import type { Category, ResourceLink, ScheduleType, Subtask, TaskItem, TaskPriority } from '../core/types';
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
 const dateAtOffset = (ref: Date, deltaDays: number): Date => {

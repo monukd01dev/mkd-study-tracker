@@ -7,9 +7,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, Check, Copy, ListPlus, Plus, Sparkles, X } from 'lucide-react';
-import { copyToClipboard } from '../clipboard';
-import { useTrackerStore } from '../store';
-import type { ParseResult, ValidationIssue } from '../types';
+import { copyToClipboard } from '../core/clipboard';
+import { useTrackerStore } from '../state/store';
+import type { ParseResult, ValidationIssue } from '../core/types';
 
 export type JsonPromptMode = 'both' | 'sections' | 'items';
 

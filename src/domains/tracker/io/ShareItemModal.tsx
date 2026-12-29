@@ -7,8 +7,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, Copy, Download, Share2, X } from 'lucide-react';
-import { copyToClipboard } from '../clipboard';
-import { useTrackerStore } from '../store';
+import { copyToClipboard } from '../core/clipboard';
+import { useTrackerStore } from '../state/store';
 import {
   buildBookSharePack, buildChecklistSharePack, buildShareFilename,
   buildTaskSharePack, summarizeSharePack,

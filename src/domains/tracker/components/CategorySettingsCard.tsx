@@ -5,7 +5,7 @@
 import { type FormEvent, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
-import type { Category, TaskItem } from '../types';
+import type { Category, TaskItem } from '../core/types';
 
 interface CategorySettingsCardProps {
   readonly categories: readonly Category[];

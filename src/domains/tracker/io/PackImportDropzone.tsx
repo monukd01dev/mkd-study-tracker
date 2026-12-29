@@ -7,8 +7,8 @@
 
 import { type DragEvent, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Upload, X } from 'lucide-react';
-import { getProfileMode } from '../profiles';
-import { useTrackerStore } from '../store';
+import { getProfileMode } from '../core/profiles';
+import { useTrackerStore } from '../state/store';
 import { applyAppBackupPatch, applyProfilePackPatch, applyReaderPackPatch } from './jsonPackActions';
 import { type ExportPack, parseExportPack, summarizeExportPack } from './jsonPackSchema';
 

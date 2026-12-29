@@ -3,7 +3,7 @@
  * Deliberately free of study-only fields (durations, revision flags, playlists).
  */
 
-import type { TimelineRef } from '../types';
+import type { TimelineRef } from '../core/types';
 
 export type StudyWorkspaceTab = 'tasks' | 'checklists';
 

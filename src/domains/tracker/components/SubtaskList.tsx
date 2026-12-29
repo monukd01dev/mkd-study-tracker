@@ -8,8 +8,8 @@ import {
   closestCenter, DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors,
 } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { useTrackerStore } from '../store';
-import type { Subtask, TimeFormat } from '../types';
+import { useTrackerStore } from '../state/store';
+import type { Subtask, TimeFormat } from '../core/types';
 import { SortableSubtaskItem } from './SortableSubtaskItem';
 
 interface SubtaskListProps {

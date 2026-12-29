@@ -5,10 +5,10 @@
 
 import { normalizeChecklists, normalizeDeletedChecklists } from '../checklists/schema';
 import type { Checklist, DeletedChecklist } from '../checklists/types';
-import { migrateCategoriesMode, slugifyCategory } from '../defaults';
-import { getProfileMode, isReadingTask, normalizeProfiles, type Profile } from '../profiles';
-import { parseTaskItem } from '../schema';
-import type { Category, DeletedTask, ParseResult, TaskItem } from '../types';
+import { migrateCategoriesMode, slugifyCategory } from '../core/defaults';
+import { getProfileMode, isReadingTask, normalizeProfiles, type Profile } from '../core/profiles';
+import { parseTaskItem } from '../core/schema';
+import type { Category, DeletedTask, ParseResult, TaskItem } from '../core/types';
 
 export type PackType = 'app-backup' | 'reader-pack' | 'profile-pack';
 

@@ -7,14 +7,14 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, FileJson, Link2, ListVideo, Loader2, X } from 'lucide-react';
-import { getProfileName, resolveTargetProfileId } from '../profileGuards';
-import { getProfileMode } from '../profiles';
-import { useTrackerStore } from '../store';
-import type { ParseResult, TaskItem } from '../types';
+import { getProfileName, resolveTargetProfileId } from '../state/profileGuards';
+import { getProfileMode } from '../core/profiles';
+import { useTrackerStore } from '../state/store';
+import type { ParseResult, TaskItem } from '../core/types';
 import {
   buildPlaylistFromPastedJson, buildStarterPlaylistTask, fetchYoutubePlaylistViaApi,
   fetchYoutubePlaylistViaRelay, readYoutubeApiKey, saveYoutubeApiKey,
-} from '../youtubePlaylist';
+} from '../youtube/youtubePlaylist';
 
 interface PlaylistImportModalProps {
   readonly isOpen: boolean;

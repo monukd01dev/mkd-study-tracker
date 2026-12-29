@@ -5,11 +5,11 @@
 
 import { ActivityCalendar } from 'react-activity-calendar';
 import type { ThemeMode } from '../../../../hooks/useTheme';
-import { formatDisplayDate } from '../../dateFormat';
-import { hexToRgbString } from '../../defaults';
-import { formatDuration } from '../../metrics';
-import type { HeatmapMetric, RollingYearHeatmap } from '../../rollingYearHeatmap';
-import type { DateFormatPreset, TimeFormat } from '../../types';
+import { formatDisplayDate } from '../../core/dateFormat';
+import { hexToRgbString } from '../../core/defaults';
+import { formatDuration } from '../../insights/metrics';
+import type { HeatmapMetric, RollingYearHeatmap } from '../../insights/rollingYearHeatmap';
+import type { DateFormatPreset, TimeFormat } from '../../core/types';
 
 interface StreakHeatmapViewProps {
   readonly heatmap: RollingYearHeatmap;

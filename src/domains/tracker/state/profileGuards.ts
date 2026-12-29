@@ -3,8 +3,8 @@
  * Eliminates hardcoded 'gate'/'reading' fallbacks across create/import/edit flows.
  */
 
-import { getProfileMode, type Profile } from './profiles';
-import type { AppMode } from './types';
+import { getProfileMode, type Profile } from '../core/profiles';
+import type { AppMode } from '../core/types';
 
 export type ToastTone = 'success' | 'info' | 'warning' | 'error';
 

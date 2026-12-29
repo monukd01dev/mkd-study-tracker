@@ -5,9 +5,9 @@
  * Includes KD's Tracker branding, smart zero-noise counts, legend, and custom footer.
  */
 
-import { formatDisplayDate, formatDisplayTime } from '../dateFormat';
-import { buildTimelineEntries } from '../timelineUtils';
-import type { DateFormatPreset } from '../types';
+import { formatDisplayDate, formatDisplayTime } from '../core/dateFormat';
+import { buildTimelineEntries } from '../sections/timelineUtils';
+import type { DateFormatPreset } from '../core/types';
 import { countChecklistStats } from './schema';
 import type { Checklist, ChecklistPdfState, ChecklistPdfTheme } from './types';
 

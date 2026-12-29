@@ -3,7 +3,7 @@
  * (Daily, Weekly, Monthly, and 20-week Streak heatmap).
  */
 
-import type { Category, ScheduleMode, Subtask, TaskItem } from './types';
+import type { Category, ScheduleMode, Subtask, TaskItem } from '../core/types';
 
 export type DayBucket = 'weekday' | 'weekend';
 

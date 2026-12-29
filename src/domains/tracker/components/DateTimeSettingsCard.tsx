@@ -4,8 +4,8 @@
  */
 
 import { Calendar, Clock } from 'lucide-react';
-import { DATE_FORMAT_PRESETS, formatDisplayDate, formatDisplayTime } from '../dateFormat';
-import type { DateFormatPreset } from '../types';
+import { DATE_FORMAT_PRESETS, formatDisplayDate, formatDisplayTime } from '../core/dateFormat';
+import type { DateFormatPreset } from '../core/types';
 
 interface DateTimeSettingsCardProps {
   readonly dateFormatPreset: DateFormatPreset;

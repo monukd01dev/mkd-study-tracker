@@ -3,8 +3,8 @@
  * Supports Both ({ sections, items }), Sections array/object, or plain Items array.
  */
 
-import { parseTimelineOrder } from '../timelineUtils';
-import type { ParseResult, ValidationIssue } from '../types';
+import { parseTimelineOrder } from '../sections/timelineUtils';
+import type { ParseResult, ValidationIssue } from '../core/types';
 import type { Checklist, ChecklistItem, ChecklistSection, DeletedChecklist } from './types';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

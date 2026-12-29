@@ -12,7 +12,7 @@ import { AlertTriangle, Database, RotateCcw } from 'lucide-react';
 import { PackExportPanel } from '../../io/PackExportPanel';
 import { PackImportDropzone } from '../../io/PackImportDropzone';
 import { ProfileResetCard } from '../../io/ProfileResetCard';
-import { useTrackerStore } from '../../store';
+import { useTrackerStore } from '../../state/store';
 import { DemoDataCard } from '../DemoDataCard';
 import { SettingsModalShell } from './SettingsModalShell';
 

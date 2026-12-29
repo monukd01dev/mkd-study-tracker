@@ -9,8 +9,8 @@ import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
 import { ExternalLink, Flag, GripVertical } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
-import { formatDuration } from '../metrics';
-import type { Subtask, TimeFormat } from '../types';
+import { formatDuration } from '../insights/metrics';
+import type { Subtask, TimeFormat } from '../core/types';
 import { MoveToMenu, type MoveTargetOption } from './MoveToMenu';
 import { SubtaskTitleTooltip } from './SubtaskTitleTooltip';
 

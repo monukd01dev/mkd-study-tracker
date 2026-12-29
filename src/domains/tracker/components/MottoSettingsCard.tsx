@@ -6,9 +6,9 @@
 import { type FormEvent, useState } from 'react';
 import { Check, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
-import { DEFAULT_HEADER_MOTTO } from '../defaults';
-import { MAX_MOTTO_INTERVAL, MIN_MOTTO_INTERVAL } from '../mottoSelector';
-import type { MottoRotationMode } from '../types';
+import { DEFAULT_HEADER_MOTTO } from '../core/defaults';
+import { MAX_MOTTO_INTERVAL, MIN_MOTTO_INTERVAL } from '../core/mottoSelector';
+import type { MottoRotationMode } from '../core/types';
 import { GitaShlokaPicker } from './GitaShlokaPicker';
 
 interface MottoSettingsCardProps {

@@ -6,8 +6,8 @@
 import { type FormEvent, useState } from 'react';
 import { FolderKanban, Plus, Trash2 } from 'lucide-react';
 import { ActionTooltip } from '../../../../components/ui/ActionTooltip';
-import { filterCategoriesByMode, filterTasksByProfiles, getActiveAppMode } from '../../profiles';
-import { useTrackerStore } from '../../store';
+import { filterCategoriesByMode, filterTasksByProfiles, getActiveAppMode } from '../../core/profiles';
+import { useTrackerStore } from '../../state/store';
 import { SettingsModalShell } from './SettingsModalShell';
 
 interface CategoriesSettingsModalProps {

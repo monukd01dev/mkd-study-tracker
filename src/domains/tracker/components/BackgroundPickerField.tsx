@@ -6,7 +6,7 @@
 import { Image, RotateCcw } from 'lucide-react';
 import {
   BACKGROUND_PRESETS, isSafeBackgroundUrl, presetCssVars, resolveTaskBackgroundPreset,
-} from '../backgroundPresets';
+} from '../core/backgroundPresets';
 
 interface BackgroundPickerFieldProps {
   readonly taskId: string;

@@ -4,8 +4,8 @@
  */
 
 import { BookOpen } from 'lucide-react';
-import { computeReadingPercent } from '../profiles';
-import type { ReadingFormat, ReadingProgress } from '../types';
+import { computeReadingPercent } from '../core/profiles';
+import type { ReadingFormat, ReadingProgress } from '../core/types';
 
 interface ReadingProgressPanelProps {
   readonly reading?: ReadingProgress;

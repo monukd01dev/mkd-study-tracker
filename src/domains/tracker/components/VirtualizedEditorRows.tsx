@@ -9,7 +9,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
 import { ChevronDown, ChevronRight, GripVertical, Plus, Trash2 } from 'lucide-react';
-import type { Subtask, SubtaskSection } from '../types';
+import type { Subtask, SubtaskSection } from '../core/types';
 import { MoveToMenu, type MoveTargetOption } from './MoveToMenu';
 import type { SubDraft } from './taskDrafts';
 

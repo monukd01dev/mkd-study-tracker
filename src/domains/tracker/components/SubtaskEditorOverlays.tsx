@@ -6,7 +6,7 @@
 import { DragOverlay } from '@dnd-kit/core';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Folder, GripVertical } from 'lucide-react';
-import type { Subtask, SubtaskSection } from '../types';
+import type { Subtask, SubtaskSection } from '../core/types';
 import type { SubDraft } from './taskDrafts';
 
 interface ClearAllConfirmBarProps {

@@ -2,8 +2,8 @@
  * Pure virtual row projector for EditChecklistModal.
  */
 
-import { buildTimelineEntries } from '../timelineUtils';
-import type { TimelineRef } from '../types';
+import { buildTimelineEntries } from '../sections/timelineUtils';
+import type { TimelineRef } from '../core/types';
 import type { ChecklistItem, ChecklistSection } from './types';
 
 export type ChkVRow =

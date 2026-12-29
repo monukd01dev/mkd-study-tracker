@@ -5,21 +5,21 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { buildResetProfilePatch } from './io/jsonPackActions';
-import { type ChecklistSlice, createChecklistSlice } from './checklists/checklistSlice';
-import { normalizeChecklists, normalizeDeletedChecklists } from './checklists/schema';
-import { DEFAULT_CATEGORIES, DEFAULT_HEADER_MOTTO, DEFAULT_NEON_ACCENT, inferCategoryMode, LEGACY_HARSH_ACCENT, migrateCategoriesMode, normalizeHexColor, slugifyCategory } from './defaults';
-import { clampMottoInterval } from './mottoSelector';
+import { buildResetProfilePatch } from '../io/jsonPackActions';
+import { type ChecklistSlice, createChecklistSlice } from '../checklists/checklistSlice';
+import { normalizeChecklists, normalizeDeletedChecklists } from '../checklists/schema';
+import { DEFAULT_CATEGORIES, DEFAULT_HEADER_MOTTO, DEFAULT_NEON_ACCENT, inferCategoryMode, LEGACY_HARSH_ACCENT, migrateCategoriesMode, normalizeHexColor, slugifyCategory } from '../core/defaults';
+import { clampMottoInterval } from '../core/mottoSelector';
 import { createToast, getProfileName, resolveTargetProfileId } from './profileGuards';
-import { DEFAULT_PROFILES, getActiveAppMode, isReadingTask, migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles } from './profiles';
+import { DEFAULT_PROFILES, getActiveAppMode, isReadingTask, migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles } from '../core/profiles';
 import { createProfileSlice, type ProfileSlice } from './profileSlice';
-import { createSectionSlice, type SectionSlice } from './sectionSlice';
-import { migrateTaskSections } from './sectionUtils';
-import { parseBulkTasksJson, parseTaskItem } from './schema';
-import { buildDemoTrackerSeed } from './seedData';
+import { createSectionSlice, type SectionSlice } from '../sections/sectionSlice';
+import { migrateTaskSections } from '../sections/sectionUtils';
+import { parseBulkTasksJson, parseTaskItem } from '../core/schema';
+import { buildDemoTrackerSeed } from '../seed/seedData';
 import { applyAppendSubtasks, applyRemoveCategory, applyToggleRevision, applyToggleSubtask, mergeCategories, mergeTasksById, moveSubtaskById, moveTaskById } from './storeReducers';
-import { createSyncSlice, DEFAULT_SYNC_CONFIG, type SyncSlice } from './sync/syncSlice';
-import type { AppMode, AppView, Category, DateFormatPreset, DeletedTask, MottoRotationMode, ParseResult, ScheduleMode, Subtask, TaskFilter, TaskItem, TaskLayoutMode, TimeFormat } from './types';
+import { createSyncSlice, DEFAULT_SYNC_CONFIG, type SyncSlice } from '../sync/syncSlice';
+import type { AppMode, AppView, Category, DateFormatPreset, DeletedTask, MottoRotationMode, ParseResult, ScheduleMode, Subtask, TaskFilter, TaskItem, TaskLayoutMode, TimeFormat } from '../core/types';
 
 export interface TrackerState extends SyncSlice, ProfileSlice, SectionSlice, ChecklistSlice {
   readonly tasks: readonly TaskItem[]; readonly deletedTasks: readonly DeletedTask[]; readonly categories: readonly Category[];

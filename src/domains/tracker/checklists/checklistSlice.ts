@@ -3,11 +3,11 @@
  * Supports soft delete into deletedChecklists, profile-safe restore, and scoped empty.
  */
 
-import { createToast, getProfileName, resolveTargetProfileId } from '../profileGuards';
-import { getActiveAppMode, getProfileMode } from '../profiles';
+import { createToast, getProfileName, resolveTargetProfileId } from '../state/profileGuards';
+import { getActiveAppMode, getProfileMode } from '../core/profiles';
 import { moveItemBetweenContainers, reorderById, toggleAllItems } from '../sections/sectionMath';
-import { moveTimelineRef, normalizeTimelineOrder } from '../timelineUtils';
-import type { TrackerState } from '../store';
+import { moveTimelineRef, normalizeTimelineOrder } from '../sections/timelineUtils';
+import type { TrackerState } from '../state/store';
 import { makeChecklistId } from './schema';
 import type { Checklist, ChecklistItem, ChecklistSection, DeletedChecklist, StudyWorkspaceTab } from './types';
 

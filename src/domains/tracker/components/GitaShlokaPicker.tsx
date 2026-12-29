@@ -5,7 +5,7 @@
 
 import { useMemo, useState } from 'react';
 import { BookOpen, Check, Plus } from 'lucide-react';
-import { GITA_SHLOKAS, SHLOKA_THEMES, type ShlokaTheme } from '../gitaShlokas';
+import { GITA_SHLOKAS, SHLOKA_THEMES, type ShlokaTheme } from '../core/gitaShlokas';
 
 interface GitaShlokaPickerProps {
   readonly existingMottos: readonly string[];

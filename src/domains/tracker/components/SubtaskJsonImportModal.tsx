@@ -2,12 +2,12 @@
  * Subtasks & Sections JSON import modal delegating to the shared JsonPromptImportModal.
  */
 
-import { formatDuration } from '../metrics';
-import { parseSubtasksAndSectionsJson } from '../schema';
-import { countSections, flattenSectionSubtasks } from '../sectionUtils';
-import { useTrackerStore } from '../store';
+import { formatDuration } from '../insights/metrics';
+import { parseSubtasksAndSectionsJson } from '../core/schema';
+import { countSections, flattenSectionSubtasks } from '../sections/sectionUtils';
+import { useTrackerStore } from '../state/store';
 import { JsonPromptImportModal, type JsonPromptMode } from '../io/JsonPromptImportModal';
-import type { Subtask, SubtaskSection, TaskItem, TimeFormat } from '../types';
+import type { Subtask, SubtaskSection, TaskItem, TimeFormat } from '../core/types';
 import { IMPORT_AI_PROMPTS, IMPORT_FORMAT_EXAMPLES } from './subtaskImportTemplates';
 
 interface SubtaskJsonImportModalProps {

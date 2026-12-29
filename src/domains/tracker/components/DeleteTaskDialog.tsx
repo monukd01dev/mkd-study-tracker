@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, Trash2, X } from 'lucide-react';
-import type { TaskItem } from '../types';
+import type { TaskItem } from '../core/types';
 
 interface DeleteTaskDialogProps {
   readonly task: TaskItem | null;

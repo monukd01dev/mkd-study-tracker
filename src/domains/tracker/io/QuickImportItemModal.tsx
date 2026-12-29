@@ -7,10 +7,10 @@
 import { type DragEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, Check, Copy, FileJson, Plus, Sparkles, Upload, X } from 'lucide-react';
-import { copyToClipboard } from '../clipboard';
-import { getProfileName, resolveTargetProfileId } from '../profileGuards';
-import { getActiveAppMode } from '../profiles';
-import { useTrackerStore } from '../store';
+import { copyToClipboard } from '../core/clipboard';
+import { getProfileName, resolveTargetProfileId } from '../state/profileGuards';
+import { getActiveAppMode } from '../core/profiles';
+import { useTrackerStore } from '../state/store';
 import { materializeSharedItem, parseSharedItemJson, summarizeSharePack } from './shareItemSchema';
 
 interface QuickImportItemModalProps {

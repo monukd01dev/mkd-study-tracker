@@ -6,9 +6,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, ListPlus, Plus, X } from 'lucide-react';
-import { formatDuration } from '../metrics';
-import { parseSubtasksJson } from '../schema';
-import type { Subtask, TaskItem, TimeFormat, ValidationIssue } from '../types';
+import { formatDuration } from '../insights/metrics';
+import { parseSubtasksJson } from '../core/schema';
+import type { Subtask, TaskItem, TimeFormat, ValidationIssue } from '../core/types';
 
 interface AppendSubtasksModalProps {
   readonly task: TaskItem | null;

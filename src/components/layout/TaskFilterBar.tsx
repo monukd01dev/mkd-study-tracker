@@ -9,7 +9,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { LayoutGrid, List, Search, SlidersHorizontal, X } from 'lucide-react';
 import type {
   AppMode, Category, ReadingFormat, ReadingStatus, ScheduleMode, TaskFilter, TaskLayoutMode, TaskPriority,
-} from '../../domains/tracker/types';
+} from '../../domains/tracker/core/types';
 import { ActionTooltip } from '../ui/ActionTooltip';
 
 interface TaskFilterBarProps {

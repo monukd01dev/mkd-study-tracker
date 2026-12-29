@@ -8,10 +8,10 @@ import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
 import { ExternalLink, Flag, GripVertical, ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
-import { computeTaskHours, formatDuration } from '../metrics';
-import { computeReadingPercent, isReadingTask } from '../profiles';
-import { useTrackerStore } from '../store';
-import type { Category, DateFormatPreset, TaskItem, TaskPriority, TimeFormat } from '../types';
+import { computeTaskHours, formatDuration } from '../insights/metrics';
+import { computeReadingPercent, isReadingTask } from '../core/profiles';
+import { useTrackerStore } from '../state/store';
+import type { Category, DateFormatPreset, TaskItem, TaskPriority, TimeFormat } from '../core/types';
 import { TaskDatesStrip } from './TaskDatesStrip';
 
 interface TaskRowProps {

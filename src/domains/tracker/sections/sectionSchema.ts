@@ -4,7 +4,7 @@
  * saves and imports never lose subtasks or block edits on older stored data.
  */
 
-import type { ParseResult, Subtask, SubtaskSection, ValidationIssue } from './types';
+import type { ParseResult, Subtask, SubtaskSection, ValidationIssue } from '../core/types';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const readStr = (v: unknown): string | null => (typeof v === 'string' && v.trim().length > 0 ? v.trim() : null);

@@ -6,12 +6,12 @@
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { BookOpen, Pencil, Share2, Trash2, X } from 'lucide-react';
-import { sanitizeBackgroundUrl } from '../backgroundPresets';
+import { sanitizeBackgroundUrl } from '../core/backgroundPresets';
 import { useShareUiStore } from '../io/shareUiStore';
-import { computeReadingPercent } from '../profiles';
-import { resolveBookStatus } from '../readingInsights';
-import { useTrackerStore } from '../store';
-import type { ReadingFormat, ReadingProgress, ReadingStatus, TaskItem, TimeFormat } from '../types';
+import { computeReadingPercent } from '../core/profiles';
+import { resolveBookStatus } from '../insights/readingInsights';
+import { useTrackerStore } from '../state/store';
+import type { ReadingFormat, ReadingProgress, ReadingStatus, TaskItem, TimeFormat } from '../core/types';
 import { SubtaskList } from './SubtaskList';
 import { TaskCardBackdrop } from './TaskCardBackdrop';
 

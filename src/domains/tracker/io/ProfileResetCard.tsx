@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { useTrackerStore } from '../store';
+import { useTrackerStore } from '../state/store';
 
 const BORDER = { borderColor: 'var(--oled-border)' } as const;
 

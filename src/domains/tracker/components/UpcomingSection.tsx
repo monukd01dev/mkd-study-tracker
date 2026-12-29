@@ -5,8 +5,8 @@
 
 import { CalendarClock, ListPlus, Pencil } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
-import { computeTaskHours, formatDuration, getUpcomingTasks } from '../metrics';
-import type { Category, TaskItem, TaskPriority, TimeFormat } from '../types';
+import { computeTaskHours, formatDuration, getUpcomingTasks } from '../insights/metrics';
+import type { Category, TaskItem, TaskPriority, TimeFormat } from '../core/types';
 
 interface UpcomingSectionProps {
   readonly tasks: readonly TaskItem[];

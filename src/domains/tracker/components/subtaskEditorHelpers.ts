@@ -3,7 +3,7 @@
  * interleaved SubtaskEditorList (sections + ungrouped draft rows + section subtasks).
  */
 
-import type { Subtask, SubtaskSection, TimelineRef } from '../types';
+import type { Subtask, SubtaskSection, TimelineRef } from '../core/types';
 import type { SubDraft } from './taskDrafts';
 
 export const subDraftToSubtask = (d: SubDraft): Subtask => {
@@ -79,7 +79,7 @@ export function moveDraftToSection(
 /** Move a section subtask to another section or back to Ungrouped (local state update only). */
 export function moveSectionSubToTarget(
   fromSectionId: string,
-  sub: import('../types').Subtask,
+  sub: import('../core/types').Subtask,
   targetSectionId: string | null,
   sections: readonly SubtaskSection[],
 ): { sections: SubtaskSection[]; targetName: string; promoteToRoot: boolean } | null {
