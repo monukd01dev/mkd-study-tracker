@@ -6,6 +6,7 @@
 import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, domAnimation, LazyMotion, motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { BookOpen, ChevronDown, ChevronUp, FileJson, ListTodo, ListVideo, Plus, Sparkles } from 'lucide-react';
+import { useAuthStore } from './domains/auth/state/useAuthStore';
 import { AppHeader } from './components/layout/AppHeader'; import { TaskFilterBar } from './components/layout/TaskFilterBar';
 import { StudyWorkspaceSwitch } from './domains/tracker/checklists/components/StudyWorkspaceSwitch'; import { FloatingSyncFab } from './domains/tracker/components/FloatingSyncFab';
 import { HeroInsightsPane } from './domains/tracker/components/insights/HeroInsightsPane'; import { SortableTaskGrid } from './domains/tracker/components/SortableTaskGrid';
@@ -15,7 +16,7 @@ import type { AppView, DeletedTask, ReadingFormat, ReadingStatus, TaskFilter, Ta
 import { partitionTasksBySchedule } from './domains/tracker/insights/heroInsights'; import { useShareUiStore } from './domains/tracker/io/shareUiStore';
 import { filterBooksByQuery, filterTasksByQuery, sortTasksCompletedLast } from './domains/tracker/state/taskOrdering'; import { readToken } from './domains/tracker/sync/tokenVault';
 import {
-  LazyAddBookModal, LazyAddTaskModal, LazyBookDetailModal, LazyCategoryBoardView, LazyChecklistWorkspace, LazyDeleteTaskDialog,
+  LazyAddBookModal, LazyAddTaskModal, LazyAuthModal, LazyBookDetailModal, LazyCategoryBoardView, LazyChecklistWorkspace, LazyDeleteTaskDialog,
   LazyEditBookModal, LazyImportBooksJsonModal, LazyImportJsonModal, LazyPlaylistImportModal, LazyQuickImportItemModal,
   LazySettingsView, LazyShareItemModal, LazySubtaskJsonImportModal, LazySyncConflictModal, LazyTaskDetailModal, LazyTrashBinView, LazyUpcomingSection,
 } from './domains/tracker/ui/lazyViews';
@@ -26,6 +27,8 @@ export function App() {
   const { theme, toggleTheme } = useTheme();
   const reduceMotion = useReducedMotion();
   const shareTarget = useShareUiStore((s) => s.target);
+  const authModalOpen = useAuthStore((s) => s.authModalOpen);
+  const initAuthListener = useAuthStore((s) => s.initAuthListener);
   const {
     tasks, checklists, deletedChecklists, activeStudyTab, setActiveStudyTab, deletedTasks, categories, profiles, activeProfileIds, neonAccent, headerMottos, mottoRotationMode, mottoIntervalMinutes, activeMottoIndex,
     scheduleMode, taskLayoutMode, defaultView, timeFormat, dateFormatPreset, showNavClock, clock24h, requireTwoStepDelete,
@@ -50,6 +53,7 @@ export function App() {
 
   useUnsavedSyncGuard(syncConfig.provider === 'github-gist', hasUnsyncedChanges);
   useEffect(() => { seedFirstRunIfNeeded(); }, [seedFirstRunIfNeeded]);
+  useEffect(() => initAuthListener(), [initAuthListener]);
   useEffect(() => { applyThemeAccentVars(neonAccent, theme); }, [neonAccent, theme]);
   useEffect(() => {
     if (didAutoPullRef.current) return; didAutoPullRef.current = true;
@@ -163,6 +167,7 @@ export function App() {
             {isImportOpen && <LazyImportJsonModal isOpen onClose={() => setIsImportOpen(false)} onImport={importJsonTasks} />}
             {isQuickImportOpen && <LazyQuickImportItemModal isOpen onClose={() => setIsQuickImportOpen(false)} />}
             {shareTarget && <LazyShareItemModal />}
+            {authModalOpen && <LazyAuthModal />}
             {pendingDelete && <LazyDeleteTaskDialog task={pendingDelete.task} permanent={pendingDelete.permanent} onCancel={() => setPendingDelete(null)} onConfirm={confirmDelete} />}
           </Suspense>
         </div>

@@ -5,18 +5,15 @@
 
 export const SYNC_MODE_COPY = Object.freeze({
   local: Object.freeze({
-    id: 'local',
-    label: 'Local Only',
+    id: 'local', label: 'Local Only',
     description: 'Store everything privately in this browser with zero network calls.',
   }),
   gist: Object.freeze({
-    id: 'gist',
-    label: 'GitHub Gist (BYOK)',
+    id: 'gist', label: 'GitHub Gist (BYOK)',
     description: 'Sync manually using your own private GitHub Gist and personal token.',
   }),
   firebase: Object.freeze({
-    id: 'firebase',
-    label: 'Cloud Account (Firebase)',
+    id: 'firebase', label: 'Cloud Account (Firebase)',
     description: 'Sign in with email or Google for on-click cloud backup across devices.',
   }),
 });
@@ -30,6 +27,7 @@ export const AUTH_FIELD_COPY = Object.freeze({
 
 export const AUTH_VIEW_COPY = Object.freeze({
   login: Object.freeze({
+    tabLabel: 'Sign In',
     title: 'Sign In',
     subtitle: 'Access your Cloud Account for manual cross-device sync.',
     submitLabel: 'Sign In',
@@ -40,6 +38,7 @@ export const AUTH_VIEW_COPY = Object.freeze({
     successMessage: 'Signed in successfully.',
   }),
   signup: Object.freeze({
+    tabLabel: 'Sign Up',
     title: 'Create Account',
     subtitle: 'Set up a Cloud Account to back up your tracker on demand.',
     submitLabel: 'Create Account',
@@ -48,7 +47,8 @@ export const AUTH_VIEW_COPY = Object.freeze({
     switchAction: 'Sign in',
     successMessage: 'Account created successfully.',
   }),
-  forgotPassword: Object.freeze({
+  forgot: Object.freeze({
+    tabLabel: 'Reset',
     title: 'Reset Password',
     subtitle: 'Enter your email address and we will send you a password reset link.',
     submitLabel: 'Send Reset Link',
@@ -65,12 +65,16 @@ export const AUTH_ACTIONS_COPY = Object.freeze({
   sendResetLink: 'Send Reset Link',
   signOut: 'Sign Out',
   signingOut: 'Signing out...',
+  signInOrCreate: 'Sign In / Create Account',
+  dividerOr: 'or',
   cancel: 'Cancel',
   close: 'Close',
   retry: 'Try Again',
   openAccount: 'Manage Account',
   showPassword: 'Show password',
   hidePassword: 'Hide password',
+  modalAriaLabel: 'Cloud Account authentication',
+  tabsAriaLabel: 'Authentication mode',
 });
 
 export const AUTH_ACCOUNT_COPY = Object.freeze({
@@ -78,7 +82,13 @@ export const AUTH_ACCOUNT_COPY = Object.freeze({
   subtitle: 'Firebase Authentication with manual on-click Firestore sync.',
   signedInAs: 'Signed in as',
   guestStatus: 'Not signed in',
+  guestSubtitle: 'Sign in with email or Google to unlock manual cloud sync.',
   syncReady: 'Cloud Account ready for manual sync.',
+  providerGoogle: 'Google',
+  providerEmail: 'Email',
+  headerSignInLabel: 'Sign in to Cloud Account',
+  headerAccountLabel: 'Open Cloud Account settings',
+  avatarFallback: 'U',
   signOutConfirm: 'Sign out of your Cloud Account on this device?',
   signOutSuccess: 'Signed out successfully.',
   notConfiguredTitle: 'Firebase Not Configured',

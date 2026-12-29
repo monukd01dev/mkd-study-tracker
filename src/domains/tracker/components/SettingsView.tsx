@@ -8,6 +8,7 @@ import {
   AlertTriangle, Calendar, Cloud, Database, FolderKanban, Layers, Palette, ScrollText, Settings,
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
+import { AccountSettingsCard } from '../../auth/components/AccountSettingsCard';
 import { formatDisplayDate } from '../core/dateFormat';
 import { formatActiveProfileSummary } from '../core/profiles';
 import { useTrackerStore } from '../state/store';
@@ -57,6 +58,8 @@ export function SettingsView() {
         </div>
         <span className="text-xs opacity-70">Click any card to configure</span>
       </div>
+
+      <AccountSettingsCard />
 
       {/* Responsive Bento Card Grid */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
