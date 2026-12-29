@@ -17,6 +17,12 @@ function resolveVendorChunk(id: string): string | undefined {
   if (id.includes('/lucide-react/')) {
     return 'vendor-icons';
   }
+  if (id.includes('/firebase/') || id.includes('/@firebase/')) {
+    return 'vendor-firebase';
+  }
+  if (id.includes('/zod/')) {
+    return 'vendor-zod';
+  }
   return undefined;
 }
 

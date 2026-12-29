@@ -6,6 +6,8 @@
 import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, domAnimation, LazyMotion, motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { BookOpen, ChevronDown, ChevronUp, FileJson, ListTodo, ListVideo, Plus, Sparkles } from 'lucide-react';
+import { CloudOverlays } from './domains/cloud/components/CloudOverlays';
+import { useAuthStore } from './domains/auth/state/useAuthStore';
 import { AppHeader } from './components/layout/AppHeader'; import { TaskFilterBar } from './components/layout/TaskFilterBar';
 import { StudyWorkspaceSwitch } from './domains/tracker/checklists/components/StudyWorkspaceSwitch'; import { FloatingSyncFab } from './domains/tracker/components/FloatingSyncFab';
 import { HeroInsightsPane } from './domains/tracker/components/insights/HeroInsightsPane'; import { SortableTaskGrid } from './domains/tracker/components/SortableTaskGrid';
@@ -26,6 +28,7 @@ export function App() {
   const { theme, toggleTheme } = useTheme();
   const reduceMotion = useReducedMotion();
   const shareTarget = useShareUiStore((s) => s.target);
+  const initAuthListener = useAuthStore((s) => s.initAuthListener);
   const {
     tasks, checklists, deletedChecklists, activeStudyTab, setActiveStudyTab, deletedTasks, categories, profiles, activeProfileIds, neonAccent, headerMottos, mottoRotationMode, mottoIntervalMinutes, activeMottoIndex,
     scheduleMode, taskLayoutMode, defaultView, timeFormat, dateFormatPreset, showNavClock, clock24h, requireTwoStepDelete,
@@ -50,6 +53,7 @@ export function App() {
 
   useUnsavedSyncGuard(syncConfig.provider === 'github-gist', hasUnsyncedChanges);
   useEffect(() => { seedFirstRunIfNeeded(); }, [seedFirstRunIfNeeded]);
+  useEffect(() => initAuthListener(), [initAuthListener]);
   useEffect(() => { applyThemeAccentVars(neonAccent, theme); }, [neonAccent, theme]);
   useEffect(() => {
     if (didAutoPullRef.current) return; didAutoPullRef.current = true;
@@ -101,7 +105,8 @@ export function App() {
         <div className="min-h-screen" style={{ backgroundColor: 'var(--bg-canvas)' }}>
           <AppHeader theme={theme} activeView={activeView} deletedCount={scopedDeletedCount} isHeroDateVisible={isHeroDateVisible} dateFormatPreset={dateFormatPreset} showNavClock={showNavClock} clock24h={clock24h} headerMottos={headerMottos} mottoRotationMode={mottoRotationMode} mottoIntervalMinutes={mottoIntervalMinutes} activeMottoIndex={activeMottoIndex} onSelectView={setActiveView} onToggleTheme={toggleTheme} onOpenAddModal={openAdd} onOpenImportModal={openImport} onOpenPlaylistModal={() => setIsPlaylistOpen(true)} />
           <main className="mx-auto w-full max-w-6xl px-4 py-7 pb-24 sm:px-6 lg:px-8">
-            <Suspense fallback={null}>
+            <CloudOverlays />
+          <Suspense fallback={null}>
               <AnimatePresence mode="wait">
                 {activeView === 'settings' ? (
                   <motion.div key="settings" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition}><LazySettingsView /></motion.div>
@@ -150,7 +155,7 @@ export function App() {
           </main>
 
           <FloatingSyncFab syncConfig={syncConfig} syncStatus={syncStatus} hasUnsyncedChanges={hasUnsyncedChanges} lastSyncError={lastSyncError} onPull={() => void syncPull()} onPush={() => void syncPush(false)} onOpenSettings={() => setActiveView('settings')} /><ToastBanner />
-          <SyncLoadingOverlay isOpen={isInitialPull} />
+          <SyncLoadingOverlay isOpen={isInitialPull} /><CloudOverlays />
           <Suspense fallback={null}>
             {conflictData && <LazySyncConflictModal conflict={conflictData} dateFormatPreset={dateFormatPreset} clock24h={clock24h} onResolve={(st) => void resolveConflict(st)} onDismiss={dismissConflict} />}
             {detailTask && (isReader ? <LazyBookDetailModal task={detailTask} timeFormat={timeFormat} onClose={() => setDetailTaskId(null)} onEditBook={(b) => setEditingBookId(b.id)} onRemoveTask={requestDelete} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} /> : <LazyTaskDetailModal task={detailTask} category={catMap.get(detailTask.categoryId)} timeFormat={timeFormat} dateFormatPreset={dateFormatPreset} onClose={() => setDetailTaskId(null)} onEditTask={openEditStudyTask} onOpenAppendSubtasks={setAppendTarget} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} />)}

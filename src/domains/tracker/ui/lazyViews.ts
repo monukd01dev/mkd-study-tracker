@@ -89,3 +89,11 @@ export const LazySyncSettingsModal = lazy(() =>
 export const LazyDataResetModal = lazy(() =>
   import('../components/settings/DataResetModal').then((m) => ({ default: m.DataResetModal })),
 );
+
+export const LazyAuthModal = lazy(() =>
+  import('../../auth/components/AuthModal').then((m) => ({ default: m.AuthModal })),
+);
+
+export const LazyCloudMigrationModal = lazy(() =>
+  import('../../cloud/components/CloudMigrationModal').then((m) => ({ default: m.CloudMigrationModal })),
+);

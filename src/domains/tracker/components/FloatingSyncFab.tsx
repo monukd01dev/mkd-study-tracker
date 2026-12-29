@@ -7,6 +7,9 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Cloud, CloudDownload, CloudUpload, Loader2, Settings } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
+import { FirebaseSyncFab } from '../../cloud/components/FirebaseSyncFab';
+import { CLOUD_SYNC_ACTIONS } from '../../cloud/config/cloudSyncCopy';
+import { useCloudSyncStore } from '../../cloud/state/useCloudSyncStore';
 import { readToken } from '../sync/tokenVault';
 import type { SyncConfig, SyncStatus } from '../sync/types';
 
@@ -24,6 +27,7 @@ export function FloatingSyncFab({
   syncConfig, syncStatus, hasUnsyncedChanges, lastSyncError,
   onPull, onPush, onOpenSettings,
 }: FloatingSyncFabProps) {
+  const syncMode = useCloudSyncStore((s) => s.syncMode);
   const [expanded, setExpanded] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
@@ -33,49 +37,29 @@ export function FloatingSyncFab({
 
   useEffect(() => {
     if (!expanded) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (!containerRef.current?.contains(e.target as Node)) setExpanded(false);
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setExpanded(false);
-    };
+    const onPointerDown = (e: PointerEvent) => { if (!containerRef.current?.contains(e.target as Node)) setExpanded(false); };
+    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') setExpanded(false); };
     document.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
+    return () => { document.removeEventListener('pointerdown', onPointerDown); window.removeEventListener('keydown', onKeyDown); };
   }, [expanded]);
 
-  const dotColor = isBusy
-    ? 'var(--oled-blue)'
-    : syncStatus === 'error' || syncStatus === 'conflict'
-      ? 'var(--oled-danger)'
-      : hasUnsyncedChanges
-        ? 'var(--oled-gold)'
-        : 'var(--oled-accent)';
+  const dotColor = isBusy ? 'var(--oled-blue)' : syncStatus === 'error' || syncStatus === 'conflict' ? 'var(--oled-danger)' : hasUnsyncedChanges ? 'var(--oled-gold)' : 'var(--oled-accent)';
+  const statusLabel = isBusy ? (syncStatus === 'pulling' ? 'Pulling…' : 'Pushing…') : syncStatus === 'conflict' ? 'Conflict' : syncStatus === 'error' ? 'Sync error' : hasUnsyncedChanges ? 'Unsaved changes' : 'Synced';
 
-  const statusLabel = isBusy
-    ? (syncStatus === 'pulling' ? 'Pulling…' : 'Pushing…')
-    : syncStatus === 'conflict'
-      ? 'Conflict'
-      : syncStatus === 'error'
-        ? 'Sync error'
-        : hasUnsyncedChanges
-          ? 'Unsaved changes'
-          : 'Synced';
+  if (syncMode === 'firebase') return <FirebaseSyncFab onOpenSettings={onOpenSettings} />;
 
-  if (!isConfigured) {
+  if (syncMode === 'local' || !isConfigured) {
     return (
       <div className="fixed bottom-5 right-5 z-40">
-        <ActionTooltip label="Configure Cloud Sync">
+        <ActionTooltip label={CLOUD_SYNC_ACTIONS.openSyncSettings}>
           <button
-            type="button" onClick={onOpenSettings} aria-label="Configure GitHub Gist sync in Settings"
+            type="button" onClick={onOpenSettings} aria-label={CLOUD_SYNC_ACTIONS.openSyncSettings}
             className="button button--ghost gap-2 rounded-full px-3.5 py-2 text-xs shadow-lg backdrop-blur-sm"
-            style={{ backgroundColor: 'var(--oled-surface)', borderColor: 'var(--oled-border)' }}
+            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
             <Cloud className="h-4 w-4 opacity-75" aria-hidden="true" />
-            <span className="hidden sm:inline">Setup Sync</span>
+            <span className="hidden sm:inline">{syncMode === 'local' ? CLOUD_SYNC_ACTIONS.fabLocalLabel : 'Setup Sync'}</span>
           </button>
         </ActionTooltip>
       </div>

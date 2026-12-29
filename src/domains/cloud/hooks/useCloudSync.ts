@@ -1,0 +1,127 @@
+/**
+ * Manual on-click Cloud sync hook (Firestore) with live 900 KB size meter.
+ * Dynamically imports firestoreSyncService so Firebase Firestore stays in vendor-firebase.
+ * ZERO onSnapshot listeners, timers, or automatic background writes.
+ */
+
+import { useCallback, useMemo } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { useAuthStore } from '../../auth/state/useAuthStore';
+import { useTrackerStore } from '../../tracker/state/store';
+import { buildSyncSnapshot } from '../../tracker/sync/snapshot';
+import { CLOUD_SYNC_LABELS } from '../config/cloudSyncCopy';
+import { CLOUD_SYNC_ERRORS } from '../config/cloudSyncErrors';
+import { useCloudSyncStore } from '../state/useCloudSyncStore';
+
+export const CLOUD_MAX_BYTES = 900 * 1024;
+export const CLOUD_MAX_KB = 900;
+
+/** Format byte size rounded up to integer KB for compact UI meters. */
+export const bytesToKb = (bytes: number): number => Math.max(0, Math.ceil(bytes / 1024));
+
+export function useCloudSync() {
+  const user = useAuthStore((s) => s.user);
+  const openAuthModal = useAuthStore((s) => s.openAuthModal);
+  const {
+    syncMode, lastSyncedAt, cloudBytes, isPushing, isPulling, isCheckingMeta, lastError, confirmPullOpen,
+    setSyncMode, setMeta, setPushing, setPulling, setCheckingMeta, setError, setConfirmPullOpen,
+  } = useCloudSyncStore(useShallow((s) => ({
+    syncMode: s.syncMode, lastSyncedAt: s.lastSyncedAt, cloudBytes: s.cloudBytes,
+    isPushing: s.isPushing, isPulling: s.isPulling, isCheckingMeta: s.isCheckingMeta,
+    lastError: s.lastError, confirmPullOpen: s.confirmPullOpen,
+    setSyncMode: s.setSyncMode, setMeta: s.setMeta, setPushing: s.setPushing,
+    setPulling: s.setPulling, setCheckingMeta: s.setCheckingMeta,
+    setError: s.setError, setConfirmPullOpen: s.setConfirmPullOpen,
+  })));
+
+  const dataSlice = useTrackerStore(useShallow((s) => ({
+    tasks: s.tasks, checklists: s.checklists, deletedChecklists: s.deletedChecklists,
+    deletedTasks: s.deletedTasks, categories: s.categories, profiles: s.profiles,
+    activeProfileIds: s.activeProfileIds, neonAccent: s.neonAccent, headerMottos: s.headerMottos,
+    scheduleMode: s.scheduleMode, taskLayoutMode: s.taskLayoutMode, themeMode: s.themeMode,
+  })));
+
+  const localBytes = useMemo(() => {
+    try {
+      const snap = buildSyncSnapshot(useTrackerStore.getState());
+      return new Blob([JSON.stringify({ snapshot: snap, schemaVersion: 1 })]).size;
+    } catch {
+      return 0;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataSlice]);
+
+  const handlePush = useCallback(async () => {
+    const toast = useTrackerStore.getState().showToast;
+    if (!user) { openAuthModal('login'); return; }
+    if (isPushing || isPulling) return;
+    setError(null);
+    setPushing(true);
+    const { pushSnapshotToCloud } = await import('../services/firestoreSyncService');
+    const snapshot = buildSyncSnapshot(useTrackerStore.getState());
+    const res = await pushSnapshotToCloud(user, snapshot);
+    setPushing(false);
+    if (!res.ok) {
+      setError(res.error);
+      toast(res.error, { tone: 'warning' });
+      return;
+    }
+    setMeta({ lastSyncedAt: res.syncedAt, cloudBytes: res.snapshotBytes });
+    toast(`${CLOUD_SYNC_LABELS.pushSuccess} (${bytesToKb(res.snapshotBytes)} ${CLOUD_SYNC_LABELS.sizeUnit})`, { tone: 'success' });
+  }, [user, openAuthModal, isPushing, isPulling, setError, setPushing, setMeta]);
+
+  const requestPull = useCallback(() => {
+    if (!user) { openAuthModal('login'); return; }
+    setConfirmPullOpen(true);
+  }, [user, openAuthModal, setConfirmPullOpen]);
+
+  const cancelPull = useCallback(() => setConfirmPullOpen(false), [setConfirmPullOpen]);
+
+  const confirmPull = useCallback(async () => {
+    const toast = useTrackerStore.getState().showToast;
+    if (!user) { setConfirmPullOpen(false); openAuthModal('login'); return; }
+    setConfirmPullOpen(false);
+    setError(null);
+    setPulling(true);
+    const { pullSnapshotFromCloud } = await import('../services/firestoreSyncService');
+    const fallbackPrefs = buildSyncSnapshot(useTrackerStore.getState()).preferences;
+    const res = await pullSnapshotFromCloud(user.uid, fallbackPrefs);
+    setPulling(false);
+    if (!res.ok) {
+      setError(res.error);
+      toast(res.error, { tone: 'warning' });
+      return;
+    }
+    if (!res.data) {
+      toast(CLOUD_SYNC_LABELS.noBackupFound, { tone: 'info' });
+      return;
+    }
+    const applied = useTrackerStore.getState().importSnapshotJson(JSON.stringify(res.data.snapshot));
+    if (!applied.ok) {
+      const msg = CLOUD_SYNC_ERRORS['invalid-snapshot'];
+      setError(msg);
+      toast(msg, { tone: 'warning' });
+      return;
+    }
+    setMeta({ lastSyncedAt: res.data.pushedAt ?? new Date().toISOString(), cloudBytes: res.data.snapshotBytes });
+    toast(`${CLOUD_SYNC_LABELS.pullSuccess} (${bytesToKb(res.data.snapshotBytes)} ${CLOUD_SYNC_LABELS.sizeUnit})`, { tone: 'success' });
+  }, [user, openAuthModal, setConfirmPullOpen, setError, setPulling, setMeta]);
+
+  const refreshMeta = useCallback(async () => {
+    if (!user || isCheckingMeta) return;
+    setCheckingMeta(true);
+    setError(null);
+    const { fetchCloudMeta } = await import('../services/firestoreSyncService');
+    const res = await fetchCloudMeta(user.uid);
+    setCheckingMeta(false);
+    if (!res.ok) { setError(res.error); return; }
+    if (res.data) setMeta({ lastSyncedAt: res.data.lastSyncedAt, cloudBytes: res.data.snapshotBytes });
+  }, [user, isCheckingMeta, setCheckingMeta, setError, setMeta]);
+
+  return {
+    syncMode, setSyncMode, user, openAuthModal,
+    isPushing, isPulling, isCheckingMeta, lastError, lastSyncedAt,
+    cloudBytes, localBytes, maxBytes: CLOUD_MAX_BYTES,
+    confirmPullOpen, requestPull, confirmPull, cancelPull, handlePush, refreshMeta,
+  };
+}

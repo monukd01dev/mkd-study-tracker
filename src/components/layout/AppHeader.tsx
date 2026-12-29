@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { BookOpen, CalendarClock, Clock, Coffee, Contrast, FileJson, FolderKanban, ListVideo, Menu, Moon, Plus, Settings, SquarePlus, Sun, Trash2 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
+import { HeaderAccountButton } from '../../domains/auth/components/HeaderAccountButton';
 import { ProfileSwitcher } from '../../domains/tracker/components/ProfileSwitcher';
 import { formatDisplayDate, formatDisplayTime, msUntilNextMinute } from '../../domains/tracker/core/dateFormat';
 import { msUntilNextMottoTick, resolveActiveMotto } from '../../domains/tracker/core/mottoSelector';
@@ -100,6 +101,7 @@ export function AppHeader({
 
           {/* Mobile (< md): Primary + Add & Hamburger button */}
           <div className="flex items-center gap-2 justify-self-end md:hidden">
+            <HeaderAccountButton onOpenSettings={() => onSelectView('settings')} />
             <button type="button" onClick={onOpenAddModal} aria-label={isReadingMode ? 'Add book' : 'Add task'} className="button px-2.5 py-1.5 text-xs" style={{ boxShadow: 'none' }}>
               <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
               <span>{isReadingMode ? 'Book' : 'Add'}</span>
@@ -140,6 +142,7 @@ export function AppHeader({
             <ActionTooltip label={`Recycle Bin (${deletedCount})`}><button type="button" onClick={() => onSelectView(activeView === 'trash' ? 'tasks' : 'trash')} aria-label={`Open Recycle Bin (${deletedCount} deleted)`} aria-pressed={activeView === 'trash'} className="button button--ghost button--icon relative" style={activeView === 'trash' ? { borderColor: 'var(--oled-danger)' } : undefined}><Trash2 className="h-5 w-5" style={deletedCount > 0 || activeView === 'trash' ? { color: 'var(--oled-danger)' } : undefined} aria-hidden="true" />{deletedCount > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold" style={{ backgroundColor: 'var(--oled-danger)', color: 'var(--danger-fg)' }}>{deletedCount}</span>}</button></ActionTooltip>
             <ActionTooltip label="Settings"><button type="button" onClick={() => onSelectView(activeView === 'settings' ? 'tasks' : 'settings')} aria-label="Open settings" aria-pressed={activeView === 'settings'} className="button button--ghost button--icon" style={activeView === 'settings' ? { backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent-border)', color: 'var(--accent)' } : undefined}><Settings className={`h-5 w-5 ${activeView === 'settings' ? 'accent-main' : ''}`} aria-hidden="true" /></button></ActionTooltip>
             <ActionTooltip label={themeLabel}><button type="button" onClick={onToggleTheme} aria-label={themeLabel} className="button button--ghost button--icon">{themeIcon}</button></ActionTooltip>
+            <HeaderAccountButton onOpenSettings={() => onSelectView('settings')} />
           </div>
         </div>
       </header>
