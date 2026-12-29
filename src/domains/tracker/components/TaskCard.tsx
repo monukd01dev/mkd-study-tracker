@@ -60,7 +60,7 @@ export const TaskCard = memo(function TaskCard({
     transform: CSS.Transform.toString(transform),
     transition: reduceMotion ? undefined : transition,
     opacity: isDragging ? 0.85 : 1,
-    zIndex: isDragging ? 30 : undefined,
+    zIndex: isDragging ? 15 : undefined,
     borderColor: isDragging ? 'var(--oled-accent)' : 'var(--poster-card-border)',
   };
 
@@ -73,7 +73,7 @@ export const TaskCard = memo(function TaskCard({
       tabIndex={0}
       aria-label={`Open details for ${task.title}`}
       onClick={() => onOpenDetail(task)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenDetail(task); } }}
-      className={`group relative flex min-h-[208px] cursor-pointer flex-col justify-between overflow-hidden rounded-xl border p-5 transition-[border-color,box-shadow,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[224px] ${!isDragging && !reduceMotion ? 'hover:-translate-y-0.5 active:scale-[0.99]' : ''}`}
+      className={`group relative isolate flex min-h-[208px] cursor-pointer flex-col justify-between overflow-hidden rounded-xl border p-5 transition-[border-color,box-shadow,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[224px] ${!isDragging && !reduceMotion ? 'hover:-translate-y-0.5 active:scale-[0.99]' : ''}`}
     >
       <TaskCardBackdrop
         taskId={task.id} categoryId={task.categoryId}
@@ -81,7 +81,7 @@ export const TaskCard = memo(function TaskCard({
       />
 
       {/* Top Row: Badges + Drag Handle + Actions */}
-      <div className="relative z-10 flex items-start justify-between gap-2">
+      <div className="relative z-[1] flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="poster-chip inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold backdrop-blur-xs" style={{ borderColor: catColor }}><span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }} aria-hidden="true" />{catLabel}</span>
           <span className="poster-chip rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase" style={hasImage ? { color: PRIORITY_DARK[task.priority] } : undefined}>{task.priority}</span>
@@ -133,14 +133,14 @@ export const TaskCard = memo(function TaskCard({
       </div>
 
       {/* Middle: Title + Dates */}
-      <div className="relative z-10 my-4 space-y-2">
+      <div className="relative z-[1] my-4 space-y-2">
         <h2 className={`line-clamp-2 text-lg font-bold leading-snug ${task.completed ? 'line-through opacity-75' : ''}`} style={{ color: 'var(--poster-fg)' }}>{task.title}</h2>
         {task.instructor && <p className="inline-flex items-center gap-1.5 text-xs font-medium opacity-90" style={{ color: 'var(--poster-muted)' }}><User className="h-3 w-3 shrink-0" aria-hidden="true" /><span className="truncate">{task.instructor}</span></p>}
         <div style={{ color: 'var(--poster-muted)' }}><TaskDatesStrip task={task} dateFormatPreset={dateFormatPreset} compact /></div>
       </div>
 
       {/* Bottom: Progress Bar + Counts + Primary Doc Link */}
-      <div className="relative z-10 space-y-2">
+      <div className="relative z-[1] space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
           <div className="flex items-center gap-2">
             {readingMode ? (

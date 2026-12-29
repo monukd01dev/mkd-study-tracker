@@ -54,7 +54,7 @@ export const BookCard = memo(function BookCard({ task, category, enableDrag = fa
     transform: CSS.Transform.toString(transform),
     transition: reduceMotion ? undefined : transition,
     opacity: isDragging ? 0.85 : 1,
-    zIndex: isDragging ? 30 : undefined,
+    zIndex: isDragging ? 15 : undefined,
     borderColor: isDragging ? 'var(--oled-accent)' : 'var(--poster-card-border)',
   };
 
@@ -64,7 +64,7 @@ export const BookCard = memo(function BookCard({ task, category, enableDrag = fa
       role="button" tabIndex={0} aria-label={`Open book ${task.title}`}
       onClick={() => onOpenDetail(task)}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenDetail(task); } }}
-      className={`group relative flex aspect-[2/3] cursor-pointer flex-col justify-between overflow-hidden rounded-xl border p-3.5 shadow-md transition-[border-color,box-shadow,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-4 ${!isDragging && !reduceMotion ? 'hover:-translate-y-1 hover:shadow-xl active:scale-[0.985]' : ''}`}
+      className={`group relative isolate flex aspect-[2/3] cursor-pointer flex-col justify-between overflow-hidden rounded-xl border p-3.5 shadow-md transition-[border-color,box-shadow,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-4 ${!isDragging && !reduceMotion ? 'hover:-translate-y-1 hover:shadow-xl active:scale-[0.985]' : ''}`}
     >
       <TaskCardBackdrop taskId={task.id} categoryId={task.categoryId} backgroundUrl={task.backgroundUrl} backgroundPresetId={task.backgroundPresetId} />
 
@@ -83,10 +83,10 @@ export const BookCard = memo(function BookCard({ task, category, enableDrag = fa
       )}
 
       {/* Subtle left-edge book spine highlight */}
-      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-10 w-2" style={{ background: 'linear-gradient(90deg, rgba(255,255,255,0.18) 0%, rgba(0,0,0,0.22) 65%, transparent 100%)' }} />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-[1] w-2" style={{ background: 'linear-gradient(90deg, rgba(255,255,255,0.18) 0%, rgba(0,0,0,0.22) 65%, transparent 100%)' }} />
 
       {/* Minimal Top Row: Status pill + drag handle */}
-      <div className="relative z-10 flex items-start justify-between gap-2 pl-1.5">
+      <div className="relative z-[6] flex items-start justify-between gap-2 pl-1.5">
         <span className="poster-chip inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide backdrop-blur-xs" style={{ borderColor: badge.color }}>
           <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: badge.color }} aria-hidden="true" />{badge.label}
         </span>
@@ -111,7 +111,7 @@ export const BookCard = memo(function BookCard({ task, category, enableDrag = fa
       </div>
 
       {/* Bottom Stack: Title + Author -> Chips -> Page X / Y Progress Bar */}
-      <div className="relative z-10 mt-auto space-y-2 pl-1.5">
+      <div className="relative z-[6] mt-auto space-y-2 pl-1.5">
         <div className="space-y-0.5">
           <h3 className={`line-clamp-2 text-sm font-bold leading-snug sm:text-base ${status === 'finished' ? 'opacity-85' : ''}`} style={{ color: 'var(--poster-fg)' }}>
             {task.title}

@@ -56,7 +56,7 @@ export function SortableTaskGrid({
   const strategy = isRow ? verticalListSortingStrategy : rectSortingStrategy;
 
   const content = (
-    <div className={listClass}>
+    <div className={`relative z-0 isolate ${listClass}`}>
       <AnimatePresence mode="popLayout">
         {tasks.map((task) => {
           const props = {

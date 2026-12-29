@@ -73,7 +73,7 @@ export function AppHeader({
 
   return (
     <>
-      <header ref={headerRef} className="sticky top-0 z-20 border-b px-4 py-3 sm:px-6 lg:px-8" style={{ backgroundColor: 'var(--oled-black)', borderColor: 'var(--oled-border)' }}>
+      <header ref={headerRef} className="sticky top-0 z-30 border-b px-4 py-3 sm:px-6 lg:px-8" style={{ backgroundColor: 'var(--oled-black)', borderColor: 'var(--oled-border)' }}>
         <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-2.5 md:grid-cols-[1fr_auto_1fr]">
           {/* Left: Brand + Profile switcher + desktop date/clock chips */}
           <div className="flex min-w-0 items-center gap-2 justify-self-start">
