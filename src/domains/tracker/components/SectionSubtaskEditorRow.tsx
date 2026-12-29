@@ -8,7 +8,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
 import { GripVertical, Trash2 } from 'lucide-react';
-import type { Subtask } from '../types';
+import type { Subtask } from '../core/types';
 import { MoveToMenu, type MoveTargetOption } from './MoveToMenu';
 
 interface SectionSubtaskEditorRowProps {

@@ -6,11 +6,11 @@
  */
 
 import type { Checklist } from '../checklists/types';
-import { DEFAULT_NEON_ACCENT, inferCategoryMode, slugifyCategory } from '../defaults';
-import { getProfileMode, isReadingTask, type Profile } from '../profiles';
-import { mergeCategories, mergeTasksById } from '../storeReducers';
-import type { Category, TaskItem } from '../types';
-import type { TrackerState } from '../store';
+import { DEFAULT_NEON_ACCENT, inferCategoryMode, slugifyCategory } from '../core/defaults';
+import { getProfileMode, isReadingTask, type Profile } from '../core/profiles';
+import { mergeCategories, mergeTasksById } from '../state/storeReducers';
+import type { Category, TaskItem } from '../core/types';
+import type { TrackerState } from '../state/store';
 import { type ExportPack, stripChecklistProgress, stripPackSecrets, stripTaskProgress } from './jsonPackSchema';
 
 const uid = (prefix: string): string =>

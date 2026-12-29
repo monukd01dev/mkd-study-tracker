@@ -8,8 +8,8 @@
 
 import { useState } from 'react';
 import { Download } from 'lucide-react';
-import { getProfileMode } from '../profiles';
-import { useTrackerStore } from '../store';
+import { getProfileMode } from '../core/profiles';
+import { useTrackerStore } from '../state/store';
 import { buildAppBackupPack, buildProfileExportPack, buildReaderExportPack } from './jsonPackActions';
 import { buildPackFilename, downloadJsonPack, type PackType, summarizeExportPack } from './jsonPackSchema';
 

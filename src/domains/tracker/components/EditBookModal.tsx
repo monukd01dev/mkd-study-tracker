@@ -6,9 +6,9 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, BookOpen, Plus, Save, Trash2, X } from 'lucide-react';
-import { filterCategoriesByMode } from '../profiles';
-import { useTrackerStore } from '../store';
-import type { Category, ReadingFormat, ReadingStatus, TaskItem } from '../types';
+import { filterCategoriesByMode } from '../core/profiles';
+import { useTrackerStore } from '../state/store';
+import type { Category, ReadingFormat, ReadingStatus, TaskItem } from '../core/types';
 import { BackgroundPickerField } from './BackgroundPickerField';
 
 interface EditBookModalProps {

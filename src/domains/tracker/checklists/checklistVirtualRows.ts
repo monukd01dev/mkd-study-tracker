@@ -3,7 +3,7 @@
  */
 
 import { buildTimelineEntries } from '../sections/timelineUtils';
-import type { TimelineRef } from '../types';
+import type { TimelineRef } from '../core/types';
 import type { ChecklistItem, ChecklistSection } from './types';
 
 export type ChkVRow =

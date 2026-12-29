@@ -6,10 +6,10 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, Plus, Save, Trash2, X } from 'lucide-react';
-import { parseTaskItem } from '../schema';
+import { parseTaskItem } from '../core/schema';
 import { clampSectionsToMaxDepth } from '../sections/sectionUtils';
-import { useTrackerStore } from '../store';
-import type { Category, ParseResult, ScheduleType, SubtaskSection, TaskItem, TaskPriority, TimelineRef, ValidationIssue } from '../types';
+import { useTrackerStore } from '../state/store';
+import type { Category, ParseResult, ScheduleType, SubtaskSection, TaskItem, TaskPriority, TimelineRef, ValidationIssue } from '../core/types';
 import { BackgroundPickerField } from './BackgroundPickerField';
 import { SubtaskEditorList } from './SubtaskEditorList';
 import { blankLink, blankSub, draftsToPayload, type LinkDraft, type SubDraft, taskToDrafts } from './taskDrafts';

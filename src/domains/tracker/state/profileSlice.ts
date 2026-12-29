@@ -3,15 +3,15 @@
  * study-only mixing, safe fallback reassignment on delete, and reading updates.
  */
 
-import { normalizeHexColor, slugifyCategory } from './defaults';
+import { normalizeHexColor, slugifyCategory } from '../core/defaults';
 import { createToast, type ToastNotice, type ToastTone } from './profileGuards';
 import {
   DEFAULT_PROFILE_ID, DEFAULT_PROFILES, getProfileMode, normalizeActiveProfileIds,
   type DurationUnit, type Profile, type ProfileTemplate,
-} from './profiles';
-import { localDayKey } from './insights/readingInsights';
+} from '../core/profiles';
+import { localDayKey } from '../insights/readingInsights';
 import type { TrackerState } from './store';
-import type { AppMode, ReadingProgress } from './types';
+import type { AppMode, ReadingProgress } from '../core/types';
 
 export interface CreateProfileInput {
   readonly name: string;

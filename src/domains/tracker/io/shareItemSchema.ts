@@ -5,9 +5,9 @@
 
 import { normalizeChecklists, makeChecklistId } from '../checklists/schema';
 import type { Checklist, ChecklistSection } from '../checklists/types';
-import { slugifyCategory } from '../defaults';
-import { parseTaskItem } from '../schema';
-import type { ParseResult, SubtaskSection, TaskItem, TimelineRef } from '../types';
+import { slugifyCategory } from '../core/defaults';
+import { parseTaskItem } from '../core/schema';
+import type { ParseResult, SubtaskSection, TaskItem, TimelineRef } from '../core/types';
 import { stripChecklistProgress, stripTaskProgress } from './jsonPackSchema';
 
 export type SharePackType = 'task-share' | 'book-share' | 'checklist-share';

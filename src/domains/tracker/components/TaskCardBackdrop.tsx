@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { presetCssVars, resolveTaskBackgroundPreset, sanitizeBackgroundUrl } from '../backgroundPresets';
+import { presetCssVars, resolveTaskBackgroundPreset, sanitizeBackgroundUrl } from '../core/backgroundPresets';
 
 interface TaskCardBackdropProps {
   readonly taskId: string;

@@ -6,8 +6,8 @@
 import { useMemo, useState } from 'react';
 import { FileJson, ListChecks, Plus, Search, X } from 'lucide-react';
 import { QuickImportItemModal } from '../../io/QuickImportItemModal';
-import { getProfileName } from '../../profileGuards';
-import { useTrackerStore } from '../../store';
+import { getProfileName } from '../../state/profileGuards';
+import { useTrackerStore } from '../../state/store';
 import type { Checklist } from '../types';
 import { ChecklistCard } from './ChecklistCard';
 import { ChecklistDetailModal } from './ChecklistDetailModal';

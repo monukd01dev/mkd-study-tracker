@@ -8,7 +8,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   CalendarClock, FileJson, FolderKanban, ListVideo, Moon, Settings, Sun, Trash2, X,
 } from 'lucide-react';
-import type { AppView } from '../../domains/tracker/types';
+import type { AppView } from '../../domains/tracker/core/types';
 import type { ThemeMode } from '../../hooks/useTheme';
 
 interface MobileNavDrawerProps {

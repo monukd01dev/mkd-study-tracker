@@ -8,11 +8,11 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
 import { BookOpen, GripVertical, Headphones, Share2, Tablet } from 'lucide-react';
-import { sanitizeBackgroundUrl } from '../backgroundPresets';
+import { sanitizeBackgroundUrl } from '../core/backgroundPresets';
 import { useShareUiStore } from '../io/shareUiStore';
-import { computeReadingPercent } from '../profiles';
+import { computeReadingPercent } from '../core/profiles';
 import { resolveBookStatus } from '../insights/readingInsights';
-import type { Category, TaskItem } from '../types';
+import type { Category, TaskItem } from '../core/types';
 import { TaskCardBackdrop } from './TaskCardBackdrop';
 
 interface BookCardProps {

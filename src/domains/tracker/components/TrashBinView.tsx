@@ -10,10 +10,10 @@ import { BookOpen, ListChecks, RotateCcw, Trash2 } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
 import { countChecklistStats } from '../checklists/schema';
 import type { DeletedChecklist } from '../checklists/types';
-import { formatDisplayDate, formatDisplayTime } from '../dateFormat';
-import { getProfileName } from '../profileGuards';
-import type { Profile } from '../profiles';
-import type { AppMode, Category, DateFormatPreset, DeletedTask } from '../types';
+import { formatDisplayDate, formatDisplayTime } from '../core/dateFormat';
+import { getProfileName } from '../state/profileGuards';
+import type { Profile } from '../core/profiles';
+import type { AppMode, Category, DateFormatPreset, DeletedTask } from '../core/types';
 
 interface TrashBinViewProps {
   readonly appMode: AppMode;

@@ -7,8 +7,8 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { CheckSquare, FileDown, Moon, Square, Sun, X } from 'lucide-react';
-import { getProfileName } from '../../profileGuards';
-import { useTrackerStore } from '../../store';
+import { getProfileName } from '../../state/profileGuards';
+import { useTrackerStore } from '../../state/store';
 import { exportChecklistPdf } from '../exportChecklistPdf';
 import { countChecklistStats } from '../schema';
 import type { Checklist, ChecklistPdfState, ChecklistPdfTheme } from '../types';

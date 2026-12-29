@@ -12,7 +12,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronDown, ChevronRight, Flag, GripVertical } from 'lucide-react';
 import { formatDuration } from '../insights/metrics';
 import { computeSectionStats } from '../sections/sectionUtils';
-import type { SubtaskSection, TimeFormat } from '../types';
+import type { SubtaskSection, TimeFormat } from '../core/types';
 import type { MoveTargetOption } from './MoveToMenu';
 import { SortableSubtaskItem } from './SortableSubtaskItem';
 

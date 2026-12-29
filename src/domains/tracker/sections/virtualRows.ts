@@ -5,7 +5,7 @@
 
 import type { SubDraft } from '../components/taskDrafts';
 import { buildEditorTimeline, encodeRootDraftId } from '../components/subtaskEditorHelpers';
-import type { Subtask, SubtaskSection, TimelineRef } from '../types';
+import type { Subtask, SubtaskSection, TimelineRef } from '../core/types';
 
 export type VirtualRow =
   | {

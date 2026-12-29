@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, FileJson, X } from 'lucide-react';
-import type { ParseResult, TaskItem } from '../types';
+import type { ParseResult, TaskItem } from '../core/types';
 
 interface ImportBooksJsonModalProps {
   readonly isOpen: boolean;

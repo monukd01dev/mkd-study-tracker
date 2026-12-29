@@ -9,9 +9,9 @@ import {
 } from '@dnd-kit/core';
 import { rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { AnimatePresence } from 'framer-motion';
-import { getActiveAppMode, isReadingTask } from '../profiles';
-import { useTrackerStore } from '../store';
-import type { Category, DateFormatPreset, TaskItem, TaskLayoutMode, TimeFormat } from '../types';
+import { getActiveAppMode, isReadingTask } from '../core/profiles';
+import { useTrackerStore } from '../state/store';
+import type { Category, DateFormatPreset, TaskItem, TaskLayoutMode, TimeFormat } from '../core/types';
 import { BookCard } from './BookCard';
 import { TaskCard } from './TaskCard';
 import { TaskRow } from './TaskRow';

@@ -6,9 +6,9 @@
 
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Cloud, CloudDownload, CloudUpload, Download, Eye, EyeOff, KeyRound, Upload } from 'lucide-react';
-import { useTrackerStore } from '../store';
+import { useTrackerStore } from '../state/store';
 import { clearToken, readToken, saveToken } from '../sync/tokenVault';
-import { formatDisplayDate, formatDisplayTime } from '../dateFormat';
+import { formatDisplayDate, formatDisplayTime } from '../core/dateFormat';
 import { buildSyncSnapshot, downloadSnapshotJson } from '../sync/snapshot';
 
 const BORDER = { borderColor: 'var(--oled-border)' } as const;

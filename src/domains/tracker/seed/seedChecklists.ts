@@ -4,7 +4,7 @@
  */
 
 import type { Checklist } from '../checklists/types';
-import type { TaskItem } from '../types';
+import type { TaskItem } from '../core/types';
 
 export function buildDemoChecklists(nowIso: string): Checklist[] {
   return [

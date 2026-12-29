@@ -4,7 +4,7 @@
  */
 
 import { parseTimelineOrder } from '../sections/timelineUtils';
-import type { ParseResult, ValidationIssue } from '../types';
+import type { ParseResult, ValidationIssue } from '../core/types';
 import type { Checklist, ChecklistItem, ChecklistSection, DeletedChecklist } from './types';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

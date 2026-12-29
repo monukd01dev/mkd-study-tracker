@@ -21,11 +21,11 @@ import { SettingsView } from './domains/tracker/components/SettingsView'; import
 import { SyncConflictModal } from './domains/tracker/components/SyncConflictModal'; import { SyncLoadingOverlay } from './domains/tracker/components/SyncLoadingOverlay';
 import { TaskDetailModal } from './domains/tracker/components/TaskDetailModal'; import { ToastBanner } from './domains/tracker/components/ToastBanner';
 import { TrashBinView } from './domains/tracker/components/TrashBinView'; import { UpcomingSection } from './domains/tracker/components/UpcomingSection';
-import { contrastTextForHex, hexToRgbString } from './domains/tracker/defaults'; import { partitionTasksBySchedule } from './domains/tracker/insights/heroInsights';
-import { filterCategoriesByMode, filterTasksByProfiles, getActiveAppMode, isReadingTask } from './domains/tracker/profiles'; import { useTrackerStore } from './domains/tracker/store';
+import { contrastTextForHex, hexToRgbString } from './domains/tracker/core/defaults'; import { partitionTasksBySchedule } from './domains/tracker/insights/heroInsights';
+import { filterCategoriesByMode, filterTasksByProfiles, getActiveAppMode, isReadingTask } from './domains/tracker/core/profiles'; import { useTrackerStore } from './domains/tracker/state/store';
 import { readToken } from './domains/tracker/sync/tokenVault';
-import { filterBooksByQuery, filterTasksByQuery, sortTasksCompletedLast } from './domains/tracker/taskOrdering';
-import type { AppView, DeletedTask, ReadingFormat, ReadingStatus, TaskFilter, TaskItem, TaskPriority } from './domains/tracker/types';
+import { filterBooksByQuery, filterTasksByQuery, sortTasksCompletedLast } from './domains/tracker/state/taskOrdering';
+import type { AppView, DeletedTask, ReadingFormat, ReadingStatus, TaskFilter, TaskItem, TaskPriority } from './domains/tracker/core/types';
 import { useHeroVisibility } from './hooks/useHeroVisibility';
 import { useTheme } from './hooks/useTheme';
 import { useUnsavedSyncGuard } from './hooks/useUnsavedSyncGuard';

@@ -10,12 +10,12 @@ import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
 import { ExternalLink, Flag, GripVertical, ListChecks, Pencil, Share2, Trash2, User } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
-import { sanitizeBackgroundUrl } from '../backgroundPresets';
+import { sanitizeBackgroundUrl } from '../core/backgroundPresets';
 import { useShareUiStore } from '../io/shareUiStore';
 import { computeTaskHours, formatDuration } from '../insights/metrics';
-import { computeReadingPercent, isReadingTask } from '../profiles';
-import { useTrackerStore } from '../store';
-import type { Category, DateFormatPreset, TaskItem, TaskPriority, TimeFormat } from '../types';
+import { computeReadingPercent, isReadingTask } from '../core/profiles';
+import { useTrackerStore } from '../state/store';
+import type { Category, DateFormatPreset, TaskItem, TaskPriority, TimeFormat } from '../core/types';
 import { TaskCardBackdrop } from './TaskCardBackdrop';
 import { TaskDatesStrip } from './TaskDatesStrip';
 

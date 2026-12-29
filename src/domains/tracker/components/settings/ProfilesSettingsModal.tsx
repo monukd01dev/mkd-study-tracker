@@ -8,8 +8,8 @@ import { type FormEvent, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { BookOpen, GraduationCap, Layers, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { ActionTooltip } from '../../../../components/ui/ActionTooltip';
-import { DEFAULT_PROFILE_ID, getProfileMode, type ProfileTemplate } from '../../profiles';
-import { useTrackerStore } from '../../store';
+import { DEFAULT_PROFILE_ID, getProfileMode, type ProfileTemplate } from '../../core/profiles';
+import { useTrackerStore } from '../../state/store';
 import { SettingsModalShell } from './SettingsModalShell';
 
 interface ProfilesSettingsModalProps {

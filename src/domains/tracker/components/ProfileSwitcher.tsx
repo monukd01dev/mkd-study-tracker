@@ -6,8 +6,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { BookOpen, Check, ChevronDown, Layers, Settings } from 'lucide-react';
-import { formatActiveProfileSummary, getProfileMode } from '../profiles';
-import { useTrackerStore } from '../store';
+import { formatActiveProfileSummary, getProfileMode } from '../core/profiles';
+import { useTrackerStore } from '../state/store';
 
 interface ProfileSwitcherProps {
   readonly onOpenManageProfiles?: () => void;

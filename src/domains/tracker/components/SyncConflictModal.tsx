@@ -5,10 +5,10 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, CloudDownload, CloudUpload, Download, GitMerge, X } from 'lucide-react';
-import { formatDisplayDate, formatDisplayTime } from '../dateFormat';
+import { formatDisplayDate, formatDisplayTime } from '../core/dateFormat';
 import { downloadSnapshotJson } from '../sync/snapshot';
 import type { ConflictPayload, ConflictStrategy } from '../sync/types';
-import type { DateFormatPreset } from '../types';
+import type { DateFormatPreset } from '../core/types';
 
 interface SyncConflictModalProps {
   readonly conflict: ConflictPayload | null;

@@ -7,12 +7,12 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, Copy, Sparkles, X } from 'lucide-react';
-import { copyToClipboard } from '../clipboard';
+import { copyToClipboard } from '../core/clipboard';
 import { formatDuration } from '../insights/metrics';
-import { parseSubtasksAndSectionsJson } from '../schema';
+import { parseSubtasksAndSectionsJson } from '../core/schema';
 import { countSections, flattenSectionSubtasks } from '../sections/sectionUtils';
-import { useTrackerStore } from '../store';
-import type { SubtaskSection } from '../types';
+import { useTrackerStore } from '../state/store';
+import type { SubtaskSection } from '../core/types';
 import { IMPORT_AI_PROMPTS, IMPORT_FORMAT_EXAMPLES, type JsonImportKind } from './subtaskImportTemplates';
 import type { SubDraft } from './taskDrafts';
 

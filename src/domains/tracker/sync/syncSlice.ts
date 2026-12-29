@@ -4,13 +4,13 @@
  */
 
 import { normalizeChecklists, normalizeDeletedChecklists } from '../checklists/schema';
-import { createToast } from '../profileGuards';
-import { migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles } from '../profiles';
+import { createToast } from '../state/profileGuards';
+import { migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles } from '../core/profiles';
 import { pullGist, pushGist } from './gistAdapter';
 import { buildConflictPayload, buildSyncSnapshot, parseSyncSnapshot, smartMergeSnapshots } from './snapshot';
 import { migrateTokenMode, readToken } from './tokenVault';
 import type { ConflictPayload, ConflictStrategy, SyncConfig, SyncSnapshot, SyncStatus, TokenStorageMode } from './types';
-import type { TrackerState } from '../store';
+import type { TrackerState } from '../state/store';
 
 export const DEFAULT_SYNC_CONFIG: SyncConfig = {
   provider: 'none', gistId: '', tokenStorageMode: 'session', autoPullOnOpen: true,

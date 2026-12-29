@@ -10,7 +10,7 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from '@dnd-kit/utilities';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronDown, ChevronRight, GripVertical, Plus, Trash2 } from 'lucide-react';
-import type { Subtask, SubtaskSection } from '../types';
+import type { Subtask, SubtaskSection } from '../core/types';
 import type { MoveTargetOption } from './MoveToMenu';
 import { SectionSubtaskEditorRow } from './SectionSubtaskEditorRow';
 

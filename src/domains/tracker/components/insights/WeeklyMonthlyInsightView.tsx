@@ -4,7 +4,7 @@
  */
 
 import { formatDuration } from '../../insights/metrics';
-import type { TimeFormat } from '../../types';
+import type { TimeFormat } from '../../core/types';
 
 interface BarPoint {
   readonly label: string;

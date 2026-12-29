@@ -4,7 +4,7 @@
  * promote/cascade deletion, and auto-flattening migration for legacy Level 3+.
  */
 
-import type { Subtask, SubtaskSection, TaskItem } from '../types';
+import type { Subtask, SubtaskSection, TaskItem } from '../core/types';
 
 export const MAX_SECTION_DEPTH = 1;
 

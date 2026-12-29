@@ -8,7 +8,7 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
-import { useTrackerStore } from '../store';
+import { useTrackerStore } from '../state/store';
 
 export function ToastBanner() {
   const toast = useTrackerStore((s) => s.lastToast);

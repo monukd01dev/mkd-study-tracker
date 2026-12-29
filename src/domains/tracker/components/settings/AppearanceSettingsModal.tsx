@@ -5,9 +5,9 @@
 
 import { useState } from 'react';
 import { Calendar, Clock, SlidersHorizontal } from 'lucide-react';
-import { DATE_FORMAT_PRESETS, formatDisplayDate, formatDisplayTime } from '../../dateFormat';
-import { useTrackerStore } from '../../store';
-import type { AppView, ScheduleMode, TimeFormat } from '../../types';
+import { DATE_FORMAT_PRESETS, formatDisplayDate, formatDisplayTime } from '../../core/dateFormat';
+import { useTrackerStore } from '../../state/store';
+import type { AppView, ScheduleMode, TimeFormat } from '../../core/types';
 import { AccentPickerBlock } from './AccentPickerBlock';
 import { SettingsModalShell } from './SettingsModalShell';
 

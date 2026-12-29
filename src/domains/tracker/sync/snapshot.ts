@@ -4,11 +4,11 @@
 
 import { normalizeChecklists, normalizeDeletedChecklists } from '../checklists/schema';
 import type { Checklist, DeletedChecklist } from '../checklists/types';
-import { migrateCategoriesMode } from '../defaults';
-import { DEFAULT_PROFILES, migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles, type Profile } from '../profiles';
-import { parseTaskItem } from '../schema';
-import { mergeCategories } from '../storeReducers';
-import type { Category, DeletedTask, TaskItem } from '../types';
+import { migrateCategoriesMode } from '../core/defaults';
+import { DEFAULT_PROFILES, migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles, type Profile } from '../core/profiles';
+import { parseTaskItem } from '../core/schema';
+import { mergeCategories } from '../state/storeReducers';
+import type { Category, DeletedTask, TaskItem } from '../core/types';
 import type { ConflictPayload, SyncPreferences, SyncSnapshot } from './types';
 
 interface SnapshotSource {

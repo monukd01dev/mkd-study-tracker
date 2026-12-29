@@ -4,7 +4,7 @@
  */
 
 import { Palette, RotateCcw } from 'lucide-react';
-import { DEFAULT_NEON_ACCENT, NEON_PRESETS } from '../../defaults';
+import { DEFAULT_NEON_ACCENT, NEON_PRESETS } from '../../core/defaults';
 
 interface AccentPickerBlockProps {
   readonly neonAccent: string;

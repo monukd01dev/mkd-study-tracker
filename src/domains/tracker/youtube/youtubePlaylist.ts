@@ -4,8 +4,8 @@
  * and URL-only starter task fallback.
  */
 
-import { parseSubtasksJson } from '../schema';
-import type { ParseResult, Subtask } from '../types';
+import { parseSubtasksJson } from '../core/schema';
+import type { ParseResult, Subtask } from '../core/types';
 
 export interface ParsedPlaylistUrl { readonly playlistId: string; readonly canonicalUrl: string; }
 export interface PlaylistImportResult { readonly taskInput: Record<string, unknown>; readonly notice?: string; readonly source: 'relay' | 'api' | 'json' | 'url-fallback'; }

@@ -7,9 +7,9 @@ import { useState } from 'react';
 import {
   AlertTriangle, Calendar, Cloud, Database, FolderKanban, Layers, Palette, ScrollText, Settings,
 } from 'lucide-react';
-import { formatDisplayDate } from '../dateFormat';
-import { formatActiveProfileSummary } from '../profiles';
-import { useTrackerStore } from '../store';
+import { formatDisplayDate } from '../core/dateFormat';
+import { formatActiveProfileSummary } from '../core/profiles';
+import { useTrackerStore } from '../state/store';
 import { AppearanceSettingsModal } from './settings/AppearanceSettingsModal';
 import { CategoriesSettingsModal } from './settings/CategoriesSettingsModal';
 import { DataResetModal } from './settings/DataResetModal';

@@ -6,8 +6,8 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, FileJson, Upload, X } from 'lucide-react';
-import { parseBulkTasksJson } from '../schema';
-import type { ParseResult, TaskItem, ValidationIssue } from '../types';
+import { parseBulkTasksJson } from '../core/schema';
+import type { ParseResult, TaskItem, ValidationIssue } from '../core/types';
 
 interface ImportJsonModalProps {
   readonly isOpen: boolean;

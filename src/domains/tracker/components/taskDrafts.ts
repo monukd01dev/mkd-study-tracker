@@ -3,7 +3,7 @@
  * Stores subtask durations in base-60 minutes and preserves unified timelineOrder.
  */
 
-import type { ResourceType, ScheduleType, SubtaskSection, TaskItem, TaskPriority, TimelineRef } from '../types';
+import type { ResourceType, ScheduleType, SubtaskSection, TaskItem, TaskPriority, TimelineRef } from '../core/types';
 
 export interface LinkDraft {
   id: number;

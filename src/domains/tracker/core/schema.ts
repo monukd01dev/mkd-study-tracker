@@ -6,8 +6,8 @@
 import { sanitizeBackgroundUrl } from './backgroundPresets';
 import { slugifyCategory } from './defaults';
 import { parseReadingProgress } from './profiles';
-import { type ImportedSubtaskBundle, parseSubtaskBundleJson, parseSubtaskSections } from './sections/sectionSchema';
-import { parseTimelineOrder } from './sections/timelineUtils';
+import { type ImportedSubtaskBundle, parseSubtaskBundleJson, parseSubtaskSections } from '../sections/sectionSchema';
+import { parseTimelineOrder } from '../sections/timelineUtils';
 import type { ParseResult, ResourceLink, ResourceType, ScheduleType, Subtask, TaskItem, TaskPriority, TrackerSnapshot, ValidationIssue } from './types';
 
 const RESOURCE_TYPES: ReadonlySet<string> = new Set(['video', 'article', 'playlist', 'repo', 'docs', 'other']);

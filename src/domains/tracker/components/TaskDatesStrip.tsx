@@ -4,8 +4,8 @@
  */
 
 import { AlertTriangle, Calendar, CheckCircle2 } from 'lucide-react';
-import { formatDisplayDate, getTaskDoneDate, isOverdueDate } from '../dateFormat';
-import type { DateFormatPreset, TaskItem } from '../types';
+import { formatDisplayDate, getTaskDoneDate, isOverdueDate } from '../core/dateFormat';
+import type { DateFormatPreset, TaskItem } from '../core/types';
 
 interface TaskDatesStripProps {
   readonly task: TaskItem;

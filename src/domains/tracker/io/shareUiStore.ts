@@ -4,7 +4,7 @@
 
 import { create } from 'zustand';
 import type { Checklist } from '../checklists/types';
-import type { TaskItem } from '../types';
+import type { TaskItem } from '../core/types';
 
 export type ShareTarget =
   | { readonly kind: 'task'; readonly item: TaskItem }
