@@ -6,6 +6,7 @@
 import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, domAnimation, LazyMotion, motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { BookOpen, ChevronDown, ChevronUp, FileJson, ListTodo, ListVideo, Plus, Sparkles } from 'lucide-react';
+import { CloudOverlays } from './domains/cloud/components/CloudOverlays';
 import { useAuthStore } from './domains/auth/state/useAuthStore';
 import { AppHeader } from './components/layout/AppHeader'; import { TaskFilterBar } from './components/layout/TaskFilterBar';
 import { StudyWorkspaceSwitch } from './domains/tracker/checklists/components/StudyWorkspaceSwitch'; import { FloatingSyncFab } from './domains/tracker/components/FloatingSyncFab';
@@ -16,7 +17,7 @@ import type { AppView, DeletedTask, ReadingFormat, ReadingStatus, TaskFilter, Ta
 import { partitionTasksBySchedule } from './domains/tracker/insights/heroInsights'; import { useShareUiStore } from './domains/tracker/io/shareUiStore';
 import { filterBooksByQuery, filterTasksByQuery, sortTasksCompletedLast } from './domains/tracker/state/taskOrdering'; import { readToken } from './domains/tracker/sync/tokenVault';
 import {
-  LazyAddBookModal, LazyAddTaskModal, LazyAuthModal, LazyBookDetailModal, LazyCategoryBoardView, LazyChecklistWorkspace, LazyDeleteTaskDialog,
+  LazyAddBookModal, LazyAddTaskModal, LazyBookDetailModal, LazyCategoryBoardView, LazyChecklistWorkspace, LazyDeleteTaskDialog,
   LazyEditBookModal, LazyImportBooksJsonModal, LazyImportJsonModal, LazyPlaylistImportModal, LazyQuickImportItemModal,
   LazySettingsView, LazyShareItemModal, LazySubtaskJsonImportModal, LazySyncConflictModal, LazyTaskDetailModal, LazyTrashBinView, LazyUpcomingSection,
 } from './domains/tracker/ui/lazyViews';
@@ -27,7 +28,6 @@ export function App() {
   const { theme, toggleTheme } = useTheme();
   const reduceMotion = useReducedMotion();
   const shareTarget = useShareUiStore((s) => s.target);
-  const authModalOpen = useAuthStore((s) => s.authModalOpen);
   const initAuthListener = useAuthStore((s) => s.initAuthListener);
   const {
     tasks, checklists, deletedChecklists, activeStudyTab, setActiveStudyTab, deletedTasks, categories, profiles, activeProfileIds, neonAccent, headerMottos, mottoRotationMode, mottoIntervalMinutes, activeMottoIndex,
@@ -105,7 +105,8 @@ export function App() {
         <div className="min-h-screen" style={{ backgroundColor: 'var(--bg-canvas)' }}>
           <AppHeader theme={theme} activeView={activeView} deletedCount={scopedDeletedCount} isHeroDateVisible={isHeroDateVisible} dateFormatPreset={dateFormatPreset} showNavClock={showNavClock} clock24h={clock24h} headerMottos={headerMottos} mottoRotationMode={mottoRotationMode} mottoIntervalMinutes={mottoIntervalMinutes} activeMottoIndex={activeMottoIndex} onSelectView={setActiveView} onToggleTheme={toggleTheme} onOpenAddModal={openAdd} onOpenImportModal={openImport} onOpenPlaylistModal={() => setIsPlaylistOpen(true)} />
           <main className="mx-auto w-full max-w-6xl px-4 py-7 pb-24 sm:px-6 lg:px-8">
-            <Suspense fallback={null}>
+            <CloudOverlays />
+          <Suspense fallback={null}>
               <AnimatePresence mode="wait">
                 {activeView === 'settings' ? (
                   <motion.div key="settings" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition}><LazySettingsView /></motion.div>
@@ -154,7 +155,7 @@ export function App() {
           </main>
 
           <FloatingSyncFab syncConfig={syncConfig} syncStatus={syncStatus} hasUnsyncedChanges={hasUnsyncedChanges} lastSyncError={lastSyncError} onPull={() => void syncPull()} onPush={() => void syncPush(false)} onOpenSettings={() => setActiveView('settings')} /><ToastBanner />
-          <SyncLoadingOverlay isOpen={isInitialPull} />
+          <SyncLoadingOverlay isOpen={isInitialPull} /><CloudOverlays />
           <Suspense fallback={null}>
             {conflictData && <LazySyncConflictModal conflict={conflictData} dateFormatPreset={dateFormatPreset} clock24h={clock24h} onResolve={(st) => void resolveConflict(st)} onDismiss={dismissConflict} />}
             {detailTask && (isReader ? <LazyBookDetailModal task={detailTask} timeFormat={timeFormat} onClose={() => setDetailTaskId(null)} onEditBook={(b) => setEditingBookId(b.id)} onRemoveTask={requestDelete} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} /> : <LazyTaskDetailModal task={detailTask} category={catMap.get(detailTask.categoryId)} timeFormat={timeFormat} dateFormatPreset={dateFormatPreset} onClose={() => setDetailTaskId(null)} onEditTask={openEditStudyTask} onOpenAppendSubtasks={setAppendTarget} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} />)}
@@ -167,7 +168,6 @@ export function App() {
             {isImportOpen && <LazyImportJsonModal isOpen onClose={() => setIsImportOpen(false)} onImport={importJsonTasks} />}
             {isQuickImportOpen && <LazyQuickImportItemModal isOpen onClose={() => setIsQuickImportOpen(false)} />}
             {shareTarget && <LazyShareItemModal />}
-            {authModalOpen && <LazyAuthModal />}
             {pendingDelete && <LazyDeleteTaskDialog task={pendingDelete.task} permanent={pendingDelete.permanent} onCancel={() => setPendingDelete(null)} onConfirm={confirmDelete} />}
           </Suspense>
         </div>

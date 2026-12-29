@@ -67,6 +67,7 @@ export function useAuthForm() {
       setAuthenticatedUser(res.data);
       showToast(AUTH_VIEW_COPY.login.successMessage, { tone: 'success' });
       closeAuthModal();
+      void import('../../cloud/hooks/usePostLoginMigration').then((m) => m.triggerPostLoginCheck(res.data));
       return;
     }
 
@@ -81,6 +82,7 @@ export function useAuthForm() {
       setAuthenticatedUser(res.data);
       showToast(AUTH_VIEW_COPY.signup.successMessage, { tone: 'success' });
       closeAuthModal();
+      void import('../../cloud/hooks/usePostLoginMigration').then((m) => m.triggerPostLoginCheck(res.data));
       return;
     }
 
@@ -107,6 +109,7 @@ export function useAuthForm() {
     setAuthenticatedUser(res.data);
     showToast(AUTH_VIEW_COPY.login.successMessage, { tone: 'success' });
     closeAuthModal();
+    void import('../../cloud/hooks/usePostLoginMigration').then((m) => m.triggerPostLoginCheck(res.data));
   }, [isConfigured, isSubmitting, isGooglePending, setAuthenticatedUser, showToast, closeAuthModal]);
 
   return {

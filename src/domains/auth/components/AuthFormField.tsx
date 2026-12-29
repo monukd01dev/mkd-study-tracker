@@ -3,8 +3,10 @@
  * and inline validation message (zero hardcoded copy).
  */
 
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { Eye, EyeOff } from 'lucide-react';
 import { AUTH_ACTIONS_COPY } from '../config/authCopy';
+import { getErrorMotion } from '../config/authMotion';
 
 interface AuthFormFieldProps {
   readonly id: string;
@@ -25,6 +27,7 @@ export function AuthFormField({
   id, label, type, value, placeholder, autoComplete, error, disabled = false,
   showPasswordToggle = false, isPasswordVisible = false, onTogglePassword, onChange,
 }: AuthFormFieldProps) {
+  const reduceMotion = useReducedMotion();
   const inputType = showPasswordToggle ? (isPasswordVisible ? 'text' : 'password') : type;
   const errId = `${id}-error`;
 
@@ -59,11 +62,13 @@ export function AuthFormField({
           </button>
         )}
       </div>
-      {error && (
-        <p id={errId} role="alert" className="text-xs font-medium" style={{ color: 'var(--oled-danger)' }}>
-          {error}
-        </p>
-      )}
+      <AnimatePresence initial={false}>
+        {error && (
+          <m.p id={errId} role="alert" {...getErrorMotion(reduceMotion)} className="text-xs font-medium" style={{ color: 'var(--oled-danger)' }}>
+            {error}
+          </m.p>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

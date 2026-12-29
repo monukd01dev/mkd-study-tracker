@@ -1,9 +1,11 @@
 /**
  * Accessible 3-way segmented Sync Mode selector: Local Only | GitHub Gist | Cloud Account.
- * Active state uses --accent / --accent-fg for automatic WCAG contrast across all 4 themes.
+ * Uses a smooth sliding layoutId pill indicator honoring prefers-reduced-motion.
  */
 
+import { motion, useReducedMotion } from 'framer-motion';
 import { Cloud, HardDrive, Lock } from 'lucide-react';
+import { getPillTransition } from '../../auth/config/authMotion';
 import { CLOUD_SYNC_LABELS, CLOUD_SYNC_MODES } from '../config/cloudSyncCopy';
 import type { SyncMode } from '../state/useCloudSyncStore';
 
@@ -19,6 +21,8 @@ const MODE_OPTIONS: readonly { id: SyncMode; Icon: typeof HardDrive }[] = [
 ];
 
 export function SyncModeSelector({ value, onChange }: SyncModeSelectorProps) {
+  const reduceMotion = useReducedMotion();
+
   return (
     <div
       role="radiogroup"
@@ -35,13 +39,22 @@ export function SyncModeSelector({ value, onChange }: SyncModeSelectorProps) {
             role="radio"
             aria-checked={active}
             onClick={() => onChange(id)}
-            className={`flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
-              active ? 'button' : 'text-shy hover:bg-[var(--bg-mist-hover)] hover:text-[var(--text-primary)]'
+            className={`relative flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+              active ? '' : 'text-shy hover:text-[var(--text-primary)]'
             }`}
-            style={active ? { boxShadow: 'none' } : undefined}
+            style={active ? { color: 'var(--accent-fg)' } : undefined}
           >
-            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{CLOUD_SYNC_MODES[id].shortLabel}</span>
+            {active && (
+              <motion.span
+                layoutId="sync-mode-pill"
+                transition={getPillTransition(reduceMotion)}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-lg"
+                style={{ backgroundColor: 'var(--accent)' }}
+              />
+            )}
+            <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="relative z-10">{CLOUD_SYNC_MODES[id].shortLabel}</span>
           </button>
         );
       })}

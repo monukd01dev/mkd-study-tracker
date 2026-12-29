@@ -3,7 +3,9 @@
  * Pure JSX calling useCloudSync() — includes 900 KB size bar and pull overwrite guard.
  */
 
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { AlertCircle, CloudDownload, CloudUpload, Loader2, LogIn, RefreshCw, ShieldAlert } from 'lucide-react';
+import { getErrorMotion } from '../../auth/config/authMotion';
 import { formatDisplayDate, formatDisplayTime } from '../../tracker/core/dateFormat';
 import { useTrackerStore } from '../../tracker/state/store';
 import { useAuthStore } from '../../auth/state/useAuthStore';
@@ -11,6 +13,7 @@ import { CLOUD_SYNC_ACTIONS, CLOUD_SYNC_LABELS } from '../config/cloudSyncCopy';
 import { bytesToKb, CLOUD_MAX_KB, useCloudSync } from '../hooks/useCloudSync';
 
 export function FirebaseSyncCard() {
+  const reduceMotion = useReducedMotion();
   const isConfigured = useAuthStore((s) => s.isConfigured);
   const dateFormatPreset = useTrackerStore((s) => s.dateFormatPreset);
   const clock24h = useTrackerStore((s) => s.clock24h);
@@ -69,33 +72,39 @@ export function FirebaseSyncCard() {
         <div className="h-2 w-full overflow-hidden rounded-full border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
           <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${sizePct}%`, backgroundColor: barColor }} />
         </div>
-        {overLimit && (
-          <p role="alert" className="flex items-start gap-1.5 text-[11px] font-medium" style={{ color: 'var(--oled-danger)' }}>
-            <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{CLOUD_SYNC_LABELS.sizeExceededHint}</span>
-          </p>
-        )}
+        <AnimatePresence initial={false}>
+          {overLimit && (
+            <m.p role="alert" {...getErrorMotion(reduceMotion)} className="flex items-start gap-1.5 text-[11px] font-medium" style={{ color: 'var(--oled-danger)' }}>
+              <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{CLOUD_SYNC_LABELS.sizeExceededHint}</span>
+            </m.p>
+          )}
+        </AnimatePresence>
       </div>
 
-      {lastError && (
-        <div role="alert" className="flex items-start gap-2 rounded-lg border p-2.5 text-xs font-medium" style={{ borderColor: 'color-mix(in srgb, var(--oled-danger) 40%, var(--border-subtle))', color: 'var(--oled-danger)' }}>
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{lastError}</span>
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {lastError && (
+          <m.div role="alert" {...getErrorMotion(reduceMotion)} className="flex items-start gap-2 rounded-lg border p-2.5 text-xs font-medium" style={{ borderColor: 'color-mix(in srgb, var(--oled-danger) 40%, var(--border-subtle))', color: 'var(--oled-danger)' }}>
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{lastError}</span>
+          </m.div>
+        )}
+      </AnimatePresence>
 
-      {confirmPullOpen && (
-        <div role="alertdialog" aria-label={CLOUD_SYNC_LABELS.pullConfirmTitle} className="space-y-2.5 rounded-lg border p-3 text-xs" style={{ borderColor: 'color-mix(in srgb, var(--oled-gold) 45%, var(--border-subtle))', backgroundColor: 'var(--bg-surface)' }}>
-          <p className="heading-ink font-semibold">{CLOUD_SYNC_LABELS.pullConfirmTitle}</p>
-          <p className="text-shy">{CLOUD_SYNC_LABELS.pullConfirmBody}</p>
-          <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" onClick={cancelPull} className="button button--ghost min-h-9 px-3 py-1 text-xs">{CLOUD_SYNC_ACTIONS.cancelPull}</button>
-            <button type="button" disabled={busy} onClick={() => void confirmPull()} className="button min-h-9 px-3 py-1 text-xs" style={{ backgroundColor: 'var(--oled-gold)', color: 'var(--gold-fg)', boxShadow: 'none' }}>
-              {CLOUD_SYNC_ACTIONS.confirmPull}
-            </button>
-          </div>
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {confirmPullOpen && (
+          <m.div role="alertdialog" aria-label={CLOUD_SYNC_LABELS.pullConfirmTitle} {...getErrorMotion(reduceMotion)} className="space-y-2.5 rounded-lg border p-3 text-xs" style={{ borderColor: 'color-mix(in srgb, var(--oled-gold) 45%, var(--border-subtle))', backgroundColor: 'var(--bg-surface)' }}>
+            <p className="heading-ink font-semibold">{CLOUD_SYNC_LABELS.pullConfirmTitle}</p>
+            <p className="text-shy">{CLOUD_SYNC_LABELS.pullConfirmBody}</p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={cancelPull} className="button button--ghost min-h-9 px-3 py-1 text-xs">{CLOUD_SYNC_ACTIONS.cancelPull}</button>
+              <button type="button" disabled={busy} onClick={() => void confirmPull()} className="button min-h-9 px-3 py-1 text-xs" style={{ backgroundColor: 'var(--oled-gold)', color: 'var(--gold-fg)', boxShadow: 'none' }}>
+                {CLOUD_SYNC_ACTIONS.confirmPull}
+              </button>
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" disabled={busy || overLimit} onClick={() => void handlePush()} className="button min-h-10 flex-1 text-xs disabled:cursor-not-allowed disabled:opacity-50">
