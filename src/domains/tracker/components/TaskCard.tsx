@@ -12,7 +12,7 @@ import { ExternalLink, Flag, GripVertical, ListChecks, Pencil, Share2, Trash2, U
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
 import { sanitizeBackgroundUrl } from '../backgroundPresets';
 import { useShareUiStore } from '../io/shareUiStore';
-import { computeTaskHours, formatDuration } from '../metrics';
+import { computeTaskHours, formatDuration } from '../insights/metrics';
 import { computeReadingPercent, isReadingTask } from '../profiles';
 import { useTrackerStore } from '../store';
 import type { Category, DateFormatPreset, TaskItem, TaskPriority, TimeFormat } from '../types';

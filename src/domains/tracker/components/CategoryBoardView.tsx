@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronDown, ChevronUp, FolderKanban, LayoutGrid, List } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
-import { computeTaskHours, formatDuration } from '../metrics';
+import { computeTaskHours, formatDuration } from '../insights/metrics';
 import { filterCategoriesByMode } from '../profiles';
 import { isTaskCompleted, sortTasksCompletedLast } from '../taskOrdering';
 import type { AppMode, Category, DateFormatPreset, TaskItem, TaskLayoutMode, TimeFormat } from '../types';

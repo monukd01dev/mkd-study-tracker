@@ -2,7 +2,7 @@
  * Subtasks & Sections JSON import modal delegating to the shared JsonPromptImportModal.
  */
 
-import { formatDuration } from '../metrics';
+import { formatDuration } from '../insights/metrics';
 import { parseSubtasksAndSectionsJson } from '../schema';
 import { countSections, flattenSectionSubtasks } from '../sections/sectionUtils';
 import { useTrackerStore } from '../store';

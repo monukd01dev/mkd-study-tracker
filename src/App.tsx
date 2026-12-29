@@ -21,7 +21,7 @@ import { SettingsView } from './domains/tracker/components/SettingsView'; import
 import { SyncConflictModal } from './domains/tracker/components/SyncConflictModal'; import { SyncLoadingOverlay } from './domains/tracker/components/SyncLoadingOverlay';
 import { TaskDetailModal } from './domains/tracker/components/TaskDetailModal'; import { ToastBanner } from './domains/tracker/components/ToastBanner';
 import { TrashBinView } from './domains/tracker/components/TrashBinView'; import { UpcomingSection } from './domains/tracker/components/UpcomingSection';
-import { contrastTextForHex, hexToRgbString } from './domains/tracker/defaults'; import { partitionTasksBySchedule } from './domains/tracker/heroInsights';
+import { contrastTextForHex, hexToRgbString } from './domains/tracker/defaults'; import { partitionTasksBySchedule } from './domains/tracker/insights/heroInsights';
 import { filterCategoriesByMode, filterTasksByProfiles, getActiveAppMode, isReadingTask } from './domains/tracker/profiles'; import { useTrackerStore } from './domains/tracker/store';
 import { readToken } from './domains/tracker/sync/tokenVault';
 import { filterBooksByQuery, filterTasksByQuery, sortTasksCompletedLast } from './domains/tracker/taskOrdering';

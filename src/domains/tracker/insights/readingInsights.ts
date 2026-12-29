@@ -2,8 +2,8 @@
  * Pure Book Reader analytics, view-mode detection, and daily page-log helpers.
  */
 
-import { DEFAULT_PROFILE_ID, isReadingTask, type Profile } from './profiles';
-import type { TaskItem } from './types';
+import { DEFAULT_PROFILE_ID, isReadingTask, type Profile } from '../profiles';
+import type { TaskItem } from '../types';
 
 export type ProfileViewMode = 'study' | 'reading' | 'mixed';
 

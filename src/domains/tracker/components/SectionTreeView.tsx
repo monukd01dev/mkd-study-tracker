@@ -12,7 +12,7 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ChevronsDownUp, ChevronsUpDown, Folder, GripVertical } from 'lucide-react';
 import { useVisibleWindow } from '../../../hooks/useVisibleWindow';
-import { formatDuration } from '../metrics';
+import { formatDuration } from '../insights/metrics';
 import { computeSectionStats, flattenSectionSubtasks } from '../sections/sectionUtils';
 import { useTrackerStore } from '../store';
 import { buildTimelineEntries } from '../sections/timelineUtils';

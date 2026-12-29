@@ -3,11 +3,11 @@
  * revision queues, upcoming task sorting, heatmaps, and streaks.
  */
 
-import { flattenSectionSubtasks } from './sections/sectionUtils';
+import { flattenSectionSubtasks } from '../sections/sectionUtils';
 import type {
   DailyHeatmap, DailyInsight, HeatmapIntensity,
   RevisionQueueItem, TaskHoursBreakdown, TaskItem, TaskPriority, TimeFormat,
-} from './types';
+} from '../types';
 
 export const PRIORITY_RANK: Readonly<Record<TaskPriority, number>> = { urgent: 0, high: 1, medium: 2, low: 3 };
 const round2 = (value: number): number => Math.round(value * 100) / 100;

@@ -3,7 +3,7 @@
  * paired with a horizontal stacked category and revision-debt breakdown bar.
  */
 
-import { formatDuration } from '../../metrics';
+import { formatDuration } from '../../insights/metrics';
 import type { TimeFormat } from '../../types';
 
 interface BarPoint {

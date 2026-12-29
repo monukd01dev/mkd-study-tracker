@@ -7,8 +7,8 @@ import { ActivityCalendar } from 'react-activity-calendar';
 import type { ThemeMode } from '../../../../hooks/useTheme';
 import { formatDisplayDate } from '../../dateFormat';
 import { hexToRgbString } from '../../defaults';
-import { formatDuration } from '../../metrics';
-import type { HeatmapMetric, RollingYearHeatmap } from '../../rollingYearHeatmap';
+import { formatDuration } from '../../insights/metrics';
+import type { HeatmapMetric, RollingYearHeatmap } from '../../insights/rollingYearHeatmap';
 import type { DateFormatPreset, TimeFormat } from '../../types';
 
 interface StreakHeatmapViewProps {

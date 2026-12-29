@@ -11,7 +11,7 @@ import { BookOpen, GripVertical, Headphones, Share2, Tablet } from 'lucide-react
 import { sanitizeBackgroundUrl } from '../backgroundPresets';
 import { useShareUiStore } from '../io/shareUiStore';
 import { computeReadingPercent } from '../profiles';
-import { resolveBookStatus } from '../readingInsights';
+import { resolveBookStatus } from '../insights/readingInsights';
 import type { Category, TaskItem } from '../types';
 import { TaskCardBackdrop } from './TaskCardBackdrop';
 

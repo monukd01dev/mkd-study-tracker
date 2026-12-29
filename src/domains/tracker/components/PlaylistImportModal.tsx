@@ -14,7 +14,7 @@ import type { ParseResult, TaskItem } from '../types';
 import {
   buildPlaylistFromPastedJson, buildStarterPlaylistTask, fetchYoutubePlaylistViaApi,
   fetchYoutubePlaylistViaRelay, readYoutubeApiKey, saveYoutubeApiKey,
-} from '../youtubePlaylist';
+} from '../youtube/youtubePlaylist';
 
 interface PlaylistImportModalProps {
   readonly isOpen: boolean;

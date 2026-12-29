@@ -3,7 +3,7 @@
  * and mode-scoped search & filter helpers.
  */
 
-import { resolveBookStatus } from './readingInsights';
+import { resolveBookStatus } from './insights/readingInsights';
 import type { Category, ReadingFormat, ReadingStatus, TaskFilter, TaskItem, TaskPriority } from './types';
 
 export interface TaskQueryFilters {

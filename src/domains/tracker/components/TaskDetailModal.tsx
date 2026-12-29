@@ -9,7 +9,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ExternalLink, Flag, Pencil, Share2, User, X } from 'lucide-react';
 import { sanitizeBackgroundUrl } from '../backgroundPresets';
 import { useShareUiStore } from '../io/shareUiStore';
-import { computeTaskHours, formatDuration } from '../metrics';
+import { computeTaskHours, formatDuration } from '../insights/metrics';
 import { computeReadingPercent, isReadingTask } from '../profiles';
 import { flattenSectionSubtasks } from '../sections/sectionUtils';
 import { useTrackerStore } from '../store';

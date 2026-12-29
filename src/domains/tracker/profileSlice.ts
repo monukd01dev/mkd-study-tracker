@@ -9,7 +9,7 @@ import {
   DEFAULT_PROFILE_ID, DEFAULT_PROFILES, getProfileMode, normalizeActiveProfileIds,
   type DurationUnit, type Profile, type ProfileTemplate,
 } from './profiles';
-import { localDayKey } from './readingInsights';
+import { localDayKey } from './insights/readingInsights';
 import type { TrackerState } from './store';
 import type { AppMode, ReadingProgress } from './types';
 

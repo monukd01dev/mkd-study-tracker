@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, Copy, Sparkles, X } from 'lucide-react';
 import { copyToClipboard } from '../clipboard';
-import { formatDuration } from '../metrics';
+import { formatDuration } from '../insights/metrics';
 import { parseSubtasksAndSectionsJson } from '../schema';
 import { countSections, flattenSectionSubtasks } from '../sections/sectionUtils';
 import { useTrackerStore } from '../store';

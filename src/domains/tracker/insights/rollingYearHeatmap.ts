@@ -4,7 +4,7 @@
  */
 
 import type { Activity } from 'react-activity-calendar';
-import type { Subtask, TaskItem } from './types';
+import type { Subtask, TaskItem } from '../types';
 
 export type HeatmapMetric = 'all' | 'minutes' | 'pages';
 

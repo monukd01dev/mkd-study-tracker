@@ -3,7 +3,7 @@
  * minute goal and KPI cards for completed time, queue remaining, and revisions.
  */
 
-import { formatDuration } from '../../metrics';
+import { formatDuration } from '../../insights/metrics';
 import type { TimeFormat } from '../../types';
 
 interface DailyInsightViewProps {
