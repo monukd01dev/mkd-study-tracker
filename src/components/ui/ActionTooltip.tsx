@@ -64,7 +64,7 @@ export function ActionTooltip({ label, children, disabled = false }: ActionToolt
           ref={tipRef}
           id={tooltipId}
           role="tooltip"
-          className="heading-ink pointer-events-none fixed z-[60] whitespace-nowrap rounded-md border px-2.5 py-1 text-[11px] font-semibold shadow-xl"
+          className="heading-ink pointer-events-none fixed z-[70] whitespace-nowrap rounded-md border px-2.5 py-1 text-[11px] font-semibold shadow-xl"
           style={{
             top: pos.top, left: pos.left, maxWidth: 'calc(100vw - 24px)',
             opacity: pos.ready ? 1 : 0,

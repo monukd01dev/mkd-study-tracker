@@ -6,8 +6,9 @@
 
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ExternalLink, Flag, Pencil, User, X } from 'lucide-react';
+import { ExternalLink, Flag, Pencil, Share2, User, X } from 'lucide-react';
 import { sanitizeBackgroundUrl } from '../backgroundPresets';
+import { useShareUiStore } from '../io/shareUiStore';
 import { computeTaskHours, formatDuration } from '../metrics';
 import { computeReadingPercent, isReadingTask } from '../profiles';
 import { flattenSectionSubtasks } from '../sectionUtils';
@@ -127,10 +128,15 @@ export function TaskDetailModal({
 
             {/* Footer */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t px-6 py-4" style={BORDER}>
-              <button type="button" onClick={() => onToggleRevision(task.id)} className="button button--ghost text-xs">
-                <Flag className={`h-3.5 w-3.5 ${task.needsRevision ? 'accent-gold' : ''}`} aria-hidden="true" />
-                <span>{task.needsRevision ? 'Clear Revision Flag' : 'Flag for Revision'}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => onToggleRevision(task.id)} className="button button--ghost text-xs">
+                  <Flag className={`h-3.5 w-3.5 ${task.needsRevision ? 'accent-gold' : ''}`} aria-hidden="true" />
+                  <span>{task.needsRevision ? 'Clear Revision Flag' : 'Flag for Revision'}</span>
+                </button>
+                <button type="button" onClick={() => useShareUiStore.getState().openShare({ kind: 'task', item: task })} aria-label="Share" className="button button--ghost text-xs">
+                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" /><span>Share</span>
+                </button>
+              </div>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={onClose} className="button button--ghost text-xs">Close</button>
                 <button type="button" onClick={() => { onClose(); onEditTask(task); }} className="button text-xs">

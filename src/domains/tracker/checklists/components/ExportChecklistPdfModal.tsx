@@ -51,7 +51,7 @@ export function ExportChecklistPdfModal({ checklist, onClose }: ExportChecklistP
   return (
     <AnimatePresence>
       {checklist && (
-        <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduceMotion ? undefined : { opacity: 0 }} transition={anim} onClick={onClose} className="fixed inset-0 z-[80] flex items-center justify-center p-4 backdrop-blur-xs" style={{ backgroundColor: 'var(--oled-backdrop)' }}>
+        <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduceMotion ? undefined : { opacity: 0 }} transition={anim} onClick={onClose} className="fixed inset-0 z-[60] flex items-center justify-center p-4 backdrop-blur-xs" style={{ backgroundColor: 'var(--oled-backdrop)' }}>
           <motion.div role="dialog" aria-modal="true" aria-label="Export checklist PDF" onClick={(e) => e.stopPropagation()} initial={reduceMotion ? false : { opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduceMotion ? undefined : { opacity: 0, y: 6, scale: 0.98 }} transition={anim} className="card card--flush w-full max-w-md overflow-hidden">
             <div className="flex items-center justify-between gap-3 border-b px-5 py-4" style={BORDER}>
               <div className="min-w-0">

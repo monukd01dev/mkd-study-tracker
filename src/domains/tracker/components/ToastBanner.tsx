@@ -1,9 +1,11 @@
 /**
- * Floating profile-aware toast notification banner.
- * Auto-dismisses after 4.5s and respects prefers-reduced-motion.
+ * Global floating profile-aware toast notification banner.
+ * Rendered via createPortal to document.body at z-[100] so it always stays crisp
+ * and unblurred above all modals, backdrops, and floating portal menus.
  */
 
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { useTrackerStore } from '../store';
@@ -19,6 +21,8 @@ export function ToastBanner() {
     return () => window.clearTimeout(id);
   }, [toast, dismissToast]);
 
+  if (typeof document === 'undefined') return null;
+
   const accentColor = toast?.tone === 'error'
     ? 'var(--oled-danger)'
     : toast?.tone === 'warning'
@@ -33,19 +37,21 @@ export function ToastBanner() {
       ? Info
       : CheckCircle2;
 
-  return (
-    <div className="pointer-events-none fixed bottom-5 left-5 right-20 z-50 flex justify-start sm:right-auto sm:max-w-md">
+  return createPortal(
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed bottom-4 left-4 right-4 z-[100] flex justify-center sm:bottom-5 sm:left-5 sm:right-auto sm:max-w-md sm:justify-start"
+    >
       <AnimatePresence mode="wait">
         {toast && (
           <motion.div
             key={toast.id}
             role="status"
-            aria-live="polite"
             initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.97 }}
             transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-auto flex w-full items-start gap-2.5 rounded-xl border px-3.5 py-2.5 shadow-2xl backdrop-blur-sm"
+            className="pointer-events-auto flex w-full items-start gap-2.5 rounded-xl border px-3.5 py-2.5 shadow-2xl"
             style={{ backgroundColor: 'var(--oled-surface)', borderColor: accentColor }}
           >
             <Icon className="mt-0.5 h-4 w-4 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
@@ -68,6 +74,7 @@ export function ToastBanner() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </div>,
+    document.body,
   );
 }

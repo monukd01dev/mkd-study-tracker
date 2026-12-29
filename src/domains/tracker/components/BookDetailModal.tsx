@@ -5,8 +5,9 @@
 
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { BookOpen, Pencil, Trash2, X } from 'lucide-react';
+import { BookOpen, Pencil, Share2, Trash2, X } from 'lucide-react';
 import { sanitizeBackgroundUrl } from '../backgroundPresets';
+import { useShareUiStore } from '../io/shareUiStore';
 import { computeReadingPercent } from '../profiles';
 import { resolveBookStatus } from '../readingInsights';
 import { useTrackerStore } from '../store';
@@ -144,9 +145,14 @@ export function BookDetailModal({
 
             {/* Footer */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t px-6 py-4" style={BORDER}>
-              <button type="button" onClick={() => { onClose(); onRemoveTask(task.id); }} className="button button--ghost text-xs">
-                <Trash2 className="h-3.5 w-3.5" style={{ color: 'var(--oled-danger)' }} aria-hidden="true" /><span>Delete</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => { onClose(); onRemoveTask(task.id); }} className="button button--ghost text-xs">
+                  <Trash2 className="h-3.5 w-3.5" style={{ color: 'var(--oled-danger)' }} aria-hidden="true" /><span>Delete</span>
+                </button>
+                <button type="button" onClick={() => useShareUiStore.getState().openShare({ kind: 'book', item: task })} aria-label="Share" className="button button--ghost text-xs">
+                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" /><span>Share</span>
+                </button>
+              </div>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={onClose} className="button button--ghost text-xs">Close</button>
                 <button type="button" onClick={() => { onClose(); onEditBook(task); }} className="button text-xs"><Pencil className="h-3.5 w-3.5" aria-hidden="true" /><span>Edit Book</span></button>

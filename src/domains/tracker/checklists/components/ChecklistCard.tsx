@@ -4,8 +4,9 @@
  */
 
 import { memo, useState } from 'react';
-import { FileDown, ListChecks, Pencil, Trash2 } from 'lucide-react';
+import { FileDown, ListChecks, Pencil, Share2, Trash2 } from 'lucide-react';
 import { ActionTooltip } from '../../../../components/ui/ActionTooltip';
+import { useShareUiStore } from '../../io/shareUiStore';
 import { countChecklistStats } from '../schema';
 import type { Checklist } from '../types';
 
@@ -72,6 +73,11 @@ export const ChecklistCard = memo(function ChecklistCard({
             </div>
           ) : (
             <>
+              <ActionTooltip label="Share">
+                <button type="button" onClick={() => useShareUiStore.getState().openShare({ kind: 'checklist', item: checklist })} aria-label={`Share ${checklist.title}`} className="button button--ghost button--icon">
+                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </ActionTooltip>
               <ActionTooltip label="Export PDF">
                 <button type="button" onClick={() => onExportPdf(checklist)} aria-label={`Export ${checklist.title} to PDF`} className="button button--ghost button--icon">
                   <FileDown className="accent-blue h-3.5 w-3.5" aria-hidden="true" />

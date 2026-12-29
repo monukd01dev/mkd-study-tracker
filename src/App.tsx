@@ -15,6 +15,7 @@ import { SubtaskJsonImportModal } from './domains/tracker/components/SubtaskJson
 import { CategoryBoardView } from './domains/tracker/components/CategoryBoardView'; import { DeleteTaskDialog } from './domains/tracker/components/DeleteTaskDialog';
 import { EditBookModal } from './domains/tracker/components/EditBookModal'; import { FloatingSyncFab } from './domains/tracker/components/FloatingSyncFab';
 import { ImportBooksJsonModal } from './domains/tracker/components/ImportBooksJsonModal'; import { ImportJsonModal } from './domains/tracker/components/ImportJsonModal';
+import { QuickImportItemModal } from './domains/tracker/io/QuickImportItemModal'; import { ShareItemModal } from './domains/tracker/io/ShareItemModal';
 import { HeroInsightsPane } from './domains/tracker/components/insights/HeroInsightsPane'; import { PlaylistImportModal } from './domains/tracker/components/PlaylistImportModal';
 import { SettingsView } from './domains/tracker/components/SettingsView'; import { SortableTaskGrid } from './domains/tracker/components/SortableTaskGrid';
 import { SyncConflictModal } from './domains/tracker/components/SyncConflictModal'; import { SyncLoadingOverlay } from './domains/tracker/components/SyncLoadingOverlay';
@@ -50,7 +51,7 @@ export function App() {
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null); const [appendTarget, setAppendTarget] = useState<TaskItem | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ task: TaskItem; permanent: boolean } | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false); const [isImportBooksOpen, setIsImportBooksOpen] = useState(false);
-  const [isPlaylistOpen, setIsPlaylistOpen] = useState(false); const [showOffDay, setShowOffDay] = useState(false);
+  const [isPlaylistOpen, setIsPlaylistOpen] = useState(false); const [showOffDay, setShowOffDay] = useState(false); const [isQuickImportOpen, setIsQuickImportOpen] = useState(false);
   const [isInitialPull, setIsInitialPull] = useState(false); const didAutoPullRef = useRef(false);
   const isHeroDateVisible = useHeroVisibility(activeView === 'tasks');
 
@@ -99,7 +100,7 @@ export function App() {
   const confirmDelete = (taskId: string) => { if (pendingDelete?.permanent) deleteTaskPermanently(taskId); else removeTask(taskId); setPendingDelete(null); };
 
   const openAdd = () => { if (isReader) setIsAddBookOpen(true); else { setEditingTaskId(null); setIsTaskModalOpen(true); } };
-  const openImport = () => { if (isReader) setIsImportBooksOpen(true); else setIsImportOpen(true); };
+  const openImport = () => setIsQuickImportOpen(true);
   const openEditStudyTask = (task: TaskItem) => { if (isReadingTask(task, profiles)) setEditingBookId(task.id); else { setEditingTaskId(task.id); setIsTaskModalOpen(true); } };
   const activeProfileId = activeProfileIds[0] ?? '';
   const contextLabel = isReader ? 'Bookshelf' : activeBucket === 'all' ? 'All Tasks' : `${isAuto ? 'Auto: ' : ''}${activeBucket === 'weekend' ? 'Weekend Mode' : 'Weekday Mode'}`;
@@ -168,6 +169,7 @@ export function App() {
         <PlaylistImportModal isOpen={isPlaylistOpen} onClose={() => setIsPlaylistOpen(false)} onAddTask={addTask} />
         <SubtaskJsonImportModal task={appendTarget} timeFormat={timeFormat} onClose={() => setAppendTarget(null)} />
         <ImportJsonModal isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} onImport={importJsonTasks} />
+        <QuickImportItemModal isOpen={isQuickImportOpen} onClose={() => setIsQuickImportOpen(false)} /><ShareItemModal />
         <DeleteTaskDialog task={pendingDelete?.task ?? null} permanent={pendingDelete?.permanent} onCancel={() => setPendingDelete(null)} onConfirm={confirmDelete} />
       </div>
     </MotionConfig>

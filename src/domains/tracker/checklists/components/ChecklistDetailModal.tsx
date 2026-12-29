@@ -8,8 +8,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { closestCenter, DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ChevronsDownUp, ChevronsUpDown, FileDown, Pencil, RotateCcw, X } from 'lucide-react';
+import { ChevronsDownUp, ChevronsUpDown, FileDown, Pencil, RotateCcw, Share2, X } from 'lucide-react';
 import { useVisibleWindow } from '../../../../hooks/useVisibleWindow';
+import { useShareUiStore } from '../../io/shareUiStore';
 import { getProfileName } from '../../profileGuards';
 import { resolveMoveTargets } from '../../sections/sectionMath';
 import { useTrackerStore } from '../../store';
@@ -112,7 +113,10 @@ export function ChecklistDetailModal({ checklist, onClose, onEdit, onExportPdf }
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t px-6 py-4" style={BORDER}>
-              <button type="button" onClick={() => onExportPdf(checklist)} className="button button--ghost text-xs"><FileDown className="accent-blue h-3.5 w-3.5" aria-hidden="true" /><span>Export PDF</span></button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => onExportPdf(checklist)} className="button button--ghost text-xs"><FileDown className="accent-blue h-3.5 w-3.5" aria-hidden="true" /><span>Export PDF</span></button>
+                <button type="button" onClick={() => useShareUiStore.getState().openShare({ kind: 'checklist', item: checklist })} aria-label="Share" className="button button--ghost text-xs"><Share2 className="h-3.5 w-3.5" aria-hidden="true" /><span>Share</span></button>
+              </div>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={onClose} className="button button--ghost text-xs">Close</button>
                 <button type="button" onClick={() => { onClose(); onEdit(checklist); }} className="button text-xs"><Pencil className="h-3.5 w-3.5" aria-hidden="true" /><span>Edit</span></button>

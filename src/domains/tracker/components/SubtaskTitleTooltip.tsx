@@ -72,7 +72,7 @@ export function SubtaskTitleTooltip({ title, completed }: SubtaskTitleTooltipPro
           ref={tipRef}
           id={tooltipId}
           role="tooltip"
-          className="heading-ink pointer-events-none fixed z-[60] rounded-lg border px-3 py-1.5 text-xs font-medium shadow-xl break-words"
+          className="heading-ink pointer-events-none fixed z-[70] rounded-lg border px-3 py-1.5 text-xs font-medium shadow-xl break-words"
           style={{
             top: pos.top, left: pos.left, maxWidth: 'calc(100vw - 24px)',
             opacity: pos.ready ? 1 : 0,

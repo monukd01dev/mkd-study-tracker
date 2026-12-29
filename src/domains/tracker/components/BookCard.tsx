@@ -7,8 +7,9 @@ import { memo } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
-import { BookOpen, GripVertical, Headphones, Tablet } from 'lucide-react';
+import { BookOpen, GripVertical, Headphones, Share2, Tablet } from 'lucide-react';
 import { sanitizeBackgroundUrl } from '../backgroundPresets';
+import { useShareUiStore } from '../io/shareUiStore';
 import { computeReadingPercent } from '../profiles';
 import { resolveBookStatus } from '../readingInsights';
 import type { Category, TaskItem } from '../types';
@@ -89,16 +90,24 @@ export const BookCard = memo(function BookCard({ task, category, enableDrag = fa
         <span className="poster-chip inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide backdrop-blur-xs" style={{ borderColor: badge.color }}>
           <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: badge.color }} aria-hidden="true" />{badge.label}
         </span>
-        {enableDrag && (
+        <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
           <button
-            type="button" {...attributes} {...listeners}
-            onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
-            aria-label={`Reorder book ${task.title}`}
-            className="poster-chip cursor-grab touch-none rounded-md border p-1 opacity-75 hover:opacity-100 active:cursor-grabbing"
+            type="button" onClick={() => useShareUiStore.getState().openShare({ kind: 'book', item: task })}
+            aria-label={`Share ${task.title}`}
+            className="poster-chip cursor-pointer rounded-md border p-1 opacity-80 hover:opacity-100"
           >
-            <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
+            <Share2 className="h-3 w-3" aria-hidden="true" />
           </button>
-        )}
+          {enableDrag && (
+            <button
+              type="button" {...attributes} {...listeners}
+              aria-label={`Reorder book ${task.title}`}
+              className="poster-chip cursor-grab touch-none rounded-md border p-1 opacity-75 hover:opacity-100 active:cursor-grabbing"
+            >
+              <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Bottom Stack: Title + Author -> Chips -> Page X / Y Progress Bar */}

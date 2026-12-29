@@ -4,7 +4,8 @@
  */
 
 import { useMemo, useState } from 'react';
-import { ListChecks, Plus, Search, X } from 'lucide-react';
+import { FileJson, ListChecks, Plus, Search, X } from 'lucide-react';
+import { QuickImportItemModal } from '../../io/QuickImportItemModal';
 import { getProfileName } from '../../profileGuards';
 import { useTrackerStore } from '../../store';
 import type { Checklist } from '../types';
@@ -24,6 +25,7 @@ export function ChecklistWorkspace() {
   const [editOpen, setEditOpen] = useState(false);
   const [editing, setEditing] = useState<Checklist | null>(null);
   const [pdfTarget, setPdfTarget] = useState<Checklist | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   const scoped = useMemo(
     () => checklists.filter((c) => activeProfileIds.includes(c.profileId)),
@@ -67,10 +69,14 @@ export function ChecklistWorkspace() {
             </button>
           )}
         </div>
-        <button type="button" onClick={openCreate} className="button text-xs">
-          <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
-          <span>New Checklist</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button type="button" onClick={() => setImportOpen(true)} className="button button--ghost min-h-10 text-xs">
+            <FileJson className="accent-blue h-3.5 w-3.5" aria-hidden="true" /><span>Import JSON</span>
+          </button>
+          <button type="button" onClick={openCreate} className="button min-h-10 text-xs">
+            <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" /><span>New Checklist</span>
+          </button>
+        </div>
       </div>
 
       {scoped.length === 0 ? (
@@ -109,6 +115,7 @@ export function ChecklistWorkspace() {
       <ChecklistDetailModal checklist={detailChecklist} onClose={() => setDetailId(null)} onEdit={openEdit} onExportPdf={setPdfTarget} />
       <EditChecklistModal isOpen={editOpen} editingChecklist={editing} onClose={() => setEditOpen(false)} />
       <ExportChecklistPdfModal checklist={pdfTarget} onClose={() => setPdfTarget(null)} />
+      <QuickImportItemModal isOpen={importOpen} onClose={() => setImportOpen(false)} />
     </div>
   );
 }

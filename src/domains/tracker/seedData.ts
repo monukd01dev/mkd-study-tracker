@@ -5,7 +5,9 @@
 
 import { DEFAULT_HEADER_MOTTO } from './defaults';
 import { GITA_SHLOKAS } from './gitaShlokas';
+import { buildDemoChecklists, buildDemoSectionedTask } from './seedChecklists';
 import { buildSeedBooks } from './seedReadingData';
+import type { Checklist } from './checklists/types';
 import type { Category, ResourceLink, ScheduleType, Subtask, TaskItem, TaskPriority } from './types';
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
@@ -64,7 +66,7 @@ function buildHistorySubs(ref: Date, prefix: string, pairs: readonly [number, nu
 }
 
 export function buildDemoTrackerSeed(referenceDate: Date = new Date()): {
-  categories: Category[]; tasks: TaskItem[]; headerMottos: string[];
+  categories: Category[]; tasks: TaskItem[]; checklists: Checklist[]; headerMottos: string[];
 } {
   const categories: Category[] = [
     { id: 'frontend', name: 'Frontend', color: '#0080FF', mode: 'study' },
@@ -88,7 +90,7 @@ export function buildDemoTrackerSeed(referenceDate: Date = new Date()): {
   ]);
 
   const tasks: TaskItem[] = [
-    // Overdue incomplete high-urgency task (tests amber Overdue badge)
+    buildDemoSectionedTask(isoAt(referenceDate, 0), dayKey(referenceDate, -5), dayKey(referenceDate, 7)),
     mkTask(referenceDate, 'demo_overdue_auth', 'OAuth2 & Refresh Token Security Fix', 'backend', 'backend', 'urgent', 'weekday', [
       mkSub(referenceDate, 'demo_oa1', 'Token rotation flow audit', 45, { doneOffset: -2, url: 'https://oauth.net/2/' }),
       mkSub(referenceDate, 'demo_oa2', 'Implement HTTP-only cookie renewal and CSRF double-submit guard checks across edge routes', 75, { rev: true, revCount: 3, url: 'https://owasp.org' }),
@@ -171,6 +173,6 @@ export function buildDemoTrackerSeed(referenceDate: Date = new Date()): {
     GITA_SHLOKAS[4].devanagari,
   ];
 
-  return { categories, tasks, headerMottos };
+  return { categories, tasks, checklists: buildDemoChecklists(isoAt(referenceDate, 0)), headerMottos };
 }
 

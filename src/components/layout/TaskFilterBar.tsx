@@ -61,7 +61,7 @@ export function TaskFilterBar({
 
   return (
     <div
-      className="theme-surface sticky z-30 -mx-4 border-b px-4 py-2.5 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+      className="theme-surface sticky z-10 -mx-4 border-b px-4 py-2.5 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
       style={{ top: 'var(--app-header-h, 58px)', backgroundColor: 'var(--oled-black)', borderColor: 'var(--oled-border)' }}
     >
       {/* Always-visible compact row: Search + Filters toggle (+ count) */}

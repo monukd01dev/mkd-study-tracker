@@ -5,6 +5,7 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { buildResetProfilePatch } from './io/jsonPackActions';
 import { type ChecklistSlice, createChecklistSlice } from './checklists/checklistSlice';
 import { normalizeChecklists, normalizeDeletedChecklists } from './checklists/schema';
 import { DEFAULT_CATEGORIES, DEFAULT_HEADER_MOTTO, DEFAULT_NEON_ACCENT, inferCategoryMode, LEGACY_HARSH_ACCENT, migrateCategoriesMode, normalizeHexColor, slugifyCategory } from './defaults';
@@ -42,7 +43,7 @@ export interface TrackerState extends SyncSlice, ProfileSlice, SectionSlice, Che
   setTaskLayoutMode: (mode: TaskLayoutMode) => void; setDefaultView: (view: AppView) => void; setTimeFormat: (format: TimeFormat) => void;
   setDateFormatPreset: (preset: DateFormatPreset) => void; setShowNavClock: (show: boolean) => void; setClock24h: (use24h: boolean) => void;
   setRequireTwoStepDelete: (enabled: boolean) => void; setActiveFilter: (filter: TaskFilter) => void;
-  loadDemoData: (mode?: 'replace' | 'merge') => void; seedFirstRunIfNeeded: () => void; clearAllTasks: () => void; resetTracker: () => void;
+  loadDemoData: (mode?: 'replace' | 'merge') => void; seedFirstRunIfNeeded: () => void; clearAllTasks: () => void; resetSingleProfile: (profileId: string, mode: 'clear' | 'progress-only') => void; applyPackPatch: (patch: Partial<TrackerState>, toastMsg: string) => void; resetTracker: () => void;
 }
 
 const DEFAULT_MOTTOS: readonly string[] = [DEFAULT_HEADER_MOTTO];
@@ -137,8 +138,10 @@ export const useTrackerStore = create<TrackerState>()(
       setDateFormatPreset: (dateFormatPreset) => set((s) => ({ dateFormatPreset, ...dirtyFlag(s) })), setShowNavClock: (showNavClock) => set((s) => ({ showNavClock, ...dirtyFlag(s) })),
       setClock24h: (clock24h) => set((s) => ({ clock24h, ...dirtyFlag(s) })), setRequireTwoStepDelete: (requireTwoStepDelete) => set((s) => ({ requireTwoStepDelete, ...dirtyFlag(s) })),
       setActiveFilter: (activeFilter) => set({ activeFilter }),
-      loadDemoData: (mode = 'replace') => { const seed = buildDemoTrackerSeed(); set((s) => ({ categories: mergeCategories(s.categories, seed.categories), tasks: mode === 'merge' ? mergeTasksById(s.tasks, seed.tasks) : seed.tasks, headerMottos: Array.from(new Set([...s.headerMottos, ...seed.headerMottos])), hasSeededInitialData: true, ...dirtyFlag(s) })); },
-      seedFirstRunIfNeeded: () => { const s = get(); if (s.hasSeededInitialData) return; if (s.tasks.length > 0) { set({ hasSeededInitialData: true }); return; } const seed = buildDemoTrackerSeed(); set((cur) => ({ categories: mergeCategories(cur.categories, seed.categories), tasks: seed.tasks, headerMottos: Array.from(new Set([...cur.headerMottos, ...seed.headerMottos])), hasSeededInitialData: true })); },
+      loadDemoData: (mode = 'replace') => { const seed = buildDemoTrackerSeed(); set((s) => ({ categories: mergeCategories(s.categories, seed.categories), tasks: mode === 'merge' ? mergeTasksById(s.tasks, seed.tasks) : seed.tasks, checklists: mode === 'merge' ? [...s.checklists.filter((c) => !seed.checklists.some((x) => x.id === c.id)), ...seed.checklists] : seed.checklists, headerMottos: Array.from(new Set([...s.headerMottos, ...seed.headerMottos])), hasSeededInitialData: true, lastToast: createToast(`Loaded demo data (${mode})`, { tone: 'success' }), ...dirtyFlag(s) })); },
+      seedFirstRunIfNeeded: () => { const s = get(); if (s.hasSeededInitialData) return; if (s.tasks.length > 0) { set({ hasSeededInitialData: true }); return; } const seed = buildDemoTrackerSeed(); set((cur) => ({ categories: mergeCategories(cur.categories, seed.categories), tasks: seed.tasks, checklists: seed.checklists, headerMottos: Array.from(new Set([...cur.headerMottos, ...seed.headerMottos])), hasSeededInitialData: true })); },
+      resetSingleProfile: (pid, mode) => { const res = buildResetProfilePatch(get(), pid, mode); if (!res) return; set((s) => ({ ...res.patch, lastToast: createToast(mode === 'clear' ? `Cleared all items in ${res.profileName}` : `Reset progress in ${res.profileName}`, { profileName: res.profileName, tone: 'info' }), ...dirtyFlag(s) })); },
+      applyPackPatch: (patch, toastMsg) => set((s) => ({ ...patch, lastToast: createToast(toastMsg, { tone: 'success' }), ...dirtyFlag(s) })),
       clearAllTasks: () => set((s) => ({ tasks: [], hasSeededInitialData: true, ...dirtyFlag(s) })), resetTracker: () => set((s) => ({ tasks: [], checklists: [], deletedChecklists: [], deletedTasks: [], categories: DEFAULT_CATEGORIES, profiles: DEFAULT_PROFILES, activeProfileIds: [DEFAULT_PROFILES[0].id], activeStudyTab: 'tasks', ...DEFAULT_PREFS, hasSeededInitialData: true, ...dirtyFlag(s) })),
     }),
     {

@@ -8,9 +8,10 @@ import { memo } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
-import { ExternalLink, Flag, GripVertical, ListChecks, Pencil, Trash2, User } from 'lucide-react';
+import { ExternalLink, Flag, GripVertical, ListChecks, Pencil, Share2, Trash2, User } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
 import { sanitizeBackgroundUrl } from '../backgroundPresets';
+import { useShareUiStore } from '../io/shareUiStore';
 import { computeTaskHours, formatDuration } from '../metrics';
 import { computeReadingPercent, isReadingTask } from '../profiles';
 import { useTrackerStore } from '../store';
@@ -102,6 +103,11 @@ export const TaskCard = memo(function TaskCard({
               </button>
             </ActionTooltip>
           )}
+          <ActionTooltip label="Share">
+            <button type="button" onClick={() => useShareUiStore.getState().openShare({ kind: 'task', item: task })} aria-label={`Share ${task.title}`} className="poster-chip cursor-pointer rounded-md border p-1.5 hover:opacity-85">
+              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </ActionTooltip>
           <ActionTooltip label="Edit task">
             <button type="button" onClick={() => onEditTask(task)} aria-label={`Edit task ${task.title}`} className="poster-chip cursor-pointer rounded-md border p-1.5 hover:opacity-85">
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />

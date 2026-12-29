@@ -81,7 +81,7 @@ export function JsonPromptImportModal<TData>({
   return (
     <AnimatePresence>
       {isOpen && (
-        <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduceMotion ? undefined : { opacity: 0 }} transition={anim} onClick={onClose} className="fixed inset-0 z-[70] flex items-center justify-center p-4 backdrop-blur-xs" style={{ backgroundColor: 'var(--oled-backdrop)' }}>
+        <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduceMotion ? undefined : { opacity: 0 }} transition={anim} onClick={onClose} className="fixed inset-0 z-[60] flex items-center justify-center p-4 backdrop-blur-xs" style={{ backgroundColor: 'var(--oled-backdrop)' }}>
           <motion.div role="dialog" aria-modal="true" aria-label={heading} onClick={(e) => e.stopPropagation()} initial={reduceMotion ? false : { opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduceMotion ? undefined : { opacity: 0, y: 6, scale: 0.98 }} transition={anim} className="card card--flush flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden">
             <div className="flex shrink-0 items-center justify-between gap-3 border-b px-6 py-4" style={BORDER}>
               <div className="min-w-0">

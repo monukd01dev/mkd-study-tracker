@@ -100,7 +100,7 @@ export function MoveToPortalMenu({ itemTitle, currentSectionId, sections, disabl
       {open && coords && typeof document !== 'undefined' && createPortal(
         <div
           ref={menuRef} role="menu" aria-label={`Move ${itemTitle || 'item'} destination`}
-          className="fixed z-[90] rounded-lg border p-1 shadow-2xl"
+          className="fixed z-[70] rounded-lg border p-1 shadow-2xl"
           style={{
             width: `${MENU_WIDTH}px`, maxHeight: `${MENU_MAX_H}px`,
             top: `${coords.top}px`, left: `${coords.left}px`,
