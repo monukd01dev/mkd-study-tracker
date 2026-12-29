@@ -1,19 +1,20 @@
 /**
- * Full Task Detail & interactive Subtasks Modal opened by clicking a TaskCard.
- * Includes backdrop header, resource links, checklist, Edit & Append JSON triggers,
- * Escape/backdrop dismissal, and focus restoration.
+ * TaskDetailModal — strictly VIEW, CHECK & REORDER ONLY.
+ * No + Section, Import JSON, or inline creation forms live here;
+ * clicking "Edit Task" is the single entry point for editing & structure.
  */
 
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ExternalLink, Flag, ListPlus, Pencil, User, X } from 'lucide-react';
+import { ExternalLink, Flag, Pencil, User, X } from 'lucide-react';
 import { sanitizeBackgroundUrl } from '../backgroundPresets';
 import { computeTaskHours, formatDuration } from '../metrics';
 import { computeReadingPercent, isReadingTask } from '../profiles';
+import { flattenSectionSubtasks } from '../sectionUtils';
 import { useTrackerStore } from '../store';
 import type { Category, DateFormatPreset, TaskItem, TimeFormat } from '../types';
 import { ReadingProgressPanel } from './ReadingProgressPanel';
-import { SubtaskList } from './SubtaskList';
+import { SectionTreeView } from './SectionTreeView';
 import { TaskCardBackdrop } from './TaskCardBackdrop';
 import { TaskDatesStrip } from './TaskDatesStrip';
 
@@ -24,7 +25,7 @@ interface TaskDetailModalProps {
   readonly dateFormatPreset: DateFormatPreset;
   readonly onClose: () => void;
   readonly onEditTask: (task: TaskItem) => void;
-  readonly onOpenAppendSubtasks: (task: TaskItem) => void;
+  readonly onOpenAppendSubtasks?: (task: TaskItem) => void;
   readonly onToggleSubtask: (taskId: string, subtaskId: string) => void;
   readonly onToggleRevision: (taskId: string, subtaskId?: string) => void;
 }
@@ -32,8 +33,7 @@ interface TaskDetailModalProps {
 const BORDER = { borderColor: 'var(--oled-border)' } as const;
 
 export function TaskDetailModal({
-  task, category, timeFormat, dateFormatPreset, onClose,
-  onEditTask, onOpenAppendSubtasks, onToggleSubtask, onToggleRevision,
+  task, category, timeFormat, dateFormatPreset, onClose, onEditTask, onToggleSubtask, onToggleRevision,
 }: TaskDetailModalProps) {
   const reduceMotion = useReducedMotion();
   const prevFocusRef = useRef<HTMLElement | null>(null);
@@ -45,47 +45,29 @@ export function TaskDetailModal({
     closeBtnRef.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      prevFocusRef.current?.focus();
-    };
+    return () => { window.removeEventListener('keydown', onKey); prevFocusRef.current?.focus(); };
   }, [task, onClose]);
 
-  const profiles = useTrackerStore((s) => s.profiles); const updateTaskReading = useTrackerStore((s) => s.updateTaskReading);
-  const readingMode = task ? isReadingTask(task, profiles) : false; const hours = task ? computeTaskHours(task) : { completed: 0, remaining: 0, total: 0 };
-  const pct = readingMode && task?.reading?.totalPages ? computeReadingPercent(task.reading) : (hours.total > 0 ? Math.min(100, Math.round((hours.completed / hours.total) * 100)) : task?.completed ? 100 : 0);
-  const doneCount = task ? task.subtasks.filter((s) => s.completed).length : 0;
+  const profiles = useTrackerStore((s) => s.profiles);
+  const updateTaskReading = useTrackerStore((s) => s.updateTaskReading);
+  const readingMode = task ? isReadingTask(task, profiles) : false;
+  const hours = task ? computeTaskHours(task) : { completed: 0, remaining: 0, total: 0 };
+  const pct = readingMode && task?.reading?.totalPages
+    ? computeReadingPercent(task.reading)
+    : (hours.total > 0 ? Math.min(100, Math.round((hours.completed / hours.total) * 100)) : task?.completed ? 100 : 0);
+  const allTaskSubs = task ? [...task.subtasks, ...flattenSectionSubtasks(task.sections)] : [];
+  const doneCount = allTaskSubs.filter((s) => s.completed).length;
   const catColor = category?.color ?? '#60a5fa';
   const transition = reduceMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const };
 
   return (
     <AnimatePresence>
       {task && (
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduceMotion ? undefined : { opacity: 0 }}
-          transition={transition} onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
-          style={{ backgroundColor: 'var(--oled-backdrop)' }}
-        >
-          <motion.div
-            role="dialog" aria-modal="true" aria-labelledby="task-detail-title"
-            onClick={(e) => e.stopPropagation()}
-            initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.98 }}
-            transition={transition}
-            className="card card--flush flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden"
-          >
-            {/* Poster Banner Header (shrink-0 prevents title clipping when body scrolls) */}
-            <div
-              data-poster={sanitizeBackgroundUrl(task.backgroundUrl) ? 'image' : 'preset'}
-              className="relative shrink-0 overflow-hidden border-b px-6 py-5"
-              style={BORDER}
-            >
-              <TaskCardBackdrop
-                taskId={task.id} categoryId={task.categoryId}
-                backgroundUrl={task.backgroundUrl} backgroundPresetId={task.backgroundPresetId}
-              />
+        <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduceMotion ? undefined : { opacity: 0 }} transition={transition} onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs" style={{ backgroundColor: 'var(--oled-backdrop)' }}>
+          <motion.div role="dialog" aria-modal="true" aria-labelledby="task-detail-title" onClick={(e) => e.stopPropagation()} initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.98 }} transition={transition} className="card card--flush flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden">
+            {/* Poster Banner Header */}
+            <div data-poster={sanitizeBackgroundUrl(task.backgroundUrl) ? 'image' : 'preset'} className="relative shrink-0 overflow-hidden border-b px-6 py-5" style={BORDER}>
+              <TaskCardBackdrop taskId={task.id} categoryId={task.categoryId} backgroundUrl={task.backgroundUrl} backgroundPresetId={task.backgroundPresetId} />
               <div className="relative z-10 flex items-start justify-between gap-3">
                 <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -100,24 +82,20 @@ export function TaskDetailModal({
                   {task.instructor && <p className="inline-flex items-center gap-1.5 text-xs font-medium opacity-90" style={{ color: 'var(--poster-muted)' }}><User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span>{task.instructor}</span></p>}
                   <div style={{ color: 'var(--poster-muted)' }}><TaskDatesStrip task={task} dateFormatPreset={dateFormatPreset} compact /></div>
                 </div>
-                <button ref={closeBtnRef} type="button" onClick={onClose} aria-label="Close task details" className="poster-chip shrink-0 cursor-pointer rounded-md border p-1.5 hover:opacity-85">
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
+                <button ref={closeBtnRef} type="button" onClick={onClose} aria-label="Close task details" className="poster-chip shrink-0 cursor-pointer rounded-md border p-1.5 hover:opacity-85"><X className="h-4 w-4" aria-hidden="true" /></button>
               </div>
             </div>
 
-            {/* Scrollable Body */}
+            {/* Scrollable View/Check/Reorder Body */}
             <div className="flex-1 space-y-5 overflow-y-auto p-6">
               {task.description && <p className="text-sm">{task.description}</p>}
-
               {readingMode && <ReadingProgressPanel reading={task.reading} onChange={(next) => updateTaskReading(task.id, next)} />}
 
               {task.resources.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {task.resources.map((r) => (
                     <a key={r.id} href={r.url} target="_blank" rel="noopener noreferrer" className="accent-blue inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium hover:underline" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}>
-                      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      <span>{r.label}</span>
+                      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" /><span>{r.label}</span>
                     </a>
                   ))}
                 </div>
@@ -133,21 +111,16 @@ export function TaskDetailModal({
                 </div>
               </div>
 
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider">Subtasks ({doneCount}/{task.subtasks.length})</h3>
-                  <button type="button" onClick={() => { onClose(); onOpenAppendSubtasks(task); }} className="button button--ghost px-2.5 py-1 text-xs">
-                    <ListPlus className="accent-main h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Add Subtasks (JSON)</span>
-                  </button>
-                </div>
-                {task.subtasks.length === 0 ? (
-                  <p className="mt-2 text-xs opacity-75">No subtasks yet. Use Add Subtasks (JSON) or Edit Task to add items.</p>
-                ) : (
-                  <SubtaskList
-                    taskId={task.id} subtasks={task.subtasks} expanded timeFormat={timeFormat}
-                    onToggleSubtask={onToggleSubtask} onToggleRevision={onToggleRevision}
+              <div className="space-y-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wider">Subtasks &amp; Sections ({doneCount}/{allTaskSubs.length})</h3>
+                {(task.sections?.length || task.subtasks.length) ? (
+                  <SectionTreeView
+                    taskId={task.id} sections={task.sections ?? []} rootSubtasks={task.subtasks}
+                    timelineOrder={task.timelineOrder}
+                    timeFormat={timeFormat} onToggleSubtask={onToggleSubtask} onToggleRevision={onToggleRevision}
                   />
+                ) : (
+                  <p className="text-xs opacity-75">No subtasks yet. Click <strong>Edit Task</strong> below to add sections, rows, or import JSON.</p>
                 )}
               </div>
             </div>
@@ -161,8 +134,7 @@ export function TaskDetailModal({
               <div className="flex items-center gap-2">
                 <button type="button" onClick={onClose} className="button button--ghost text-xs">Close</button>
                 <button type="button" onClick={() => { onClose(); onEditTask(task); }} className="button text-xs">
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Edit Task</span>
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" /><span>Edit Task</span>
                 </button>
               </div>
             </div>

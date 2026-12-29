@@ -1,8 +1,9 @@
 /**
- * Sortable live subtask checklist row used inside TaskDetailModal and TaskRow.
- * Column order: Drag Handle -> Checkbox -> Title (tooltip) -> Link -> Duration -> Revision.
+ * Memoized sortable live subtask checklist row used inside TaskDetailModal and TaskRow.
+ * Column order: Drag Handle -> Checkbox -> Title (tooltip) -> Link -> Duration -> Move to -> Revision.
  */
 
+import { memo } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
@@ -10,6 +11,7 @@ import { ExternalLink, Flag, GripVertical } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
 import { formatDuration } from '../metrics';
 import type { Subtask, TimeFormat } from '../types';
+import { MoveToMenu, type MoveTargetOption } from './MoveToMenu';
 import { SubtaskTitleTooltip } from './SubtaskTitleTooltip';
 
 interface SortableSubtaskItemProps {
@@ -18,12 +20,16 @@ interface SortableSubtaskItemProps {
   readonly expanded: boolean;
   readonly dragDisabled: boolean;
   readonly timeFormat: TimeFormat;
+  readonly moveTargets?: readonly MoveTargetOption[];
+  readonly currentSectionId?: string | null;
+  readonly onMoveTo?: (subtaskId: string, targetSectionId: string | null) => void;
   readonly onToggleSubtask: (taskId: string, subtaskId: string) => void;
   readonly onToggleRevision: (taskId: string, subtaskId?: string) => void;
 }
 
-export function SortableSubtaskItem({
-  taskId, sub, expanded, dragDisabled, timeFormat, onToggleSubtask, onToggleRevision,
+export const SortableSubtaskItem = memo(function SortableSubtaskItem({
+  taskId, sub, expanded, dragDisabled, timeFormat,
+  moveTargets, currentSectionId = null, onMoveTo, onToggleSubtask, onToggleRevision,
 }: SortableSubtaskItemProps) {
   const reduceMotion = useReducedMotion();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -34,9 +40,9 @@ export function SortableSubtaskItem({
   const style = {
     borderColor: 'var(--oled-border)',
     transform: CSS.Transform.toString(transform),
-    transition: reduceMotion ? undefined : transition,
+    transition: reduceMotion || isDragging ? undefined : transition,
     zIndex: isDragging ? 20 : undefined,
-    position: isDragging ? 'relative' as const : undefined,
+    position: isDragging ? ('relative' as const) : undefined,
     backgroundColor: isDragging ? 'var(--oled-black)' : undefined,
   };
 
@@ -46,24 +52,18 @@ export function SortableSubtaskItem({
       style={style}
       className={`flex items-center justify-between gap-2 px-2.5 py-2 ${isDragging ? 'rounded-md shadow-lg ring-1 ring-[var(--oled-accent)]' : ''}`}
     >
-      {/* 0. Drag handle (pointer + keyboard accessible) */}
       <button
-        type="button"
-        {...attributes}
-        {...listeners}
+        type="button" {...attributes} {...listeners}
         disabled={dragDisabled || !expanded}
         tabIndex={expanded && !dragDisabled ? 0 : -1}
         aria-label={`Reorder ${sub.title}`}
         className={`shrink-0 rounded p-0.5 touch-none ${
-          dragDisabled || !expanded
-            ? 'cursor-default opacity-25'
-            : 'cursor-grab opacity-60 hover:opacity-100 active:cursor-grabbing'
+          dragDisabled || !expanded ? 'cursor-default opacity-25' : 'cursor-grab opacity-60 hover:opacity-100 active:cursor-grabbing'
         }`}
       >
         <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
 
-      {/* 1. Completion checkbox */}
       <input
         type="checkbox"
         checked={sub.completed}
@@ -73,10 +73,8 @@ export function SortableSubtaskItem({
         className="oled-checkbox"
       />
 
-      {/* 2. Truncated title with responsive hover/focus tooltip */}
       <SubtaskTitleTooltip title={sub.title} completed={sub.completed} />
 
-      {/* 3. Resource link FIRST -> 4. Duration (base-60) -> 5. Revision toggle */}
       <div className="flex shrink-0 items-center gap-1.5">
         {sub.url && (
           <ActionTooltip label="Open link" disabled={!expanded}>
@@ -91,6 +89,15 @@ export function SortableSubtaskItem({
         <span className="code rounded px-2 py-0.5 text-xs">
           {formatDuration(sub.estimatedMinutes, timeFormat)}
         </span>
+        {onMoveTo && moveTargets && moveTargets.length > 0 && (
+          <MoveToMenu
+            itemTitle={sub.title}
+            currentSectionId={currentSectionId}
+            sections={moveTargets}
+            disabled={!expanded}
+            onMoveTo={(targetId) => onMoveTo(sub.id, targetId)}
+          />
+        )}
         <ActionTooltip label={sub.needsRevision ? 'Clear revision flag' : 'Flag for revision'} disabled={!expanded}>
           <button
             type="button" tabIndex={expanded ? 0 : -1} onClick={() => onToggleRevision(taskId, sub.id)}
@@ -104,4 +111,4 @@ export function SortableSubtaskItem({
       </div>
     </li>
   );
-}
+});

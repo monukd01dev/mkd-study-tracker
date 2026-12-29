@@ -3,6 +3,7 @@
  * Keeps telemetry timestamps and revision counters consistent across actions.
  */
 
+import { flattenSectionSubtasks, toggleRevisionInSections, toggleSubtaskInSections } from './sectionUtils';
 import type { Category, Subtask, TaskItem } from './types';
 
 /** Reorder any array of identified items by moving activeId to overId's position. */
@@ -109,6 +110,13 @@ export function applyToggleSubtask(task: TaskItem, subtaskId: string, now: strin
       sessionMinutes: nextDone ? sub.sessionMinutes ?? sub.estimatedMinutes : sub.sessionMinutes,
     };
   });
+  if (!matched && task.sections?.length) {
+    const secRes = toggleSubtaskInSections(task.sections, subtaskId, now);
+    if (!secRes.matched) return task;
+    const allSubs = [...subtasks, ...flattenSectionSubtasks(secRes.sections)];
+    const allDone = allSubs.length > 0 && allSubs.every((x) => x.completed);
+    return { ...task, sections: secRes.sections, completed: allDone, completedAt: allDone ? task.completedAt ?? now : null, updatedAt: now };
+  }
   if (!matched) return task;
   const allDone = subtasks.length > 0 && subtasks.every((x) => x.completed);
   return { ...task, subtasks, completed: allDone, completedAt: allDone ? task.completedAt ?? now : null, updatedAt: now };
@@ -139,6 +147,11 @@ export function applyToggleRevision(task: TaskItem, subtaskId: string | undefine
       revisionCount: turnedOn ? (sub.revisionCount ?? 0) + 1 : (sub.revisionCount ?? 0),
     };
   });
+  if (!matched && task.sections?.length) {
+    const secRes = toggleRevisionInSections(task.sections, subtaskId, now);
+    if (!secRes.matched) return task;
+    return { ...task, sections: secRes.sections, revisedAt: secRes.turnedOn ? now : task.revisedAt, revisionCount: secRes.turnedOn ? task.revisionCount + 1 : task.revisionCount, updatedAt: now };
+  }
   if (!matched) return task;
   return {
     ...task,

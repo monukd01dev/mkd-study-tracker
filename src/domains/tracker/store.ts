@@ -5,18 +5,20 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { DEFAULT_CATEGORIES, DEFAULT_HEADER_MOTTO, DEFAULT_NEON_ACCENT, inferCategoryMode, migrateCategoriesMode, normalizeHexColor, slugifyCategory } from './defaults';
+import { DEFAULT_CATEGORIES, DEFAULT_HEADER_MOTTO, DEFAULT_NEON_ACCENT, inferCategoryMode, LEGACY_HARSH_ACCENT, migrateCategoriesMode, normalizeHexColor, slugifyCategory } from './defaults';
 import { clampMottoInterval } from './mottoSelector';
 import { createToast, getProfileName, resolveTargetProfileId } from './profileGuards';
 import { DEFAULT_PROFILES, getActiveAppMode, migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles } from './profiles';
 import { createProfileSlice, type ProfileSlice } from './profileSlice';
+import { createSectionSlice, type SectionSlice } from './sectionSlice';
+import { migrateTaskSections } from './sectionUtils';
 import { parseBulkTasksJson, parseTaskItem } from './schema';
 import { buildDemoTrackerSeed } from './seedData';
 import { applyAppendSubtasks, applyRemoveCategory, applyToggleRevision, applyToggleSubtask, mergeCategories, mergeTasksById, moveSubtaskById, moveTaskById } from './storeReducers';
 import { createSyncSlice, DEFAULT_SYNC_CONFIG, type SyncSlice } from './sync/syncSlice';
 import type { AppMode, AppView, Category, DateFormatPreset, DeletedTask, MottoRotationMode, ParseResult, ScheduleMode, Subtask, TaskFilter, TaskItem, TaskLayoutMode, TimeFormat } from './types';
 
-export interface TrackerState extends SyncSlice, ProfileSlice {
+export interface TrackerState extends SyncSlice, ProfileSlice, SectionSlice {
   readonly tasks: readonly TaskItem[]; readonly deletedTasks: readonly DeletedTask[]; readonly categories: readonly Category[];
   readonly neonAccent: string; readonly headerMottos: readonly string[]; readonly mottoRotationMode: MottoRotationMode;
   readonly mottoIntervalMinutes: number; readonly activeMottoIndex: number; readonly scheduleMode: ScheduleMode;
@@ -55,7 +57,7 @@ export const useTrackerStore = create<TrackerState>()(
   persist(
     (set, get) => ({
       tasks: [], deletedTasks: [], categories: DEFAULT_CATEGORIES, ...DEFAULT_PREFS,
-      ...createSyncSlice(set, get), ...createProfileSlice(set, get),
+      ...createSyncSlice(set, get), ...createProfileSlice(set, get), ...createSectionSlice(set, get),
 
       resolveTargetProfileId: (explicitId, requiredMode) => resolveTargetProfileId(get().profiles, get().activeProfileIds, explicitId, requiredMode),
 
@@ -77,9 +79,9 @@ export const useTrackerStore = create<TrackerState>()(
       },
 
       updateTask: (taskId, updated) => set((s) => {
-        const existing = s.tasks.find((t) => t.id === taskId);
-        if (!existing || !ownsTask(s, existing)) return s;
-        return { tasks: s.tasks.map((t) => (t.id === taskId ? { ...updated, id: t.id, profileId: t.profileId, createdAt: t.createdAt, updatedAt: new Date().toISOString() } : t)), ...dirtyFlag(s) };
+        const existing = s.tasks.find((t) => t.id === taskId); if (!existing || !ownsTask(s, existing)) return s;
+        const pName = getProfileName(s.profiles, existing.profileId);
+        return { tasks: s.tasks.map((t) => (t.id === taskId ? { ...updated, id: t.id, profileId: t.profileId, createdAt: t.createdAt, updatedAt: new Date().toISOString() } : t)), lastToast: createToast(`Saved changes to "${updated.title}"`, { profileName: pName, mode: existing.reading ? 'reader' : 'study', tone: 'success' }), ...dirtyFlag(s) };
       }),
 
       importJsonTasks: (rawJson) => {
@@ -110,11 +112,7 @@ export const useTrackerStore = create<TrackerState>()(
         return { deletedTasks: s.deletedTasks.filter((t) => t.id !== tid), tasks: mergeTasksById(s.tasks, [restored]), ...dirtyFlag(s) };
       }),
       deleteTaskPermanently: (tid) => set((s) => ({ deletedTasks: s.deletedTasks.filter((t) => t.id !== tid), ...dirtyFlag(s) })),
-      reorderTasks: (a, b) => set((s) => {
-        const tA = s.tasks.find((t) => t.id === a); const tB = s.tasks.find((t) => t.id === b);
-        if (!ownsTask(s, tA) || !ownsTask(s, tB)) return s;
-        return { tasks: moveTaskById(s.tasks, a, b), ...dirtyFlag(s) };
-      }),
+      reorderTasks: (a, b) => set((s) => (!ownsTask(s, s.tasks.find((t) => t.id === a)) || !ownsTask(s, s.tasks.find((t) => t.id === b)) ? s : { tasks: moveTaskById(s.tasks, a, b), ...dirtyFlag(s) })),
       reorderSubtasks: (tid, a, b) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === tid && ownsTask(s, t) ? moveSubtaskById(t, a, b, new Date().toISOString()) : t)), ...dirtyFlag(s) })),
       emptyTrash: () => set((s) => ({ deletedTasks: [], ...dirtyFlag(s) })), replaceAllTasks: (tasks) => set((s) => ({ tasks: [...tasks], ...dirtyFlag(s) })),
 
@@ -154,7 +152,7 @@ export const useTrackerStore = create<TrackerState>()(
       clearAllTasks: () => set((s) => ({ tasks: [], hasSeededInitialData: true, ...dirtyFlag(s) })), resetTracker: () => set((s) => ({ tasks: [], deletedTasks: [], categories: DEFAULT_CATEGORIES, profiles: DEFAULT_PROFILES, activeProfileIds: [DEFAULT_PROFILES[0].id], ...DEFAULT_PREFS, hasSeededInitialData: true, ...dirtyFlag(s) })),
     }),
     {
-      name: 'kd-tracker-store', version: 7,
+      name: 'kd-tracker-store', version: 9,
       partialize: (s) => ({
         tasks: s.tasks, deletedTasks: s.deletedTasks, categories: s.categories, profiles: s.profiles, activeProfileIds: s.activeProfileIds, neonAccent: s.neonAccent,
         headerMottos: s.headerMottos, mottoRotationMode: s.mottoRotationMode, mottoIntervalMinutes: s.mottoIntervalMinutes, activeMottoIndex: s.activeMottoIndex,
@@ -167,11 +165,12 @@ export const useTrackerStore = create<TrackerState>()(
         if (!Array.isArray(raw.headerMottos) || raw.headerMottos.length === 0) { raw.headerMottos = [typeof raw.headerMotto === 'string' && raw.headerMotto.trim() ? raw.headerMotto.trim() : DEFAULT_HEADER_MOTTO]; delete raw.headerMotto; }
         if (!Array.isArray(raw.deletedTasks)) raw.deletedTasks = []; if (typeof raw.requireTwoStepDelete !== 'boolean') raw.requireTwoStepDelete = true;
         if (!raw.dateFormatPreset) raw.dateFormatPreset = 'ddd_d_mmm_yyyy'; if (typeof raw.showNavClock !== 'boolean') raw.showNavClock = false;
+        if (typeof raw.neonAccent === 'string' && raw.neonAccent.trim().toUpperCase() === LEGACY_HARSH_ACCENT) raw.neonAccent = DEFAULT_NEON_ACCENT;
         if (typeof raw.clock24h !== 'boolean') raw.clock24h = false; if (!raw.syncConfig || typeof raw.syncConfig !== 'object') raw.syncConfig = DEFAULT_SYNC_CONFIG;
         if (typeof raw.hasUnsyncedChanges !== 'boolean') raw.hasUnsyncedChanges = false;
         const profiles = normalizeProfiles(raw.profiles); raw.profiles = profiles; raw.activeProfileIds = normalizeActiveProfileIds(raw.activeProfileIds, profiles);
         if (Array.isArray(raw.categories)) raw.categories = migrateCategoriesMode(raw.categories as Category[]);
-        if (Array.isArray(raw.tasks)) raw.tasks = migrateTasksToProfiles(raw.tasks as TaskItem[], profiles[0].id); return raw;
+        if (Array.isArray(raw.tasks)) raw.tasks = migrateTasksToProfiles(raw.tasks as TaskItem[], profiles[0].id).map(migrateTaskSections); return raw;
       },
     },
   ),

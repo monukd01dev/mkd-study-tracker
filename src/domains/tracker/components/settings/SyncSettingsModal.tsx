@@ -23,8 +23,10 @@ export function SyncSettingsModal({ isOpen, onClose }: SyncSettingsModalProps) {
     if (isOpen) setYtRelay(syncConfig.youtubeRelayUrl ?? '');
   }, [isOpen, syncConfig.youtubeRelayUrl]);
 
+  const showToast = useTrackerStore((s) => s.showToast);
   const handleDownloadBackup = () => {
     downloadSnapshotJson(buildSyncSnapshot(useTrackerStore.getState()), 'kd-tracker-backup');
+    showToast('Backup JSON downloaded', { tone: 'success' });
   };
 
   return (

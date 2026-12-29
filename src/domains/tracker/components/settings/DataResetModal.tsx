@@ -19,7 +19,7 @@ interface DataResetModalProps {
 const CONFIRM_PHRASE = 'reset my data';
 
 export function DataResetModal({ isOpen, mode, onClose }: DataResetModalProps) {
-  const { tasks, loadDemoData, clearAllTasks, resetTracker } = useTrackerStore();
+  const { tasks, loadDemoData, clearAllTasks, resetTracker, showToast } = useTrackerStore();
   const [resetInput, setResetInput] = useState('');
 
   useEffect(() => {
@@ -31,6 +31,7 @@ export function DataResetModal({ isOpen, mode, onClose }: DataResetModalProps) {
 
   const handleExport = () => {
     downloadSnapshotJson(buildSyncSnapshot(useTrackerStore.getState()), 'kd-tracker-backup');
+    showToast('Local backup JSON downloaded', { tone: 'success' });
   };
 
   const handleReset = () => {

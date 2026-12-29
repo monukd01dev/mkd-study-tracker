@@ -6,12 +6,7 @@
 
 export type ResourceType = 'video' | 'article' | 'playlist' | 'repo' | 'docs' | 'other';
 
-export interface ResourceLink {
-  readonly id: string;
-  readonly label: string;
-  readonly url: string;
-  readonly type: ResourceType;
-}
+export interface ResourceLink { readonly id: string; readonly label: string; readonly url: string; readonly type: ResourceType; }
 
 /** Granular actionable unit or single playlist entry inside a task. */
 export interface Subtask {
@@ -30,6 +25,22 @@ export interface Subtask {
   readonly revisedAt?: string | null;
   readonly url?: string;
   readonly notes?: string;
+}
+
+/** Unified top-level timeline reference allowing free interleaving of sections and ungrouped subtasks. */
+export type TimelineRef =
+  | { readonly kind: 'section'; readonly id: string }
+  | { readonly kind: 'subtask'; readonly id: string };
+
+/** Flat 1-level subtask section node (MAX_SECTION_DEPTH = 1). */
+export interface SubtaskSection {
+  readonly id: string;
+  readonly title: string;
+  readonly collapsed?: boolean;
+  readonly flagged?: boolean;
+  readonly order: number;
+  readonly childrenSections: readonly SubtaskSection[];
+  readonly subtasks: readonly Subtask[];
 }
 
 export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
@@ -101,6 +112,10 @@ export interface TaskItem {
   readonly tags: readonly string[];
   readonly resources: readonly ResourceLink[];
   readonly subtasks: readonly Subtask[];
+  /** Optional flat 1-level sections; coexists with flat `subtasks`. */
+  readonly sections?: readonly SubtaskSection[];
+  /** Optional interleaved top-level order of sections and ungrouped subtasks. */
+  readonly timelineOrder?: readonly TimelineRef[];
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -152,11 +167,5 @@ export interface RevisionQueueItem {
 export type TaskFilter = 'all' | 'active' | 'completed' | 'revision';
 export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'error' | 'offline';
 
-export interface ValidationIssue {
-  readonly path: string;
-  readonly message: string;
-}
-
-export type ParseResult<T> =
-  | { readonly ok: true; readonly data: T }
-  | { readonly ok: false; readonly errors: readonly ValidationIssue[] };
+export interface ValidationIssue { readonly path: string; readonly message: string; }
+export type ParseResult<T> = { readonly ok: true; readonly data: T } | { readonly ok: false; readonly errors: readonly ValidationIssue[] };

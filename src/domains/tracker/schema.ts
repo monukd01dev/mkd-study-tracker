@@ -6,10 +6,9 @@
 import { sanitizeBackgroundUrl } from './backgroundPresets';
 import { slugifyCategory } from './defaults';
 import { parseReadingProgress } from './profiles';
-import type {
-  ParseResult, ResourceLink, ResourceType, ScheduleType,
-  Subtask, TaskItem, TaskPriority, TrackerSnapshot, ValidationIssue,
-} from './types';
+import { type ImportedSubtaskBundle, parseSubtaskBundleJson, parseSubtaskSections } from './sectionSchema';
+import { parseTimelineOrder } from './timelineUtils';
+import type { ParseResult, ResourceLink, ResourceType, ScheduleType, Subtask, TaskItem, TaskPriority, TrackerSnapshot, ValidationIssue } from './types';
 
 const RESOURCE_TYPES: ReadonlySet<string> = new Set(['video', 'article', 'playlist', 'repo', 'docs', 'other']);
 const TASK_PRIORITIES: ReadonlySet<string> = new Set(['low', 'medium', 'high', 'urgent']);
@@ -106,6 +105,7 @@ export function parseSubtasksJson(rawJson: string): ParseResult<Subtask[]> {
   return errors.length ? { ok: false, errors } : { ok: true, data: subtasks };
 }
 
+export function parseSubtasksAndSectionsJson(rawJson: string): ParseResult<ImportedSubtaskBundle> { return parseSubtaskBundleJson(rawJson, parseSubtask); }
 export function parseTaskItem(raw: unknown, path = 'task'): ParseResult<TaskItem> {
   if (!isRecord(raw)) return { ok: false, errors: [{ path, message: 'Task entry must be an object.' }] };
   const errors: ValidationIssue[] = [];
@@ -113,11 +113,10 @@ export function parseTaskItem(raw: unknown, path = 'task'): ParseResult<TaskItem
   if (!title) errors.push({ path: `${path}.title`, message: 'Task title is required.' });
   const resources = Array.isArray(raw.resources) ? raw.resources.map((r, i) => parseResource(r, `${path}.resources[${i}]`, errors)).filter((r): r is ResourceLink => !!r) : [];
   const subtasks = Array.isArray(raw.subtasks) ? raw.subtasks.map((s, i) => parseSubtask(s, `${path}.subtasks[${i}]`, errors)).filter((s): s is Subtask => !!s) : [];
+  const sections = Array.isArray(raw.sections) ? parseSubtaskSections(raw.sections, parseSubtask, errors) : undefined;
+  const timelineOrder = parseTimelineOrder(raw.timelineOrder);
   if (errors.length > 0 || !title) return { ok: false, errors };
-
-  const now = new Date().toISOString();
-  const rawPriority = readStr(raw.priority)?.toLowerCase() ?? 'medium';
-  const rawSchedule = readStr(raw.scheduleType)?.toLowerCase() ?? 'anytime';
+  const now = new Date().toISOString(); const rawPriority = readStr(raw.priority)?.toLowerCase() ?? 'medium'; const rawSchedule = readStr(raw.scheduleType)?.toLowerCase() ?? 'anytime';
   const category = readStr(raw.category)?.toLowerCase() ?? 'general'; const categoryId = readStr(raw.categoryId)?.toLowerCase() ?? slugifyCategory(category);
   const profileId = readStr(raw.profileId) ?? undefined; const reading = parseReadingProgress(raw.reading); const instructor = readStr(raw.instructor) ?? undefined;
   const startDate = toDateOnly(raw.startDate); const targetEndDate = toDateOnly(raw.targetEndDate);
@@ -141,7 +140,7 @@ export function parseTaskItem(raw: unknown, path = 'task'): ParseResult<TaskItem
       completed, completedAt: completed ? toIsoOrNull(raw.completedAt) ?? now : null,
       needsRevision, revisedAt: needsRevision ? toIsoOrNull(raw.revisedAt) ?? now : null,
       revisionCount: Math.floor(toNonNegNum(raw.revisionCount, needsRevision ? 1 : 0)),
-      tags: normalizeTags(raw.tags), resources, subtasks,
+      tags: normalizeTags(raw.tags), resources, subtasks, ...(sections?.length ? { sections } : {}), ...(timelineOrder?.length ? { timelineOrder } : {}),
       createdAt: toIsoOrNull(raw.createdAt) ?? now, updatedAt: toIsoOrNull(raw.updatedAt) ?? now,
     },
   };

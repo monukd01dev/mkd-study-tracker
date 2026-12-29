@@ -10,7 +10,7 @@ import { AppHeader } from './components/layout/AppHeader';
 import { TaskFilterBar } from './components/layout/TaskFilterBar';
 import { AddBookModal } from './domains/tracker/components/AddBookModal';
 import { AddTaskModal } from './domains/tracker/components/AddTaskModal';
-import { AppendSubtasksModal } from './domains/tracker/components/AppendSubtasksModal';
+import { SubtaskJsonImportModal } from './domains/tracker/components/SubtaskJsonImportModal';
 import { BookDetailModal } from './domains/tracker/components/BookDetailModal';
 import { CategoryBoardView } from './domains/tracker/components/CategoryBoardView';
 import { DeleteTaskDialog } from './domains/tracker/components/DeleteTaskDialog';
@@ -45,7 +45,7 @@ export function App() {
     tasks, deletedTasks, categories, profiles, activeProfileIds, neonAccent, headerMottos, mottoRotationMode, mottoIntervalMinutes, activeMottoIndex,
     scheduleMode, taskLayoutMode, defaultView, timeFormat, dateFormatPreset, showNavClock, clock24h, requireTwoStepDelete,
     syncConfig, syncStatus, hasUnsyncedChanges, lastSyncError, conflictData,
-    addTask, updateTask, importJsonTasks, appendSubtasksFromJson, toggleSubtask, toggleRevision,
+    addTask, updateTask, importJsonTasks, toggleSubtask, toggleRevision,
     removeTask, restoreTask, deleteTaskPermanently, reorderTasks, emptyTrash, setScheduleMode, setTaskLayoutMode, loadDemoData, seedFirstRunIfNeeded,
     syncPull, syncPush, resolveConflict, dismissConflict,
   } = useTrackerStore();
@@ -168,7 +168,7 @@ export function App() {
         <AddBookModal isOpen={isAddBookOpen} profileId={activeProfileId} onClose={() => setIsAddBookOpen(false)} onAddTask={addTask} />
         <ImportBooksJsonModal isOpen={isImportBooksOpen} profileId={activeProfileId} onClose={() => setIsImportBooksOpen(false)} onAddTask={addTask} />
         <PlaylistImportModal isOpen={isPlaylistOpen} onClose={() => setIsPlaylistOpen(false)} onAddTask={addTask} />
-        <AppendSubtasksModal task={appendTarget} timeFormat={timeFormat} onClose={() => setAppendTarget(null)} onAppend={appendSubtasksFromJson} />
+        <SubtaskJsonImportModal task={appendTarget} timeFormat={timeFormat} onClose={() => setAppendTarget(null)} />
         <ImportJsonModal isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} onImport={importJsonTasks} />
         <DeleteTaskDialog task={pendingDelete?.task ?? null} permanent={pendingDelete?.permanent} onCancel={() => setPendingDelete(null)} onConfirm={confirmDelete} />
       </div>

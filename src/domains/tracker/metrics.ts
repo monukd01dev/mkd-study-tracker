@@ -3,6 +3,7 @@
  * revision queues, upcoming task sorting, heatmaps, and streaks.
  */
 
+import { flattenSectionSubtasks } from './sectionUtils';
 import type {
   DailyHeatmap, DailyInsight, HeatmapIntensity,
   RevisionQueueItem, TaskHoursBreakdown, TaskItem, TaskPriority, TimeFormat,
@@ -49,17 +50,17 @@ function computeIntensity(minutes: number, completions: number): HeatmapIntensit
 }
 
 function singleTaskHours(task: TaskItem): { completed: number; total: number } {
-  if (task.subtasks.length > 0) {
-    const totalMin = task.subtasks.reduce((sum, s) => sum + Math.max(0, s.estimatedMinutes), 0);
+  const allSubs = task.sections?.length ? [...task.subtasks, ...flattenSectionSubtasks(task.sections)] : task.subtasks;
+  if (allSubs.length > 0) {
+    const totalMin = allSubs.reduce((sum, s) => sum + Math.max(0, s.estimatedMinutes), 0);
     if (totalMin > 0) {
-      const doneMin = task.subtasks.reduce((s, x) => s + (x.completed ? Math.max(0, x.estimatedMinutes) : 0), 0);
+      const doneMin = allSubs.reduce((s, x) => s + (x.completed ? Math.max(0, x.estimatedMinutes) : 0), 0);
       return { completed: doneMin / 60, total: totalMin / 60 };
     }
     const total = Math.max(0, task.estimatedHours);
-    return { completed: total * (task.subtasks.filter((s) => s.completed).length / task.subtasks.length), total };
+    return { completed: total * (allSubs.filter((s) => s.completed).length / allSubs.length), total };
   }
-  const total = Math.max(0, task.estimatedHours);
-  return { completed: task.completed ? total : 0, total };
+  const total = Math.max(0, task.estimatedHours); return { completed: task.completed ? total : 0, total };
 }
 
 export function computeTaskHours(input: TaskItem | readonly TaskItem[]): TaskHoursBreakdown {

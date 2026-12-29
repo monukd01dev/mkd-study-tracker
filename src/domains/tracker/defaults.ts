@@ -4,13 +4,16 @@
 
 import type { Category } from './types';
 
-export const DEFAULT_NEON_ACCENT = '#39FF14';
+export const DEFAULT_NEON_ACCENT = '#38BDF8';
+export const LEGACY_HARSH_ACCENT = '#39FF14';
 export const DEFAULT_HEADER_MOTTO = 'कृष्णं वन्दे जगद्गुरुम्';
 
 export const NEON_PRESETS: readonly { label: string; hex: string }[] = [
-  { label: 'Neon Green', hex: '#39FF14' },
-  { label: 'Electric Blue', hex: '#0080FF' },
+  { label: 'Calm Sky', hex: '#38BDF8' },
+  { label: 'Soft Indigo', hex: '#818CF8' },
+  { label: 'Muted Teal', hex: '#2DD4BF' },
   { label: 'Sacred Gold', hex: '#FFD700' },
+  { label: 'Neon Green', hex: '#39FF14' },
   { label: 'Cyber Purple', hex: '#BF00FF' },
 ];
 

@@ -108,8 +108,9 @@ export function createProfileSlice(
     })),
 
     selectSingleProfile: (id) => set((s) => {
-      if (!s.profiles.some((p) => p.id === id)) return s;
-      return { activeProfileIds: [id], ...dirtyFlag(s) };
+      const target = s.profiles.find((p) => p.id === id);
+      if (!target) return s;
+      return { activeProfileIds: [id], lastToast: createToast(`Switched to ${target.name}`, { profileName: target.name, mode: getProfileMode(target), tone: 'info' }), ...dirtyFlag(s) };
     }),
 
     /** Enforce HARD isolation: reader is always exclusive; study profiles can mix. */

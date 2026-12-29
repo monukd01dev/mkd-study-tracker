@@ -4,11 +4,11 @@
  */
 
 import { useState } from 'react';
-import { Calendar, Clock, Palette, SlidersHorizontal } from 'lucide-react';
+import { Calendar, Clock, SlidersHorizontal } from 'lucide-react';
 import { DATE_FORMAT_PRESETS, formatDisplayDate, formatDisplayTime } from '../../dateFormat';
-import { NEON_PRESETS } from '../../defaults';
 import { useTrackerStore } from '../../store';
 import type { AppView, ScheduleMode, TimeFormat } from '../../types';
+import { AccentPickerBlock } from './AccentPickerBlock';
 import { SettingsModalShell } from './SettingsModalShell';
 
 interface AppearanceSettingsModalProps {
@@ -111,45 +111,12 @@ export function AppearanceSettingsModal({ isOpen, onClose }: AppearanceSettingsM
         </label>
       </div>
 
-      {/* Primary Neon Accent */}
-      <div className="space-y-3 border-t pt-4" style={BORDER}>
-        <div className="flex items-center gap-2">
-          <Palette className="accent-main h-4 w-4" aria-hidden="true" />
-          <h3 className="text-sm font-semibold">Primary Neon Accent</h3>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {NEON_PRESETS.map((p) => (
-            <button
-              key={p.hex}
-              type="button"
-              onClick={() => { setNeonAccent(p.hex); setCustomHex(p.hex); }}
-              aria-pressed={neonAccent.toUpperCase() === p.hex}
-              className="button button--ghost px-3 py-1.5 text-xs"
-              style={neonAccent.toUpperCase() === p.hex ? { borderColor: p.hex } : undefined}
-            >
-              <span className="h-3 w-3 rounded-full" style={{ backgroundColor: p.hex }} aria-hidden="true" />
-              <span>{p.label}</span>
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <input
-            type="color"
-            value={neonAccent}
-            aria-label="Pick custom neon accent color"
-            onChange={(e) => { setNeonAccent(e.target.value); setCustomHex(e.target.value.toUpperCase()); }}
-            className="h-9 w-12 cursor-pointer rounded border bg-transparent p-0.5"
-            style={BORDER}
-          />
-          <input
-            value={customHex}
-            aria-label="Custom accent hex code"
-            placeholder="#39FF14"
-            onChange={(e) => { setCustomHex(e.target.value); if (/^#[0-9a-fA-F]{6}$/.test(e.target.value.trim())) setNeonAccent(e.target.value); }}
-            className="input code w-36 text-sm"
-          />
-        </div>
-      </div>
+      <AccentPickerBlock
+        neonAccent={neonAccent}
+        customHex={customHex}
+        onSelectHex={(hex) => { setNeonAccent(hex); setCustomHex(hex); }}
+        onCustomHexChange={(raw) => { setCustomHex(raw); if (/^#[0-9a-fA-F]{6}$/.test(raw.trim())) setNeonAccent(raw); }}
+      />
 
       {/* Duration Format & Default Landing View */}
       <div className="grid grid-cols-1 gap-4 border-t pt-4 sm:grid-cols-2" style={BORDER}>

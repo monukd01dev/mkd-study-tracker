@@ -3,7 +3,7 @@
  * Never shares state or handlers with AddTaskModal / EditTaskModal.
  */
 
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, BookOpen, Plus, Save, Trash2, X } from 'lucide-react';
 import { filterCategoriesByMode } from '../profiles';
@@ -31,6 +31,8 @@ export function EditBookModal({ book, categories, onClose }: EditBookModalProps)
   const [notes, setNotes] = useState(''); const [chapters, setChapters] = useState<readonly TaskItem['subtasks'][number][]>([]);
   const [chapterDraft, setChapterDraft] = useState(''); const [error, setError] = useState('');
   const reduceMotion = useReducedMotion();
+  const onCloseRef = useRef(onClose); onCloseRef.current = onClose;
+  const bookId = book?.id ?? null;
 
   useEffect(() => {
     if (!book) return;
@@ -40,9 +42,14 @@ export function EditBookModal({ book, categories, onClose }: EditBookModalProps)
     setFormat(book.reading?.format ?? 'book'); setStatus(book.reading?.status ?? 'queued');
     setCoverUrl(book.backgroundUrl ?? ''); setPresetId(book.backgroundPresetId ?? '');
     setNotes(book.reading?.notes ?? ''); setChapters(book.subtasks); setChapterDraft(''); setError('');
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookId]);
+
+  useEffect(() => {
+    if (!bookId) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current(); };
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
-  }, [book, onClose]);
+  }, [bookId]);
 
   const addChapter = () => {
     const clean = chapterDraft.trim(); if (!clean) return;

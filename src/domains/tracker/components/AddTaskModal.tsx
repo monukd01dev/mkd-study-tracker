@@ -4,12 +4,12 @@
  */
 
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { arrayMove } from '@dnd-kit/sortable';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, Plus, Save, Trash2, X } from 'lucide-react';
 import { parseTaskItem } from '../schema';
+import { clampSectionsToMaxDepth } from '../sectionUtils';
 import { useTrackerStore } from '../store';
-import type { Category, ParseResult, ScheduleType, TaskItem, TaskPriority, ValidationIssue } from '../types';
+import type { Category, ParseResult, ScheduleType, SubtaskSection, TaskItem, TaskPriority, TimelineRef, ValidationIssue } from '../types';
 import { BackgroundPickerField } from './BackgroundPickerField';
 import { SubtaskEditorList } from './SubtaskEditorList';
 import { blankLink, blankSub, draftsToPayload, type LinkDraft, type SubDraft, taskToDrafts } from './taskDrafts';
@@ -33,8 +33,10 @@ export function AddTaskModal({ isOpen, editingTask = null, categories, onClose, 
   const [startDate, setStartDate] = useState(''); const [targetEndDate, setTargetEndDate] = useState('');
   const [backgroundUrl, setBackgroundUrl] = useState(''); const [backgroundPresetId, setBackgroundPresetId] = useState('');
   const [estimatedHours, setEstimatedHours] = useState(''); const [links, setLinks] = useState<LinkDraft[]>([]);
-  const [subtasks, setSubtasks] = useState<SubDraft[]>([blankSub(1)]); const nextIdRef = useRef(2);
+  const [subtasks, setSubtasks] = useState<SubDraft[]>([blankSub(1)]); const [sections, setSections] = useState<SubtaskSection[]>([]); const [timelineOrder, setTimelineOrder] = useState<TimelineRef[]>([]); const nextIdRef = useRef(2);
   const [errors, setErrors] = useState<readonly ValidationIssue[]>([]); const reduceMotion = useReducedMotion(); const isEditing = Boolean(editingTask);
+  const onCloseRef = useRef(onClose); onCloseRef.current = onClose;
+  const editingTaskId = editingTask?.id ?? null;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -45,34 +47,30 @@ export function AddTaskModal({ isOpen, editingTask = null, categories, onClose, 
       setStartDate(editingTask.startDate ?? ''); setTargetEndDate(editingTask.targetEndDate ?? '');
       setBackgroundUrl(editingTask.backgroundUrl ?? ''); setBackgroundPresetId(editingTask.backgroundPresetId ?? '');
       setEstimatedHours(editingTask.estimatedHours > 0 ? String(editingTask.estimatedHours) : '');
-      setLinks(d.links); setSubtasks(d.subtasks); nextIdRef.current = d.nextRowId;
+      setLinks(d.links); setSubtasks(d.subtasks); setSections(editingTask.sections ? clampSectionsToMaxDepth(editingTask.sections) : []); setTimelineOrder(d.timelineOrder); nextIdRef.current = d.nextRowId;
     } else {
       setTitle(''); setInstructor(''); setCategoryId(categories[0]?.id ?? 'general'); setPriority('medium'); setScheduleType('anytime');
       setStartDate(''); setTargetEndDate(''); setBackgroundUrl(''); setBackgroundPresetId(''); setEstimatedHours('');
-      setLinks([]); setSubtasks([blankSub(1)]); nextIdRef.current = 2;
+      setLinks([]); setSubtasks([blankSub(1)]); setSections([]); setTimelineOrder([]); nextIdRef.current = 2;
     }
     setErrors([]);
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, editingTask, categories, onClose]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, editingTaskId]);
 
-  const addSubRow = useCallback(() => {
-    const id = nextIdRef.current++;
-    setSubtasks((p) => [...p, blankSub(id)]);
-  }, []);
-  const updateSubRow = useCallback((id: number, patch: Partial<SubDraft>) => {
-    setSubtasks((p) => p.map((s) => (s.id === id ? { ...s, ...patch } : s)));
-  }, []);
-  const removeSubRow = useCallback((id: number) => {
-    setSubtasks((p) => p.filter((s) => s.id !== id));
-  }, []);
-  const reorderSubRows = useCallback((activeId: number, overId: number) => {
-    setSubtasks((p) => { const from = p.findIndex((s) => s.id === activeId); const to = p.findIndex((s) => s.id === overId); return from === -1 || to === -1 ? p : arrayMove(p, from, to); });
-  }, []);
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current(); };
+    window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen]);
+
+  const clearAllItems = useCallback(() => { setSections([]); setSubtasks([]); setTimelineOrder([]); }, []);
+  const addSubRow = useCallback(() => { const id = nextIdRef.current++; setSubtasks((p) => [...p, blankSub(id)]); setTimelineOrder((o) => [...o, { kind: 'subtask', id: `draft:${id}` }]); }, []);
+  const updateSubRow = useCallback((id: number, patch: Partial<SubDraft>) => { setSubtasks((p) => p.map((s) => (s.id === id ? { ...s, ...patch } : s))); }, []);
+  const removeSubRow = useCallback((id: number) => { setSubtasks((p) => p.filter((s) => s.id !== id)); setTimelineOrder((o) => o.filter((r) => !(r.kind === 'subtask' && r.id === `draft:${id}`))); }, []);
   const importSubRows = useCallback((incoming: Omit<SubDraft, 'id'>[], mode: 'append' | 'replace') => {
     const created = incoming.map((d) => ({ ...d, id: nextIdRef.current++ }));
     setSubtasks((p) => (mode === 'replace' ? created : [...p.filter((x) => x.title.trim() || x.url.trim() || x.minutes.trim()), ...created]));
+    setTimelineOrder((o) => [...(mode === 'replace' ? [] : o), ...created.map((c) => ({ kind: 'subtask' as const, id: `draft:${c.id}` }))]);
   }, []);
 
   const handleSubmit = (e: FormEvent) => {
@@ -80,7 +78,7 @@ export function AddTaskModal({ isOpen, editingTask = null, categories, onClose, 
     const cat = categories.find((c) => c.id === categoryId);
     const targetId = editingTask?.profileId ?? useTrackerStore.getState().resolveTargetProfileId(undefined, 'study');
     if (!targetId) { setErrors([{ path: 'profileId', message: 'Switch to a Study profile before creating a task.' }]); return; }
-    const payload = { profileId: targetId, ...draftsToPayload({ editingTask, title, instructor, categoryId, categoryName: cat?.name ?? 'general', priority, scheduleType, startDate, targetEndDate, backgroundUrl, backgroundPresetId, estimatedHours, links, subtasks }) };
+    const payload = { profileId: targetId, ...draftsToPayload({ editingTask, title, instructor, categoryId, categoryName: cat?.name ?? 'general', priority, scheduleType, startDate, targetEndDate, backgroundUrl, backgroundPresetId, estimatedHours, links, subtasks, sections, timelineOrder }) };
     if (editingTask && onUpdateTask) {
       const parsed = parseTaskItem(payload, 'task');
       if (!parsed.ok) { setErrors(parsed.errors); return; }
@@ -154,7 +152,7 @@ export function AddTaskModal({ isOpen, editingTask = null, categories, onClose, 
                 )}
               </div>
 
-              <SubtaskEditorList subtasks={subtasks} onAddRow={addSubRow} onUpdateRow={updateSubRow} onRemoveRow={removeSubRow} onReorderRows={reorderSubRows} onImportSubtasks={importSubRows} />
+              <SubtaskEditorList subtasks={subtasks} sections={sections} timelineOrder={timelineOrder} onChangeSections={setSections} onChangeTimeline={setTimelineOrder} onClearAll={clearAllItems} onAddRow={addSubRow} onUpdateRow={updateSubRow} onRemoveRow={removeSubRow} onImportSubtasks={importSubRows} />
 
               {errors.length > 0 && (
                 <div role="alert" className="rounded-lg border p-3" style={{ borderColor: 'var(--oled-gold)', backgroundColor: 'var(--oled-surface)' }}>
