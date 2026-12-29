@@ -3,24 +3,22 @@
  * Zero study-only controls (no duration filters, priorities, or YouTube import).
  */
 
-import { useMemo, useState } from 'react';
+import { Suspense, useDeferredValue, useMemo, useState } from 'react';
 import { FileJson, ListChecks, Plus, Search, X } from 'lucide-react';
-import { QuickImportItemModal } from '../../io/QuickImportItemModal';
+import { useShallow } from 'zustand/react/shallow';
 import { getProfileName } from '../../state/profileGuards';
 import { useTrackerStore } from '../../state/store';
+import { LazyChecklistDetailModal, LazyEditChecklistModal, LazyExportChecklistPdfModal, LazyQuickImportItemModal } from '../../ui/lazyViews';
 import type { Checklist } from '../types';
 import { ChecklistCard } from './ChecklistCard';
-import { ChecklistDetailModal } from './ChecklistDetailModal';
-import { EditChecklistModal } from './EditChecklistModal';
-import { ExportChecklistPdfModal } from './ExportChecklistPdfModal';
 
 export function ChecklistWorkspace() {
-  const checklists = useTrackerStore((s) => s.checklists);
-  const profiles = useTrackerStore((s) => s.profiles);
-  const activeProfileIds = useTrackerStore((s) => s.activeProfileIds);
-  const deleteChecklist = useTrackerStore((s) => s.deleteChecklist);
+  const { checklists, profiles, activeProfileIds, deleteChecklist } = useTrackerStore(useShallow((s) => ({
+    checklists: s.checklists, profiles: s.profiles, activeProfileIds: s.activeProfileIds, deleteChecklist: s.deleteChecklist,
+  })));
 
   const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [editing, setEditing] = useState<Checklist | null>(null);
@@ -32,7 +30,7 @@ export function ChecklistWorkspace() {
     [checklists, activeProfileIds],
   );
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     if (!q) return scoped;
     return scoped.filter((c) =>
       c.title.toLowerCase().includes(q)
@@ -41,7 +39,7 @@ export function ChecklistWorkspace() {
       || c.items.some((i) => i.text.toLowerCase().includes(q))
       || c.sections.some((s) => s.title.toLowerCase().includes(q) || s.items.some((i) => i.text.toLowerCase().includes(q))),
     );
-  }, [scoped, query]);
+  }, [scoped, deferredQuery]);
 
   const detailChecklist = useMemo(
     () => (detailId ? scoped.find((c) => c.id === detailId) ?? null : null),
@@ -112,10 +110,12 @@ export function ChecklistWorkspace() {
         </div>
       )}
 
-      <ChecklistDetailModal checklist={detailChecklist} onClose={() => setDetailId(null)} onEdit={openEdit} onExportPdf={setPdfTarget} />
-      <EditChecklistModal isOpen={editOpen} editingChecklist={editing} onClose={() => setEditOpen(false)} />
-      <ExportChecklistPdfModal checklist={pdfTarget} onClose={() => setPdfTarget(null)} />
-      <QuickImportItemModal isOpen={importOpen} onClose={() => setImportOpen(false)} />
+      <Suspense fallback={null}>
+        {detailChecklist && <LazyChecklistDetailModal checklist={detailChecklist} onClose={() => setDetailId(null)} onEdit={openEdit} onExportPdf={setPdfTarget} />}
+        {editOpen && <LazyEditChecklistModal isOpen editingChecklist={editing} onClose={() => setEditOpen(false)} />}
+        {pdfTarget && <LazyExportChecklistPdfModal checklist={pdfTarget} onClose={() => setPdfTarget(null)} />}
+        {importOpen && <LazyQuickImportItemModal isOpen onClose={() => setImportOpen(false)} />}
+      </Suspense>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
 } from '@dnd-kit/core';
 import { rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { AnimatePresence } from 'framer-motion';
+import { useShallow } from 'zustand/react/shallow';
 import { getActiveAppMode, isReadingTask } from '../core/profiles';
 import { useTrackerStore } from '../state/store';
 import type { Category, DateFormatPreset, TaskItem, TaskLayoutMode, TimeFormat } from '../core/types';
@@ -36,8 +37,7 @@ export function SortableTaskGrid({
   tasks, catMap, timeFormat, dateFormatPreset, taskLayoutMode, enableDrag, onReorder,
   onOpenDetail, onEditTask, onOpenAppendSubtasks, onToggleSubtask, onToggleRevision, onRemoveTask,
 }: SortableTaskGridProps) {
-  const profiles = useTrackerStore((s) => s.profiles);
-  const activeProfileIds = useTrackerStore((s) => s.activeProfileIds);
+  const { profiles, activeProfileIds } = useTrackerStore(useShallow((s) => ({ profiles: s.profiles, activeProfileIds: s.activeProfileIds })));
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),

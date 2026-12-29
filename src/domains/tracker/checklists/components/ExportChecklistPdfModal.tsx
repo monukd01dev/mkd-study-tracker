@@ -9,7 +9,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { CheckSquare, FileDown, Moon, Square, Sun, X } from 'lucide-react';
 import { getProfileName } from '../../state/profileGuards';
 import { useTrackerStore } from '../../state/store';
-import { exportChecklistPdf } from '../exportChecklistPdf';
 import { countChecklistStats } from '../schema';
 import type { Checklist, ChecklistPdfState, ChecklistPdfTheme } from '../types';
 
@@ -37,9 +36,10 @@ export function ExportChecklistPdfModal({ checklist, onClose }: ExportChecklistP
     return () => window.removeEventListener('keydown', onKey, true);
   }, [checklist, onClose]);
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (!checklist) return;
     const profileName = getProfileName(profiles, checklist.profileId);
+    const { exportChecklistPdf } = await import('../exportChecklistPdf');
     const res = exportChecklistPdf({ checklist, profileName, theme: pdfTheme, state: pdfState, dateFormatPreset, clock24h, accentHex: neonAccent });
     if (!res.ok) { showToast(res.error, { tone: 'warning' }); return; }
     showToast(`Opened PDF print view for "${checklist.title}" (${pdfTheme}, ${pdfState === 'current' ? 'current state' : 'blank'})`, { tone: 'success' });
@@ -86,7 +86,7 @@ export function ExportChecklistPdfModal({ checklist, onClose }: ExportChecklistP
 
             <div className="flex items-center justify-end gap-2 border-t px-5 py-3.5" style={BORDER}>
               <button type="button" onClick={onClose} className="button button--ghost text-xs">Cancel</button>
-              <button type="button" onClick={handleExport} className="button text-xs"><FileDown className="h-4 w-4" aria-hidden="true" /><span>Print / Save PDF</span></button>
+              <button type="button" onClick={() => void handleExport()} className="button text-xs"><FileDown className="h-4 w-4" aria-hidden="true" /><span>Print / Save PDF</span></button>
             </div>
           </motion.div>
         </motion.div>

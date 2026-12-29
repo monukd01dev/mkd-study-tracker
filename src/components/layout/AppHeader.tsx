@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { BookOpen, CalendarClock, Clock, Coffee, FileJson, FolderKanban, ListVideo, Menu, Moon, Plus, Settings, SquarePlus, Sun, Trash2 } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { ProfileSwitcher } from '../../domains/tracker/components/ProfileSwitcher';
 import { formatDisplayDate, formatDisplayTime, msUntilNextMinute } from '../../domains/tracker/core/dateFormat';
 import { msUntilNextMottoTick, resolveActiveMotto } from '../../domains/tracker/core/mottoSelector';
@@ -40,8 +41,7 @@ export function AppHeader({
   const reduceMotion = useReducedMotion();
   const themeLabel = theme === 'dark' ? 'Switch to Light mode' : theme === 'light' ? 'Switch to Warm Paper' : 'Switch to Dark mode';
   const themeIcon = theme === 'dark' ? <Sun className="accent-gold h-5 w-5" aria-hidden="true" /> : theme === 'light' ? <Coffee className="accent-gold h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />;
-  const profiles = useTrackerStore((s) => s.profiles);
-  const activeProfileIds = useTrackerStore((s) => s.activeProfileIds);
+  const { profiles, activeProfileIds } = useTrackerStore(useShallow((s) => ({ profiles: s.profiles, activeProfileIds: s.activeProfileIds })));
   const isReadingMode = useMemo(() => getActiveAppMode(profiles, activeProfileIds) === 'reader', [profiles, activeProfileIds]);
 
   useEffect(() => {
