@@ -125,18 +125,17 @@ export async function fetchCloudMeta(uid: string): Promise<{ ok: true; data: Clo
     const snap = await getDoc(doc(db, 'users', uid));
     if (!snap.exists()) return { ok: true, data: null };
     const d = snap.data() as Record<string, unknown>;
-    return {
-      ok: true,
-      data: {
-        displayName: typeof d.displayName === 'string' ? d.displayName : null,
-        email: typeof d.email === 'string' ? d.email : null,
-        authProvider: typeof d.authProvider === 'string' ? d.authProvider : null,
-        lastSyncedAt: toIsoString(d.lastSyncedAt),
-        snapshotBytes: typeof d.snapshotBytes === 'number' ? d.snapshotBytes : null,
-        schemaVersion: typeof d.schemaVersion === 'number' ? d.schemaVersion : CLOUD_SCHEMA_VERSION,
-      },
-    };
-  } catch (err) {
-    return { ok: false, error: mapFirestoreError(err) };
-  }
+    return { ok: true, data: { displayName: typeof d.displayName === 'string' ? d.displayName : null, email: typeof d.email === 'string' ? d.email : null, authProvider: typeof d.authProvider === 'string' ? d.authProvider : null, lastSyncedAt: toIsoString(d.lastSyncedAt), snapshotBytes: typeof d.snapshotBytes === 'number' ? d.snapshotBytes : null, schemaVersion: typeof d.schemaVersion === 'number' ? d.schemaVersion : CLOUD_SCHEMA_VERSION } };
+  } catch (err) { return { ok: false, error: mapFirestoreError(err) }; }
+}
+
+/** Delete users/{uid}/sync/latest and users/{uid} metadata docs while still authenticated. */
+export async function deleteCloudAccountData(uid: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const db = getFirebaseDb(); if (!db) return { ok: true };
+  try {
+    const { deleteDoc, doc } = await import('firebase/firestore');
+    await deleteDoc(doc(db, 'users', uid, 'sync', 'latest')).catch(() => {});
+    await deleteDoc(doc(db, 'users', uid)).catch(() => {});
+    return { ok: true };
+  } catch (err) { return { ok: false, error: mapFirestoreError(err) }; }
 }

@@ -5,7 +5,9 @@
  */
 
 import { useEffect, useState } from 'react';
+import { m, useReducedMotion } from 'framer-motion';
 import { Cloud, Download, HardDrive, ListVideo } from 'lucide-react';
+import { SmoothHeight } from '../../../../components/ui/SmoothHeight';
 import { FirebaseSyncCard } from '../../../cloud/components/FirebaseSyncCard';
 import { SafetyVaultCard } from '../../../cloud/components/SafetyVaultCard';
 import { SyncModeSelector } from '../../../cloud/components/SyncModeSelector';
@@ -23,6 +25,7 @@ interface SyncSettingsModalProps {
 }
 
 export function SyncSettingsModal({ isOpen, onClose }: SyncSettingsModalProps) {
+  const prefersReduced = useReducedMotion();
   const syncMode = useCloudSyncStore((s) => s.syncMode);
   const setSyncMode = useCloudSyncStore((s) => s.setSyncMode);
   const syncConfig = useTrackerStore((s) => s.syncConfig);
@@ -58,23 +61,33 @@ export function SyncSettingsModal({ isOpen, onClose }: SyncSettingsModalProps) {
     >
       <SyncModeSelector value={syncMode} onChange={setSyncMode} />
 
-      {syncMode === 'local' && (
-        <div className="flex items-start gap-3 rounded-xl border p-4" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-mist)' }}>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
-            <HardDrive className="accent-main h-4 w-4" aria-hidden="true" />
-          </span>
-          <div className="space-y-1 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="heading-ink font-semibold">{CLOUD_SYNC_LABELS.localActiveTitle}</p>
-              <span className="accent-pill rounded-md border px-2 py-0.5 text-[10px] font-semibold">{CLOUD_SYNC_MODES.local.badge}</span>
+      <SmoothHeight>
+        <m.div
+          key={syncMode}
+          initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: prefersReduced ? 0.08 : 0.16, ease: [0.22, 1, 0.36, 1] }}
+          className="space-y-4"
+        >
+          {syncMode === 'local' && (
+            <div className="flex items-start gap-3 rounded-xl border p-4" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-mist)' }}>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}>
+                <HardDrive className="accent-main h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="space-y-1 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="heading-ink font-semibold">{CLOUD_SYNC_LABELS.localActiveTitle}</p>
+                  <span className="accent-pill rounded-md border px-2 py-0.5 text-[10px] font-semibold">{CLOUD_SYNC_MODES.local.badge}</span>
+                </div>
+                <p className="text-shy">{CLOUD_SYNC_LABELS.localActiveBody}</p>
+              </div>
             </div>
-            <p className="text-shy">{CLOUD_SYNC_LABELS.localActiveBody}</p>
-          </div>
-        </div>
-      )}
+          )}
 
-      {syncMode === 'gist' && <GistSyncSettingsCard embedded />}
-      {syncMode === 'firebase' && <FirebaseSyncCard />}
+          {syncMode === 'gist' && <GistSyncSettingsCard embedded />}
+          {syncMode === 'firebase' && <FirebaseSyncCard />}
+        </m.div>
+      </SmoothHeight>
 
       <SafetyVaultCard onPreviewSafeMode={(id) => { if (useSafeModeStore.getState().enterSafeMode(id)) onClose(); }} />
 

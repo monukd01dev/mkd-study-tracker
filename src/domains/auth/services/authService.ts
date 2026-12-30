@@ -100,6 +100,8 @@ export async function logoutUser(): Promise<AuthServiceResult<void>> {
   }
 }
 
+export { deleteCurrentAccount, type DeleteAccountResult } from './deleteAccountService';
+
 /** Subscribe to auth state changes; returns a safe no-op unsubscribe if unconfigured. */
 export function subscribeToAuthState(callback: (user: AuthUser | null) => void): () => void {
   if (!isFirebaseConfigured()) return () => {};

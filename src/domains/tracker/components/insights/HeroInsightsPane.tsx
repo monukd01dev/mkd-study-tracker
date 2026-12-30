@@ -6,8 +6,9 @@
  */
 
 import { useMemo, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import { BarChart3, BookOpen, ChevronDown, ChevronUp, Flame, Sparkles, Target, TrendingUp } from 'lucide-react';
+import { SmoothHeight } from '../../../../components/ui/SmoothHeight';
 import type { ThemeMode } from '../../../../hooks/useTheme';
 import { formatDisplayDate } from '../../core/dateFormat';
 import { buildDailyInsight, buildMonthlyInsight, buildWeeklyInsight, getDayBucket } from '../../insights/heroInsights';
@@ -80,7 +81,8 @@ export function HeroInsightsPane({ tasks, categories, theme, neonAccent, timeFor
     ? `${reading.pagesToday} pages today • ${reading.currentlyReading} active • ${reading.booksCompleted} completed`
     : `${bucketLabel}: ${formatDuration(weekly.totalCompleted, timeFormat)} logged this week • Revision debt: ${formatDuration(monthly.revisionDebtMinutes, timeFormat)}`;
   const tabs = viewMode === 'reading' ? READING_TABS : STUDY_TABS;
-  const transition = reduceMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const };
+  const activeTabIdx = Math.max(0, tabs.findIndex((t) => t.id === effectiveTab));
+  const enterAnim = reduceMotion ? { initial: false, animate: { opacity: 1 } } : { initial: { opacity: 0, y: 4 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const } };
 
   if (collapsed) {
     return (
@@ -90,11 +92,9 @@ export function HeroInsightsPane({ tasks, categories, theme, neonAccent, timeFor
           className="theme-surface inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold hover:border-[var(--oled-accent)]"
           style={{ borderColor: 'var(--oled-border)', backgroundColor: 'var(--oled-surface)' }}
         >
-          <Sparkles className="accent-main h-3.5 w-3.5" aria-hidden="true" />
-          <span className="heading-ink">Show Insights</span><span className="opacity-50">•</span>
+          <Sparkles className="accent-main h-3.5 w-3.5" aria-hidden="true" /><span className="heading-ink">Show Insights</span><span className="opacity-50">•</span>
           <span className="accent-main">{viewMode === 'reading' ? `${reading.booksCompleted}/${reading.booksTotal} books` : `${overallPct}% done`}</span>
-          <span className="hidden opacity-60 sm:inline">• {todayLabel}</span>
-          <ChevronDown className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+          <span className="hidden opacity-60 sm:inline">• {todayLabel}</span><ChevronDown className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
         </button>
         <span data-hero-date className="sr-only">{todayLabel}</span>
       </div>
@@ -118,32 +118,28 @@ export function HeroInsightsPane({ tasks, categories, theme, neonAccent, timeFor
           <p className="mt-1.5 text-sm font-medium">{headline}</p>
         </div>
 
-        <div role="tablist" aria-label="Insights views" className="flex flex-wrap gap-1.5 rounded-lg border p-1" style={{ borderColor: 'var(--oled-border)', backgroundColor: 'var(--oled-surface)' }}>
+        <div role="tablist" aria-label="Insights views" className={`relative grid rounded-lg border p-1 ${tabs.length === 2 ? 'grid-cols-2' : 'grid-cols-4'}`} style={{ borderColor: 'var(--oled-border)', backgroundColor: 'var(--oled-surface)' }}>
+          <span aria-hidden="true" className={`pointer-events-none absolute bottom-1 left-1 top-1 rounded-md ${reduceMotion ? '' : 'transition-transform duration-200 ease-out will-change-transform'}`} style={{ width: `calc((100% - 0.5rem) / ${tabs.length})`, transform: `translateX(${activeTabIdx * 100}%)`, backgroundColor: 'var(--accent)' }} />
           {tabs.map(({ id, label, Icon }) => {
             const active = effectiveTab === id;
             return (
-              <button key={id} type="button" role="tab" aria-selected={active} onClick={() => setTab(id)} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold ${active ? 'button px-3 py-1.5' : 'heading-ink opacity-75 hover:opacity-100'}`} style={active ? { boxShadow: 'none' } : undefined}>
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" /><span>{label}</span>
+              <button key={id} type="button" role="tab" aria-selected={active} onClick={() => setTab(id)} className={`relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${active ? '' : 'heading-ink opacity-75 hover:opacity-100'}`} style={active ? { color: 'var(--accent-fg)' } : undefined}>
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span>{label}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <AnimatePresence mode="wait">
-        <motion.div key={`${viewMode}-${effectiveTab}`} role="tabpanel" initial={reduceMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -4 }} transition={transition}>
+      <SmoothHeight>
+        <m.div key={`${viewMode}-${effectiveTab}`} role="tabpanel" {...enterAnim}>
           {viewMode === 'reading' && effectiveTab === 'daily' && <ReadingInsights summary={reading} />}
           {viewMode !== 'reading' && effectiveTab === 'daily' && <DailyInsightView {...daily} timeFormat={timeFormat} />}
           {viewMode !== 'reading' && effectiveTab === 'weekly' && <WeeklyMonthlyInsightView mode="weekly" bars={weekly.days} weekdayMinutes={weekly.weekdayMinutes} weekendMinutes={weekly.weekendMinutes} timeFormat={timeFormat} />}
           {viewMode !== 'reading' && effectiveTab === 'monthly' && <WeeklyMonthlyInsightView mode="monthly" bars={monthly.weeks} categories={monthly.categories} revisionDebtMinutes={monthly.revisionDebtMinutes} totalMinutes={monthly.totalMinutes} timeFormat={timeFormat} />}
-          {effectiveTab === 'streak' && (
-            <StreakHeatmapView
-              heatmap={heatmap} theme={theme} neonAccent={neonAccent} timeFormat={timeFormat} dateFormatPreset={dateFormatPreset}
-              metric={effectiveHeatMetric} onMetricChange={viewMode === 'reading' ? undefined : setHeatMetric}
-            />
-          )}
-        </motion.div>
-      </AnimatePresence>
+          {effectiveTab === 'streak' && <StreakHeatmapView heatmap={heatmap} theme={theme} neonAccent={neonAccent} timeFormat={timeFormat} dateFormatPreset={dateFormatPreset} metric={effectiveHeatMetric} onMetricChange={viewMode === 'reading' ? undefined : setHeatMetric} />}
+        </m.div>
+      </SmoothHeight>
     </section>
   );
 }
