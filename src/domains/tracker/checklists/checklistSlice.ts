@@ -4,6 +4,7 @@
  */
 
 import { createToast, getProfileName, resolveTargetProfileId } from '../state/profileGuards';
+import type { TimelineRef } from '../core/types';
 import { getActiveAppMode, getProfileMode } from '../core/profiles';
 import { moveItemBetweenContainers, reorderById, toggleAllItems } from '../sections/sectionMath';
 import { moveTimelineRef, normalizeTimelineOrder } from '../sections/timelineUtils';
@@ -16,7 +17,7 @@ export interface ChecklistSlice {
   readonly deletedChecklists: readonly DeletedChecklist[];
   readonly activeStudyTab: StudyWorkspaceTab;
   setActiveStudyTab: (tab: StudyWorkspaceTab) => void;
-  addChecklist: (input: { title: string; tag?: string; note?: string; sections?: readonly ChecklistSection[]; items?: readonly ChecklistItem[]; profileId?: string }) => Checklist | null;
+  addChecklist: (input: { title: string; tag?: string; note?: string; sections?: readonly ChecklistSection[]; items?: readonly ChecklistItem[]; timelineOrder?: readonly TimelineRef[]; profileId?: string }) => Checklist | null;
   updateChecklist: (id: string, patch: Omit<Checklist, 'id' | 'profileId' | 'createdAt' | 'updatedAt'>) => void;
   deleteChecklist: (id: string) => void;
   restoreChecklist: (id: string) => boolean;
@@ -59,10 +60,10 @@ export function createChecklistSlice(
       const created: Checklist = {
         id: makeChecklistId('chk'), profileId: targetId, title,
         ...(input.tag?.trim() ? { tag: input.tag.trim() } : {}), ...(input.note?.trim() ? { note: input.note.trim() } : {}),
-        sections, items, timelineOrder: normalizeTimelineOrder(sections, items), createdAt: now, updatedAt: now,
+        sections, items, timelineOrder: normalizeTimelineOrder(sections, items, input.timelineOrder), createdAt: now, updatedAt: now,
       };
       const pName = getProfileName(s.profiles, targetId);
-      set((cur) => ({ checklists: [created, ...cur.checklists], lastToast: createToast(`Created checklist "${title}" in ${pName}`, { profileName: pName, mode: 'study', tone: 'success' }), ...dirtyFlag(cur) }));
+      set((cur) => ({ checklists: [created, ...cur.checklists], activeStudyTab: 'checklists', lastToast: createToast(`Created checklist "${title}" in ${pName}`, { profileName: pName, mode: 'study', tone: 'success' }), ...dirtyFlag(cur) }));
       return created;
     },
 

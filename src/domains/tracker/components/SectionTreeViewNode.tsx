@@ -11,6 +11,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronDown, ChevronRight, Flag, GripVertical } from 'lucide-react';
 import { formatDuration } from '../insights/metrics';
+import { notifySafeModeBlocked, useIsSafeMode } from '../../cloud/hooks/useIsSafeMode';
 import { computeSectionStats } from '../sections/sectionUtils';
 import type { SubtaskSection, TimeFormat } from '../core/types';
 import type { MoveTargetOption } from './MoveToMenu';
@@ -39,7 +40,8 @@ export const SectionNode = memo(function SectionNode({
   onReorderInner, onMoveTo, onToggleCollapse, onToggleFlag, onToggleDone, onToggleSubtask, onToggleRevision,
 }: SectionNodeProps) {
   const reduceMotion = useReducedMotion();
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: section.id });
+  const isSafeMode = useIsSafeMode();
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: section.id, disabled: isSafeMode });
   const innerSensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -71,7 +73,7 @@ export const SectionNode = memo(function SectionNode({
           <ul className="divide-y rounded-md border" style={{ ...BORDER, backgroundColor: 'var(--oled-black)' }}>
             {section.subtasks.map((sub) => (
               <SortableSubtaskItem
-                key={sub.id} taskId={taskId} sub={sub} expanded dragDisabled={section.subtasks.length < 2}
+                key={sub.id} taskId={taskId} sub={sub} expanded dragDisabled={isSafeMode || section.subtasks.length < 2}
                 timeFormat={timeFormat} moveTargets={moveTargets} currentSectionId={section.id}
                 onMoveTo={onMoveTo} onToggleSubtask={onToggleSubtask} onToggleRevision={onToggleRevision}
               />
@@ -85,15 +87,17 @@ export const SectionNode = memo(function SectionNode({
   return (
     <div ref={setNodeRef} style={style} className="cv-auto rounded-lg border">
       <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-2">
-        <button type="button" {...attributes} {...listeners} aria-label={`Reorder section ${section.title}`} className="cursor-grab touch-none rounded p-0.5 opacity-60 hover:opacity-100 active:cursor-grabbing">
-          <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+        {!isSafeMode && (
+          <button type="button" {...attributes} {...listeners} aria-label={`Reorder section ${section.title}`} className="cursor-grab touch-none rounded p-0.5 opacity-60 hover:opacity-100 active:cursor-grabbing">
+            <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
         <button type="button" onClick={() => onToggleCollapse(section.id)} aria-expanded={!collapsed} aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${section.title}`} className="cursor-pointer rounded p-0.5 opacity-75 hover:opacity-100">
           {collapsed ? <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
         </button>
         <input
           type="checkbox" checked={allDone}
-          onChange={() => onToggleDone(taskId, section.id, !allDone)}
+          onChange={() => (isSafeMode ? notifySafeModeBlocked() : onToggleDone(taskId, section.id, !allDone))}
           aria-label={`Mark all items in ${section.title} ${allDone ? 'incomplete' : 'complete'}`}
           className="oled-checkbox h-4 w-4"
         />
@@ -101,9 +105,11 @@ export const SectionNode = memo(function SectionNode({
         <span className="code shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold">
           {stats.doneCount}/{stats.totalCount} • {formatDuration(stats.doneMinutes + stats.remainingMinutes, timeFormat)}
         </span>
-        <button type="button" onClick={() => onToggleFlag(taskId, section.id)} aria-pressed={Boolean(section.flagged)} aria-label={`Flag section ${section.title}`} className={`cursor-pointer rounded p-1 hover:opacity-100 ${section.flagged ? 'accent-gold' : 'opacity-65'}`}>
-          <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+        {!isSafeMode && (
+          <button type="button" onClick={() => onToggleFlag(taskId, section.id)} aria-pressed={Boolean(section.flagged)} aria-label={`Flag section ${section.title}`} className={`cursor-pointer rounded p-1 hover:opacity-100 ${section.flagged ? 'accent-gold' : 'opacity-65'}`}>
+            <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {skipAnim ? (

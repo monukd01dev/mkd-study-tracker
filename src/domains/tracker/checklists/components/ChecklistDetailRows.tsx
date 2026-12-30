@@ -10,6 +10,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
 import { ChevronDown, ChevronRight, GripVertical } from 'lucide-react';
 import { computeFlatSectionStats } from '../../sections/sectionMath';
+import { useIsSafeMode } from '../../../cloud/hooks/useIsSafeMode';
 import { MoveToPortalMenu, type MoveTargetOption } from '../../ui/MoveToPortalMenu';
 import type { ChecklistItem, ChecklistSection } from '../types';
 
@@ -24,14 +25,15 @@ export const ChecklistDetailItemRow = memo(function ChecklistDetailItemRow({
   readonly onMoveTo: (itemId: string, targetSectionId: string | null) => void;
 }) {
   const reduceMotion = useReducedMotion();
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id, disabled: dragDisabled });
+  const isSafeMode = useIsSafeMode();
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id, disabled: dragDisabled || isSafeMode });
   const style = { transform: CSS.Transform.toString(transform), transition: reduceMotion || isDragging ? undefined : transition, opacity: isDragging ? 0.5 : 1, zIndex: isDragging ? 20 : undefined };
   return (
     <li ref={setNodeRef} style={style} className={`flex items-center gap-2 px-2.5 py-2 ${isDragging ? 'rounded-md bg-[var(--oled-surface)] ring-1 ring-[var(--oled-accent)]' : ''}`}>
-      <button type="button" {...attributes} {...listeners} disabled={dragDisabled} aria-label={`Reorder ${item.text}`} className={`shrink-0 rounded p-0.5 touch-none ${dragDisabled ? 'cursor-default opacity-25' : 'cursor-grab opacity-60 hover:opacity-100 active:cursor-grabbing'}`}><GripVertical className="h-3.5 w-3.5" aria-hidden="true" /></button>
+      {!isSafeMode && <button type="button" {...attributes} {...listeners} disabled={dragDisabled} aria-label={`Reorder ${item.text}`} className={`shrink-0 rounded p-0.5 touch-none ${dragDisabled ? 'cursor-default opacity-25' : 'cursor-grab opacity-60 hover:opacity-100 active:cursor-grabbing'}`}><GripVertical className="h-3.5 w-3.5" aria-hidden="true" /></button>}
       <input type="checkbox" checked={item.checked} onChange={() => onToggle(item.id)} aria-label={`Mark ${item.text} ${item.checked ? 'unchecked' : 'checked'}`} className="oled-checkbox" />
       <span className={`min-w-0 flex-1 text-sm leading-snug ${item.checked ? 'line-through opacity-55' : 'heading-ink'}`}>{item.text}</span>
-      <MoveToPortalMenu itemTitle={item.text} currentSectionId={sectionId} sections={moveTargets} onMoveTo={(targetId) => onMoveTo(item.id, targetId)} />
+      {!isSafeMode && <MoveToPortalMenu itemTitle={item.text} currentSectionId={sectionId} sections={moveTargets} onMoveTo={(targetId) => onMoveTo(item.id, targetId)} />}
     </li>
   );
 });
@@ -45,7 +47,8 @@ export const ChecklistDetailSectionBlock = memo(function ChecklistDetailSectionB
   readonly onReorderInner: (secId: string, aid: string, oid: string) => void;
 }) {
   const reduceMotion = useReducedMotion();
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: section.id });
+  const isSafeMode = useIsSafeMode();
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: section.id, disabled: isSafeMode });
   const innerSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const stats = useMemo(() => computeFlatSectionStats(section.items, (i) => i.checked), [section.items]);
   const ids = useMemo(() => section.items.map((i) => i.id), [section.items]);
@@ -54,7 +57,7 @@ export const ChecklistDetailSectionBlock = memo(function ChecklistDetailSectionB
   return (
     <div ref={setNodeRef} style={style} className="cv-auto rounded-lg border">
       <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-2">
-        <button type="button" {...attributes} {...listeners} aria-label={`Reorder section ${section.title}`} className="cursor-grab touch-none rounded p-0.5 opacity-60 hover:opacity-100 active:cursor-grabbing"><GripVertical className="h-3.5 w-3.5" aria-hidden="true" /></button>
+        {!isSafeMode && <button type="button" {...attributes} {...listeners} aria-label={`Reorder section ${section.title}`} className="cursor-grab touch-none rounded p-0.5 opacity-60 hover:opacity-100 active:cursor-grabbing"><GripVertical className="h-3.5 w-3.5" aria-hidden="true" /></button>}
         <button type="button" onClick={() => onToggleCollapse(section.id)} aria-expanded={!collapsed} aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${section.title}`} className="cursor-pointer rounded p-0.5 opacity-75 hover:opacity-100">{collapsed ? <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}</button>
         <input type="checkbox" checked={stats.allDone} onChange={() => onToggleAll(section.id, !stats.allDone)} aria-label={`Mark all in ${section.title} ${stats.allDone ? 'unchecked' : 'checked'}`} className="oled-checkbox h-4 w-4" />
         <span className="heading-ink min-w-0 flex-1 truncate text-xs font-semibold sm:text-sm">{section.title}</span>

@@ -7,6 +7,7 @@
 import type { StateStorage } from 'zustand/middleware';
 
 let persistenceLocked = false;
+let suppressEditTracking = false;
 
 /** Returns true while Safe Mode is active and live localStorage writes are paused. */
 export const isPersistenceLocked = (): boolean => persistenceLocked;
@@ -15,6 +16,15 @@ export const isPersistenceLocked = (): boolean => persistenceLocked;
 export const setPersistenceLocked = (locked: boolean): void => {
   persistenceLocked = locked;
 };
+
+/** Returns true while a pulled snapshot is hydrating (skips dirty edit tracking). */
+export const isEditTrackingSuppressed = (): boolean => suppressEditTracking;
+
+/** Temporarily suppress edit tracking when applying a pulled cloud snapshot. */
+export function runWithSuppressedEditTracking<T>(fn: () => T): T {
+  suppressEditTracking = true;
+  try { return fn(); } finally { suppressEditTracking = false; }
+}
 
 /** Safe localStorage adapter for Zustand persist middleware. */
 export function createSafeLocalStorage(): StateStorage {

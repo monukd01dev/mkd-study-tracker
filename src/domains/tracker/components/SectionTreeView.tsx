@@ -12,6 +12,7 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ChevronsDownUp, ChevronsUpDown, Folder, GripVertical } from 'lucide-react';
 import { useVisibleWindow } from '../../../hooks/useVisibleWindow';
+import { notifySafeModeBlocked, useIsSafeMode } from '../../cloud/hooks/useIsSafeMode';
 import { formatDuration } from '../insights/metrics';
 import { computeSectionStats, flattenSectionSubtasks } from '../sections/sectionUtils';
 import { useTrackerStore } from '../state/store';
@@ -37,6 +38,7 @@ const AUTO_COLLAPSE_THRESHOLD = 40;
 export function SectionTreeView({
   taskId, sections, rootSubtasks = [], timelineOrder, timeFormat, onToggleSubtask, onToggleRevision,
 }: SectionTreeViewProps) {
+  const isSafeMode = useIsSafeMode();
   const moveSectionItem = useTrackerStore((s) => s.moveSectionItem);
   const moveSubtaskToContainer = useTrackerStore((s) => s.moveSubtaskToContainer);
   const toggleSectionFlag = useTrackerStore((s) => s.toggleSectionFlag);
@@ -63,11 +65,13 @@ export function SectionTreeView({
     setCollapsedIds((prev) => { const next = new Set(prev); if (next.has(sectionId)) next.delete(sectionId); else next.add(sectionId); return next; });
   }, []);
   const handleReorderInner = useCallback((sectionId: string, aid: string, oid: string) => {
+    if (isSafeMode) { notifySafeModeBlocked(); return; }
     moveSectionItem(taskId, aid, oid, sectionId);
-  }, [moveSectionItem, taskId]);
+  }, [isSafeMode, moveSectionItem, taskId]);
   const handleMoveTo = useCallback((subtaskId: string, targetSectionId: string | null) => {
+    if (isSafeMode) { notifySafeModeBlocked(); return; }
     moveSubtaskToContainer(taskId, subtaskId, targetSectionId);
-  }, [moveSubtaskToContainer, taskId]);
+  }, [isSafeMode, moveSubtaskToContainer, taskId]);
 
   const expandAll = useCallback(() => setCollapsedIds(new Set()), []);
   const collapseAll = useCallback(() => setCollapsedIds(new Set(sections.map((s) => s.id))), [sections]);
@@ -82,10 +86,10 @@ export function SectionTreeView({
   const visibleEntries = useMemo(() => entries.slice(0, visibleCount), [entries, visibleCount]);
   const entryIds = useMemo(() => visibleEntries.map((e) => e.id), [visibleEntries]);
 
-  const handleDragStart = (e: DragStartEvent) => setActiveId(String(e.active.id));
+  const handleDragStart = (e: DragStartEvent) => { if (!isSafeMode) setActiveId(String(e.active.id)); };
   const handleDragEnd = (e: DragEndEvent) => {
     setActiveId(null);
-    if (!e.over || e.active.id === e.over.id) return;
+    if (isSafeMode || !e.over || e.active.id === e.over.id) return;
     // Strictly reorder top-level root timeline entries (never mutates parent container).
     moveSectionItem(taskId, String(e.active.id), String(e.over.id), null);
   };
@@ -122,7 +126,7 @@ export function SectionTreeView({
               ) : (
                 <ul key={entry.id} className="cv-auto rounded-lg border" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}>
                   <SortableSubtaskItem
-                    taskId={taskId} sub={entry.item} expanded dragDisabled={entries.length < 2}
+                    taskId={taskId} sub={entry.item} expanded dragDisabled={isSafeMode || entries.length < 2}
                     timeFormat={timeFormat} moveTargets={moveTargets} currentSectionId={null}
                     onMoveTo={handleMoveTo} onToggleSubtask={onToggleSubtask} onToggleRevision={onToggleRevision}
                   />

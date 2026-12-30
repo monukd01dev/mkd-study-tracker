@@ -5,24 +5,14 @@
 
 import { useTrackerStore } from '../../tracker/state/store';
 import { useCloudSyncStore } from '../state/useCloudSyncStore';
-import { isPersistenceLocked } from './persistenceLock';
+import { isEditTrackingSuppressed, isPersistenceLocked } from './persistenceLock';
 
-let suppressNextEdit = false;
-
-/** Temporarily suppress edit tracking when applying a pulled cloud snapshot. */
-export function runWithSuppressedEditTracking<T>(fn: () => T): T {
-  suppressNextEdit = true;
-  try {
-    return fn();
-  } finally {
-    suppressNextEdit = false;
-  }
-}
+export { runWithSuppressedEditTracking } from './persistenceLock';
 
 /** Attach a single store subscription marking lastLocalEditAt on content mutations. */
 export function initLocalEditTracker(): () => void {
   return useTrackerStore.subscribe((state, prev) => {
-    if (suppressNextEdit || isPersistenceLocked()) return;
+    if (isEditTrackingSuppressed() || isPersistenceLocked()) return;
     const changed =
       state.tasks !== prev.tasks
       || state.checklists !== prev.checklists

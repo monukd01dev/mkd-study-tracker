@@ -123,7 +123,7 @@ export function ChecklistWorkspace() {
           {detailChecklist && <LazyChecklistDetailModal checklist={detailChecklist} onClose={() => setDetailId(null)} onEdit={openEdit} onExportPdf={setPdfTarget} />}
           {editOpen && <LazyEditChecklistModal isOpen editingChecklist={editing} onClose={() => setEditOpen(false)} />}
           {pdfTarget && <LazyExportChecklistPdfModal checklist={pdfTarget} onClose={() => setPdfTarget(null)} />}
-          {importOpen && <LazyQuickImportItemModal isOpen onClose={() => setImportOpen(false)} />}
+          {importOpen && <LazyQuickImportItemModal isOpen defaultKind="checklist" onClose={() => setImportOpen(false)} onImported={() => setQuery('')} />}
         </Suspense>
       </LazyChunkBoundary>
     </div>
