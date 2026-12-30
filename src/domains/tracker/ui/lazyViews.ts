@@ -77,8 +77,11 @@ export const LazyProfilesSettingsModal = lazy(() =>
 export const LazyMottosSettingsModal = lazy(() =>
   import('../components/settings/MottosSettingsModal').then((m) => ({ default: m.MottosSettingsModal })),
 );
-export const LazyAppearanceSettingsModal = lazy(() =>
-  import('../components/settings/AppearanceSettingsModal').then((m) => ({ default: m.AppearanceSettingsModal })),
+export const LazyDateTimeSettingsModal = lazy(() =>
+  import('../components/settings/DateTimeSettingsModal').then((m) => ({ default: m.DateTimeSettingsModal })),
+);
+export const LazyScheduleAccentModal = lazy(() =>
+  import('../components/settings/ScheduleAccentModal').then((m) => ({ default: m.ScheduleAccentModal })),
 );
 export const LazyCategoriesSettingsModal = lazy(() =>
   import('../components/settings/CategoriesSettingsModal').then((m) => ({ default: m.CategoriesSettingsModal })),

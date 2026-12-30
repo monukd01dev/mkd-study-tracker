@@ -13,10 +13,7 @@ import { useCloudSyncStore } from '../../cloud/state/useCloudSyncStore';
 import { formatDisplayDate } from '../core/dateFormat';
 import { formatActiveProfileSummary } from '../core/profiles';
 import { useTrackerStore } from '../state/store';
-import {
-  LazyAppearanceSettingsModal, LazyCategoriesSettingsModal, LazyDataResetModal,
-  LazyMottosSettingsModal, LazyProfilesSettingsModal, LazySyncSettingsModal,
-} from '../ui/lazyViews';
+import { LazyCategoriesSettingsModal, LazyDataResetModal, LazyDateTimeSettingsModal, LazyMottosSettingsModal, LazyProfilesSettingsModal, LazyScheduleAccentModal, LazySyncSettingsModal } from '../ui/lazyViews';
 import { SettingsBentoCard } from './settings/SettingsBentoCard';
 
 type SettingsSectionId = 'profiles' | 'mottos' | 'datetime' | 'appearance' | 'categories' | 'sync' | 'data' | 'danger';
@@ -138,7 +135,8 @@ export function SettingsView() {
         <Suspense fallback={null}>
           {activeModal === 'profiles' && <LazyProfilesSettingsModal isOpen onClose={close} />}
           {activeModal === 'mottos' && <LazyMottosSettingsModal isOpen onClose={close} />}
-          {(activeModal === 'datetime' || activeModal === 'appearance') && <LazyAppearanceSettingsModal isOpen onClose={close} />}
+          {activeModal === 'datetime' && <LazyDateTimeSettingsModal isOpen onClose={close} />}
+          {activeModal === 'appearance' && <LazyScheduleAccentModal isOpen onClose={close} />}
           {activeModal === 'categories' && <LazyCategoriesSettingsModal isOpen onClose={close} onOpenAppearance={() => setActiveModal('appearance')} />}
           {activeModal === 'sync' && <LazySyncSettingsModal isOpen onClose={close} />}
           {(activeModal === 'data' || activeModal === 'danger') && <LazyDataResetModal isOpen mode={activeModal === 'danger' ? 'danger' : 'data'} onClose={close} />}

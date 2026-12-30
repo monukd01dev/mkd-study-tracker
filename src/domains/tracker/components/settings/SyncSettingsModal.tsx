@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import { Cloud, Download, HardDrive, ListVideo } from 'lucide-react';
+import { AutoPullOptInCard } from '../../../cloud/components/AutoPullOptInCard';
 import { FirebaseSyncCard } from '../../../cloud/components/FirebaseSyncCard';
 import { SafetyVaultCard } from '../../../cloud/components/SafetyVaultCard';
 import { SyncModeSelector } from '../../../cloud/components/SyncModeSelector';
@@ -75,6 +76,7 @@ export function SyncSettingsModal({ isOpen, onClose }: SyncSettingsModalProps) {
 
       {syncMode === 'gist' && <GistSyncSettingsCard embedded />}
       {syncMode === 'firebase' && <FirebaseSyncCard />}
+      {syncMode !== 'local' && <AutoPullOptInCard />}
 
       <SafetyVaultCard onPreviewSafeMode={(id) => { if (useSafeModeStore.getState().enterSafeMode(id)) onClose(); }} />
 

@@ -5,7 +5,9 @@
 
 import { type RefObject } from 'react';
 import { CloudDownload, CloudUpload, Download, Upload } from 'lucide-react';
+import { AUTO_PULL_COPY } from '../../cloud/config/autoPullCopy';
 import { RESILIENCE_COPY } from '../../cloud/config/resilienceCopy';
+import { useCloudSyncStore } from '../../cloud/state/useCloudSyncStore';
 
 interface GistSyncActionsBarProps {
   readonly isBusy: boolean;
@@ -24,6 +26,7 @@ export function GistSyncActionsBar({
   isBusy, isOnline, confirmPullOpen, fileRef,
   onRequestPull, onConfirmPull, onCancelPull, onPush, onClearToken, onExport,
 }: GistSyncActionsBarProps) {
+  const hasUnsaved = useCloudSyncStore((s) => s.hasUnsavedChanges);
   return (
     <div className="space-y-3 border-t pt-3" style={{ borderColor: 'var(--oled-border)' }}>
       {!isOnline && (
@@ -40,6 +43,7 @@ export function GistSyncActionsBar({
           style={{ borderColor: 'color-mix(in srgb, var(--oled-gold) 45%, var(--border-subtle))', backgroundColor: 'var(--bg-surface)' }}
         >
           <p className="heading-ink font-semibold">{RESILIENCE_COPY.gistPullConfirmTitle}</p>
+          {hasUnsaved && <p className="font-semibold" style={{ color: 'var(--oled-gold)' }}>{AUTO_PULL_COPY.unsavedPullWarning}</p>}
           <p className="text-shy">{RESILIENCE_COPY.gistPullConfirmBody}</p>
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" onClick={onCancelPull} className="button button--ghost min-h-9 px-3 py-1 text-xs">
