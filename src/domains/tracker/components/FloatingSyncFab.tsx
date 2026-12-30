@@ -28,6 +28,8 @@ export function FloatingSyncFab({
   onPull, onPush, onOpenSettings,
 }: FloatingSyncFabProps) {
   const syncMode = useCloudSyncStore((s) => s.syncMode);
+  const cloudUnsaved = useCloudSyncStore((s) => s.hasUnsavedChanges);
+  const dirty = hasUnsyncedChanges || cloudUnsaved;
   const [expanded, setExpanded] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
@@ -44,8 +46,8 @@ export function FloatingSyncFab({
     return () => { document.removeEventListener('pointerdown', onPointerDown); window.removeEventListener('keydown', onKeyDown); };
   }, [expanded]);
 
-  const dotColor = isBusy ? 'var(--oled-blue)' : syncStatus === 'error' || syncStatus === 'conflict' ? 'var(--oled-danger)' : hasUnsyncedChanges ? 'var(--oled-gold)' : 'var(--oled-accent)';
-  const statusLabel = isBusy ? (syncStatus === 'pulling' ? 'Pulling…' : 'Pushing…') : syncStatus === 'conflict' ? 'Conflict' : syncStatus === 'error' ? 'Sync error' : hasUnsyncedChanges ? 'Unsaved changes' : 'Synced';
+  const dotColor = isBusy ? 'var(--oled-blue)' : syncStatus === 'error' || syncStatus === 'conflict' ? 'var(--oled-danger)' : dirty ? 'var(--oled-gold)' : 'var(--oled-accent)';
+  const statusLabel = isBusy ? (syncStatus === 'pulling' ? 'Pulling…' : 'Pushing…') : syncStatus === 'conflict' ? 'Conflict' : syncStatus === 'error' ? 'Sync error' : dirty ? 'Unsaved changes' : 'Synced';
 
   if (syncMode === 'firebase') return <FirebaseSyncFab onOpenSettings={onOpenSettings} />;
 
@@ -100,7 +102,7 @@ export function FloatingSyncFab({
                 type="button" disabled={isBusy}
                 onClick={() => { setExpanded(false); onPush(); }}
                 aria-label="Push local tasks to GitHub Gist"
-                className={`px-3 py-1.5 text-xs disabled:opacity-50 ${hasUnsyncedChanges ? 'button' : 'button button--ghost'}`}
+                className={`px-3 py-1.5 text-xs disabled:opacity-50 ${dirty ? 'button' : 'button button--ghost'}`}
               >
                 <CloudUpload className="h-3.5 w-3.5" aria-hidden="true" /><span>Push</span>
               </button>
@@ -113,7 +115,7 @@ export function FloatingSyncFab({
         type="button" onClick={() => setExpanded((p) => !p)} aria-expanded={expanded}
         aria-label={`Sync menu: ${statusLabel}`}
         className="button button--ghost gap-2 rounded-full px-3.5 py-2 text-xs shadow-xl backdrop-blur-sm"
-        style={{ backgroundColor: 'var(--oled-surface)', borderColor: hasUnsyncedChanges ? 'var(--oled-gold)' : 'var(--oled-hover-border)' }}
+        style={{ backgroundColor: 'var(--oled-surface)', borderColor: dirty ? 'var(--oled-gold)' : 'var(--oled-hover-border)' }}
       >
         {isBusy ? (
           <Loader2 className={`accent-blue h-4 w-4 ${reduceMotion ? '' : 'animate-spin'}`} aria-hidden="true" />
@@ -121,7 +123,7 @@ export function FloatingSyncFab({
           <Cloud className="h-4 w-4" aria-hidden="true" />
         )}
         <span
-          className={`h-2 w-2 rounded-full ${hasUnsyncedChanges && !isBusy && !reduceMotion ? 'animate-pulse' : ''}`}
+          className={`h-2 w-2 rounded-full ${dirty && !isBusy && !reduceMotion ? 'animate-pulse' : ''}`}
           style={{ backgroundColor: dotColor }}
           aria-hidden="true"
         />

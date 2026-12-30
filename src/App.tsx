@@ -3,19 +3,17 @@
  * Uses LazyMotion, deferred search, shallow Zustand selectors, and on-demand lazy modals.
  */
 
-import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, domAnimation, LazyMotion, motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { BookOpen, ChevronDown, ChevronUp, FileJson, ListTodo, ListVideo, Plus, Sparkles } from 'lucide-react';
-import { CloudOverlays } from './domains/cloud/components/CloudOverlays';
-import { useAuthStore } from './domains/auth/state/useAuthStore';
-import { AppHeader } from './components/layout/AppHeader'; import { TaskFilterBar } from './components/layout/TaskFilterBar';
+import { useAuthStore } from './domains/auth/state/useAuthStore'; import { CloudOverlays } from './domains/cloud/components/CloudOverlays'; import { initLocalEditTracker } from './domains/cloud/services/editTracker';
+import { AppHeader } from './components/layout/AppHeader'; import { TaskFilterBar } from './components/layout/TaskFilterBar'; import { LazyChunkBoundary } from './components/ui/LazyChunkBoundary';
 import { StudyWorkspaceSwitch } from './domains/tracker/checklists/components/StudyWorkspaceSwitch'; import { FloatingSyncFab } from './domains/tracker/components/FloatingSyncFab';
-import { HeroInsightsPane } from './domains/tracker/components/insights/HeroInsightsPane'; import { SortableTaskGrid } from './domains/tracker/components/SortableTaskGrid';
-import { SyncLoadingOverlay } from './domains/tracker/components/SyncLoadingOverlay'; import { ToastBanner } from './domains/tracker/components/ToastBanner';
+import { HeroInsightsPane } from './domains/tracker/components/insights/HeroInsightsPane'; import { SortableTaskGrid } from './domains/tracker/components/SortableTaskGrid'; import { ToastBanner } from './domains/tracker/components/ToastBanner';
 import { applyThemeAccentVars } from './domains/tracker/core/colorSystem'; import { filterCategoriesByMode, filterTasksByProfiles, getActiveAppMode, isReadingTask } from './domains/tracker/core/profiles';
 import type { AppView, DeletedTask, ReadingFormat, ReadingStatus, TaskFilter, TaskItem, TaskPriority } from './domains/tracker/core/types';
 import { partitionTasksBySchedule } from './domains/tracker/insights/heroInsights'; import { useShareUiStore } from './domains/tracker/io/shareUiStore';
-import { filterBooksByQuery, filterTasksByQuery, sortTasksCompletedLast } from './domains/tracker/state/taskOrdering'; import { readToken } from './domains/tracker/sync/tokenVault';
+import { filterBooksByQuery, filterTasksByQuery, sortTasksCompletedLast } from './domains/tracker/state/taskOrdering';
 import {
   LazyAddBookModal, LazyAddTaskModal, LazyBookDetailModal, LazyCategoryBoardView, LazyChecklistWorkspace, LazyDeleteTaskDialog,
   LazyEditBookModal, LazyImportBooksJsonModal, LazyImportJsonModal, LazyPlaylistImportModal, LazyQuickImportItemModal,
@@ -48,18 +46,13 @@ export function App() {
   const [pendingDelete, setPendingDelete] = useState<{ task: TaskItem; permanent: boolean } | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false); const [isImportBooksOpen, setIsImportBooksOpen] = useState(false);
   const [isPlaylistOpen, setIsPlaylistOpen] = useState(false); const [showOffDay, setShowOffDay] = useState(false); const [isQuickImportOpen, setIsQuickImportOpen] = useState(false);
-  const [isInitialPull, setIsInitialPull] = useState(false); const didAutoPullRef = useRef(false);
   const isHeroDateVisible = useHeroVisibility(activeView === 'tasks');
 
   useUnsavedSyncGuard(syncConfig.provider === 'github-gist', hasUnsyncedChanges);
   useEffect(() => { seedFirstRunIfNeeded(); }, [seedFirstRunIfNeeded]);
   useEffect(() => initAuthListener(), [initAuthListener]);
+  useEffect(() => initLocalEditTracker(), []);
   useEffect(() => { applyThemeAccentVars(neonAccent, theme); }, [neonAccent, theme]);
-  useEffect(() => {
-    if (didAutoPullRef.current) return; didAutoPullRef.current = true;
-    const token = readToken(syncConfig.tokenStorageMode);
-    if (syncConfig.provider === 'github-gist' && syncConfig.autoPullOnOpen && syncConfig.gistId.trim() && token) { setIsInitialPull(true); void syncPull({ silent: true }).finally(() => setIsInitialPull(false)); }
-  }, [syncConfig.provider, syncConfig.autoPullOnOpen, syncConfig.gistId, syncConfig.tokenStorageMode, syncPull]);
 
   const appMode = useMemo(() => getActiveAppMode(profiles, activeProfileIds), [profiles, activeProfileIds]);
   const isReader = appMode === 'reader'; const studyTab = isReader ? 'tasks' : activeStudyTab;
@@ -98,6 +91,8 @@ export function App() {
   const contextLabel = isReader ? 'Bookshelf' : activeBucket === 'all' ? 'All Tasks' : `${isAuto ? 'Auto: ' : ''}${activeBucket === 'weekend' ? 'Weekend Mode' : 'Weekday Mode'}`;
   const transition = reduceMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const };
   const sharedGridProps = { catMap, timeFormat, dateFormatPreset, taskLayoutMode, onReorder: reorderTasks, onOpenDetail: (t: TaskItem) => setDetailTaskId(t.id), onEditTask: openEditStudyTask, onOpenAppendSubtasks: setAppendTarget, onToggleSubtask: toggleSubtask, onToggleRevision: toggleRevision, onRemoveTask: requestDelete };
+  const closeAllModals = () => { setIsTaskModalOpen(false); setEditingTaskId(null); setEditingBookId(null); setDetailTaskId(null); setIsAddBookOpen(false); setIsImportBooksOpen(false); setIsPlaylistOpen(false); setAppendTarget(null); setIsImportOpen(false); setIsQuickImportOpen(false); setPendingDelete(null); useShareUiStore.getState().closeShare(); dismissConflict(); };
+  const modalResetKey = `${isTaskModalOpen}-${editingBookId ?? ''}-${detailTaskId ?? ''}-${isAddBookOpen}-${isImportBooksOpen}-${isPlaylistOpen}-${appendTarget?.id ?? ''}-${isImportOpen}-${isQuickImportOpen}-${shareTarget?.kind ?? ''}-${pendingDelete?.task.id ?? ''}-${conflictData ? 'c' : ''}`;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -105,8 +100,7 @@ export function App() {
         <div className="min-h-screen" style={{ backgroundColor: 'var(--bg-canvas)' }}>
           <AppHeader theme={theme} activeView={activeView} deletedCount={scopedDeletedCount} isHeroDateVisible={isHeroDateVisible} dateFormatPreset={dateFormatPreset} showNavClock={showNavClock} clock24h={clock24h} headerMottos={headerMottos} mottoRotationMode={mottoRotationMode} mottoIntervalMinutes={mottoIntervalMinutes} activeMottoIndex={activeMottoIndex} onSelectView={setActiveView} onToggleTheme={toggleTheme} onOpenAddModal={openAdd} onOpenImportModal={openImport} onOpenPlaylistModal={() => setIsPlaylistOpen(true)} />
           <main className="mx-auto w-full max-w-6xl px-4 py-7 pb-24 sm:px-6 lg:px-8">
-            <CloudOverlays />
-          <Suspense fallback={null}>
+            <LazyChunkBoundary resetKey={`${activeView}-${studyTab}`} onErrorReset={() => { setActiveView('tasks'); setActiveStudyTab('tasks'); }}><Suspense fallback={null}>
               <AnimatePresence mode="wait">
                 {activeView === 'settings' ? (
                   <motion.div key="settings" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} transition={transition}><LazySettingsView /></motion.div>
@@ -150,13 +144,11 @@ export function App() {
                     </>)}
                   </motion.div>
                 )}
-              </AnimatePresence>
-            </Suspense>
+              </AnimatePresence></Suspense></LazyChunkBoundary>
           </main>
 
-          <FloatingSyncFab syncConfig={syncConfig} syncStatus={syncStatus} hasUnsyncedChanges={hasUnsyncedChanges} lastSyncError={lastSyncError} onPull={() => void syncPull()} onPush={() => void syncPush(false)} onOpenSettings={() => setActiveView('settings')} /><ToastBanner />
-          <SyncLoadingOverlay isOpen={isInitialPull} /><CloudOverlays />
-          <Suspense fallback={null}>
+          <FloatingSyncFab syncConfig={syncConfig} syncStatus={syncStatus} hasUnsyncedChanges={hasUnsyncedChanges} lastSyncError={lastSyncError} onPull={() => void syncPull()} onPush={() => void syncPush(false)} onOpenSettings={() => setActiveView('settings')} /><ToastBanner /><CloudOverlays />
+          <LazyChunkBoundary resetKey={modalResetKey} onErrorReset={closeAllModals}><Suspense fallback={null}>
             {conflictData && <LazySyncConflictModal conflict={conflictData} dateFormatPreset={dateFormatPreset} clock24h={clock24h} onResolve={(st) => void resolveConflict(st)} onDismiss={dismissConflict} />}
             {detailTask && (isReader ? <LazyBookDetailModal task={detailTask} timeFormat={timeFormat} onClose={() => setDetailTaskId(null)} onEditBook={(b) => setEditingBookId(b.id)} onRemoveTask={requestDelete} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} /> : <LazyTaskDetailModal task={detailTask} category={catMap.get(detailTask.categoryId)} timeFormat={timeFormat} dateFormatPreset={dateFormatPreset} onClose={() => setDetailTaskId(null)} onEditTask={openEditStudyTask} onOpenAppendSubtasks={setAppendTarget} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} />)}
             {editingBook && <LazyEditBookModal book={editingBook} categories={modeCats} onClose={() => setEditingBookId(null)} />}
@@ -169,7 +161,7 @@ export function App() {
             {isQuickImportOpen && <LazyQuickImportItemModal isOpen onClose={() => setIsQuickImportOpen(false)} />}
             {shareTarget && <LazyShareItemModal />}
             {pendingDelete && <LazyDeleteTaskDialog task={pendingDelete.task} permanent={pendingDelete.permanent} onCancel={() => setPendingDelete(null)} onConfirm={confirmDelete} />}
-          </Suspense>
+          </Suspense></LazyChunkBoundary>
         </div>
       </LazyMotion>
     </MotionConfig>

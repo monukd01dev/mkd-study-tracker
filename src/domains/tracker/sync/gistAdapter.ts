@@ -3,6 +3,8 @@
  * optional POST relay push (to avoid browser PATCH CORS preflight), and honest errors.
  */
 
+import { SAFETY_VAULT_COPY } from '../../cloud/config/safetyVaultCopy';
+import { useCloudSyncStore } from '../../cloud/state/useCloudSyncStore';
 import { pushViaRelay } from './relayPush';
 import { parseSyncSnapshot } from './snapshot';
 import type { GistPullResult, GistPushResult, SyncPreferences, SyncSnapshot } from './types';
@@ -81,6 +83,7 @@ async function fetchGistMeta(gistId: string, token: string): Promise<{ ok: true;
 export async function pullGist(
   gistId: string, token: string, fallbackPrefs: SyncPreferences, preferredFileName?: string,
 ): Promise<GistPullResult> {
+  if (useCloudSyncStore.getState().syncMode !== 'gist') return { ok: false, error: SAFETY_VAULT_COPY.gistModeInactiveError };
   const id = gistId.trim();
   if (!id) return { ok: false, error: 'Gist ID is required.' };
   if (!token.trim()) return { ok: false, error: 'GitHub Personal Access Token is missing.' };
@@ -118,6 +121,7 @@ export async function pushGist(
   gistId: string, token: string, snapshot: SyncSnapshot,
   expectedRevision?: string, force = false, preferredFileName?: string, relayUrl?: string,
 ): Promise<GistPushResult> {
+  if (useCloudSyncStore.getState().syncMode !== 'gist') return { ok: false, conflict: false, error: SAFETY_VAULT_COPY.gistModeInactiveError };
   const id = gistId.trim();
   if (!id) return { ok: false, conflict: false, error: 'Gist ID is required.' };
   if (!token.trim()) return { ok: false, conflict: false, error: 'GitHub Personal Access Token is missing.' };

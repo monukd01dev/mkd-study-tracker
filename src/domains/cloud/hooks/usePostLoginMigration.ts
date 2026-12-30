@@ -12,6 +12,7 @@ import { useTrackerStore } from '../../tracker/state/store';
 import { buildSyncSnapshot } from '../../tracker/sync/snapshot';
 import { CLOUD_MIGRATION_COPY } from '../config/cloudMigrationCopy';
 import { CLOUD_SYNC_ERRORS } from '../config/cloudSyncErrors';
+import { saveSafetyBackup } from '../services/safetyVault';
 import { useCloudSyncStore } from '../state/useCloudSyncStore';
 import { hasBeenPromptedForMigration, markPromptedForMigration, useMigrationStore } from '../state/useMigrationStore';
 
@@ -33,7 +34,8 @@ export async function triggerPostLoginCheck(user: AuthUser): Promise<void> {
 export function usePostLoginMigration() {
   const user = useAuthStore((s) => s.user);
   const setSyncMode = useCloudSyncStore((s) => s.setSyncMode);
-  const setMeta = useCloudSyncStore((s) => s.setMeta);
+  const markSynced = useCloudSyncStore((s) => s.markSynced);
+  const bumpVaultRevision = useCloudSyncStore((s) => s.bumpVaultRevision);
   const state = useMigrationStore(useShallow((s) => ({
     open: s.open, hasBackup: s.hasBackup, lastSyncedAt: s.lastSyncedAt,
     cloudBytes: s.cloudBytes, busyAction: s.busyAction, error: s.error,
@@ -51,7 +53,9 @@ export function usePostLoginMigration() {
     state.setBusyAction(null);
     if (!res.ok) { state.setError(res.error); toast(res.error, { tone: 'warning' }); return; }
     if (!res.data) { state.closePrompt(); return; }
-    const applied = useTrackerStore.getState().importSnapshotJson(JSON.stringify(res.data.snapshot));
+    saveSafetyBackup('firebase-migration', JSON.stringify(buildSyncSnapshot(useTrackerStore.getState())));
+    bumpVaultRevision();
+    const applied = useTrackerStore.getState().importSnapshotJson(JSON.stringify(res.data.snapshot), { skipBackup: true });
     if (!applied.ok) {
       const msg = CLOUD_SYNC_ERRORS['invalid-snapshot'];
       state.setError(msg);
@@ -59,10 +63,10 @@ export function usePostLoginMigration() {
       return;
     }
     setSyncMode('firebase');
-    setMeta({ lastSyncedAt: res.data.pushedAt ?? new Date().toISOString(), cloudBytes: res.data.snapshotBytes });
+    markSynced(res.data.pushedAt ?? new Date().toISOString(), res.data.snapshotBytes);
     toast(CLOUD_MIGRATION_COPY.common.pullSuccess, { tone: 'success' });
     state.closePrompt();
-  }, [user, state, setSyncMode, setMeta]);
+  }, [user, state, setSyncMode, markSynced, bumpVaultRevision]);
 
   const handlePushLocal = useCallback(async () => {
     if (!user || state.busyAction) return;
@@ -75,10 +79,10 @@ export function usePostLoginMigration() {
     state.setBusyAction(null);
     if (!res.ok) { state.setError(res.error); toast(res.error, { tone: 'warning' }); return; }
     setSyncMode('firebase');
-    setMeta({ lastSyncedAt: res.syncedAt, cloudBytes: res.snapshotBytes });
+    markSynced(res.syncedAt, res.snapshotBytes);
     toast(CLOUD_MIGRATION_COPY.common.pushSuccess, { tone: 'success' });
     state.closePrompt();
-  }, [user, state, setSyncMode, setMeta]);
+  }, [user, state, setSyncMode, markSynced]);
 
   const handleDecideLater = useCallback(() => {
     useTrackerStore.getState().showToast(CLOUD_MIGRATION_COPY.common.laterToast, { tone: 'info' });
