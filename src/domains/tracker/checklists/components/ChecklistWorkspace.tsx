@@ -89,10 +89,12 @@ export function ChecklistWorkspace() {
           </span>
           <h2 className="text-2xl font-semibold">No Checklists Yet</h2>
           <p className="mt-2 max-w-md text-sm opacity-80">Create reusable flat checklists for exams, releases, packing, or routines — scoped cleanly to the active study profile and exportable as Dark or Light PDF.</p>
-          <button type="button" onClick={openCreate} className="button mt-6 text-sm">
-            <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
-            <span>Create Checklist</span>
-          </button>
+          {!isSafeMode && (
+            <button type="button" onClick={openCreate} className="button mt-6 text-sm">
+              <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+              <span>Create Checklist</span>
+            </button>
+          )}
         </section>
       ) : filtered.length === 0 ? (
         <div className="card p-8 text-center">
