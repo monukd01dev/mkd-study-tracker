@@ -10,6 +10,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
 import { ExternalLink, Flag, GripVertical, ListChecks, Pencil, Share2, Trash2, User } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
+import { useIsSafeMode } from '../../cloud/hooks/useIsSafeMode';
 import { useActiveTheme } from '../../../hooks/useTheme';
 import { sanitizeBackgroundUrl } from '../core/backgroundPresets';
 import { deriveBadgeStyle } from '../core/colorSystem';
@@ -49,6 +50,7 @@ export const TaskCard = memo(function TaskCard({
   });
 
   const theme = useActiveTheme();
+  const isSafeMode = useIsSafeMode();
   const profiles = useTrackerStore((s) => s.profiles);
   const readingMode = isReadingTask(task, profiles);
   const hours = computeTaskHours(task); const doneMin = Math.round(hours.completed * 60); const remMin = Math.round(hours.remaining * 60);
@@ -103,6 +105,7 @@ export const TaskCard = memo(function TaskCard({
               <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </ActionTooltip>
+          {!isSafeMode && (<>
           <ActionTooltip label="Edit task">
             <button type="button" onClick={() => onEditTask(task)} aria-label={`Edit task ${task.title}`} className="poster-chip cursor-pointer rounded-md border p-1.5 hover:opacity-85">
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -124,6 +127,7 @@ export const TaskCard = memo(function TaskCard({
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </ActionTooltip>
+          </>)}
         </div>
       </div>
 

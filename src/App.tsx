@@ -6,7 +6,7 @@
 import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, domAnimation, LazyMotion, motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { BookOpen, ChevronDown, ChevronUp, FileJson, ListTodo, ListVideo, Plus, Sparkles } from 'lucide-react';
-import { useAuthStore } from './domains/auth/state/useAuthStore'; import { CloudOverlays } from './domains/cloud/components/CloudOverlays'; import { initLocalEditTracker } from './domains/cloud/services/editTracker';
+import { useAuthStore } from './domains/auth/state/useAuthStore'; import { CloudOverlays } from './domains/cloud/components/CloudOverlays'; import { SafeModeBanner } from './domains/cloud/components/SafeModeBanner'; import { initLocalEditTracker } from './domains/cloud/services/editTracker';
 import { AppHeader } from './components/layout/AppHeader'; import { TaskFilterBar } from './components/layout/TaskFilterBar';
 import { LazyChunkBoundary } from './components/ui/LazyChunkBoundary'; import { OfflineStatusBanner } from './components/ui/OfflineStatusBanner';
 import { StudyWorkspaceSwitch } from './domains/tracker/checklists/components/StudyWorkspaceSwitch'; import { AppModals } from './domains/tracker/components/AppModals'; import { FloatingSyncFab } from './domains/tracker/components/FloatingSyncFab';
@@ -84,6 +84,7 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <LazyMotion features={domAnimation}>
         <div className="min-h-screen" style={{ backgroundColor: 'var(--bg-canvas)' }}>
+          <SafeModeBanner />
           <AppHeader theme={theme} activeView={activeView} deletedCount={scopedDeletedCount} isHeroDateVisible={isHeroDateVisible} dateFormatPreset={dateFormatPreset} showNavClock={showNavClock} clock24h={clock24h} headerMottos={headerMottos} mottoRotationMode={mottoRotationMode} mottoIntervalMinutes={mottoIntervalMinutes} activeMottoIndex={activeMottoIndex} onSelectView={setActiveView} onToggleTheme={toggleTheme} onOpenAddModal={openAdd} onOpenImportModal={openImport} onOpenPlaylistModal={() => setIsPlaylistOpen(true)} />
           <OfflineStatusBanner />
           <main className="mx-auto w-full max-w-6xl px-4 py-7 pb-24 sm:px-6 lg:px-8">

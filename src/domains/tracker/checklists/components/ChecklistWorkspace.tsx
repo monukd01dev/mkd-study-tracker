@@ -7,6 +7,7 @@ import { Suspense, useDeferredValue, useMemo, useState } from 'react';
 import { FileJson, ListChecks, Plus, Search, X } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { LazyChunkBoundary } from '../../../../components/ui/LazyChunkBoundary';
+import { useIsSafeMode } from '../../../cloud/hooks/useIsSafeMode';
 import { getProfileName } from '../../state/profileGuards';
 import { useTrackerStore } from '../../state/store';
 import { LazyChecklistDetailModal, LazyEditChecklistModal, LazyExportChecklistPdfModal, LazyQuickImportItemModal } from '../../ui/lazyViews';
@@ -14,6 +15,7 @@ import type { Checklist } from '../types';
 import { ChecklistCard } from './ChecklistCard';
 
 export function ChecklistWorkspace() {
+  const isSafeMode = useIsSafeMode();
   const { checklists, profiles, activeProfileIds, deleteChecklist } = useTrackerStore(useShallow((s) => ({
     checklists: s.checklists, profiles: s.profiles, activeProfileIds: s.activeProfileIds, deleteChecklist: s.deleteChecklist,
   })));
@@ -68,14 +70,16 @@ export function ChecklistWorkspace() {
             </button>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button type="button" onClick={() => setImportOpen(true)} className="button button--ghost min-h-10 text-xs">
-            <FileJson className="accent-blue h-3.5 w-3.5" aria-hidden="true" /><span>Import JSON</span>
-          </button>
-          <button type="button" onClick={openCreate} className="button min-h-10 text-xs">
-            <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" /><span>New Checklist</span>
-          </button>
-        </div>
+        {!isSafeMode && (
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={() => setImportOpen(true)} className="button button--ghost min-h-10 text-xs">
+              <FileJson className="accent-blue h-3.5 w-3.5" aria-hidden="true" /><span>Import JSON</span>
+            </button>
+            <button type="button" onClick={openCreate} className="button min-h-10 text-xs">
+              <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" /><span>New Checklist</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {scoped.length === 0 ? (
