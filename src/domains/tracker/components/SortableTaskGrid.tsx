@@ -10,6 +10,7 @@ import {
 import { rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { AnimatePresence } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
+import { useIsSafeMode } from '../../cloud/hooks/useIsSafeMode';
 import { getActiveAppMode, isReadingTask } from '../core/profiles';
 import { useTrackerStore } from '../state/store';
 import type { Category, DateFormatPreset, TaskItem, TaskLayoutMode, TimeFormat } from '../core/types';
@@ -37,6 +38,8 @@ export function SortableTaskGrid({
   tasks, catMap, timeFormat, dateFormatPreset, taskLayoutMode, enableDrag, onReorder,
   onOpenDetail, onEditTask, onOpenAppendSubtasks, onToggleSubtask, onToggleRevision, onRemoveTask,
 }: SortableTaskGridProps) {
+  const isSafeMode = useIsSafeMode();
+  const canDrag = enableDrag && !isSafeMode;
   const { profiles, activeProfileIds } = useTrackerStore(useShallow((s) => ({ profiles: s.profiles, activeProfileIds: s.activeProfileIds })));
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -63,15 +66,15 @@ export function SortableTaskGrid({
             task, category: catMap.get(task.categoryId), timeFormat, dateFormatPreset,
             onEditTask, onOpenAppendSubtasks, onToggleSubtask, onToggleRevision, onRemoveTask,
           };
-          if (isRow) return <TaskRow key={task.id} {...props} enableDrag={enableDrag} onOpenDetail={onOpenDetail} />;
-          if (isReadingTask(task, profiles)) return <BookCard key={task.id} task={task} category={catMap.get(task.categoryId)} enableDrag={enableDrag} onOpenDetail={onOpenDetail} />;
-          return <TaskCard key={task.id} {...props} enableDrag={enableDrag} onOpenDetail={onOpenDetail} />;
+          if (isRow) return <TaskRow key={task.id} {...props} enableDrag={canDrag} onOpenDetail={onOpenDetail} />;
+          if (isReadingTask(task, profiles)) return <BookCard key={task.id} task={task} category={catMap.get(task.categoryId)} enableDrag={canDrag} onOpenDetail={onOpenDetail} />;
+          return <TaskCard key={task.id} {...props} enableDrag={canDrag} onOpenDetail={onOpenDetail} />;
         })}
       </AnimatePresence>
     </div>
   );
 
-  if (!enableDrag) return content;
+  if (!canDrag) return content;
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>

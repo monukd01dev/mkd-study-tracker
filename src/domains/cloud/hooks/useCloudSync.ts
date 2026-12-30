@@ -12,6 +12,8 @@ import { buildSyncSnapshot } from '../../tracker/sync/snapshot';
 import { CLOUD_SYNC_LABELS } from '../config/cloudSyncCopy';
 import { CLOUD_SYNC_ERRORS } from '../config/cloudSyncErrors';
 import { RESILIENCE_COPY } from '../config/resilienceCopy';
+import { SAFE_MODE_COPY } from '../config/safeModeCopy';
+import { isPersistenceLocked } from '../services/persistenceLock';
 import { saveSafetyBackup } from '../services/safetyVault';
 import { useCloudSyncStore } from '../state/useCloudSyncStore';
 import { useOnlineStatus } from '../../../hooks/useOnlineStatus';
@@ -57,6 +59,7 @@ export function useCloudSync() {
 
   const handlePush = useCallback(async () => {
     const toast = useTrackerStore.getState().showToast;
+    if (isPersistenceLocked()) { toast(SAFE_MODE_COPY.readOnlyBlocked, { tone: 'warning' }); return; }
     if (useCloudSyncStore.getState().syncMode !== 'firebase') { toast(RESILIENCE_COPY.firebaseModeInactiveError, { tone: 'warning' }); return; }
     if (!isOnline) { toast(RESILIENCE_COPY.offlineSyncToast, { tone: 'warning' }); return; }
     if (!user) { openAuthModal('login'); return; }
@@ -72,6 +75,7 @@ export function useCloudSync() {
 
   const requestPull = useCallback(() => {
     const toast = useTrackerStore.getState().showToast;
+    if (isPersistenceLocked()) { toast(SAFE_MODE_COPY.readOnlyBlocked, { tone: 'warning' }); return; }
     if (useCloudSyncStore.getState().syncMode !== 'firebase') { toast(RESILIENCE_COPY.firebaseModeInactiveError, { tone: 'warning' }); return; }
     if (!isOnline) { toast(RESILIENCE_COPY.offlineSyncToast, { tone: 'warning' }); return; }
     if (!user) { openAuthModal('login'); return; }
@@ -82,6 +86,7 @@ export function useCloudSync() {
 
   const confirmPull = useCallback(async () => {
     const toast = useTrackerStore.getState().showToast;
+    if (isPersistenceLocked()) { setConfirmPullOpen(false); toast(SAFE_MODE_COPY.readOnlyBlocked, { tone: 'warning' }); return; }
     if (useCloudSyncStore.getState().syncMode !== 'firebase') { setConfirmPullOpen(false); toast(RESILIENCE_COPY.firebaseModeInactiveError, { tone: 'warning' }); return; }
     if (!isOnline) { setConfirmPullOpen(false); toast(RESILIENCE_COPY.offlineSyncToast, { tone: 'warning' }); return; }
     if (!user) { setConfirmPullOpen(false); openAuthModal('login'); return; }

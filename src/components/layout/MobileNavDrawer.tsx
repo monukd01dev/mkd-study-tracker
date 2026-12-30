@@ -8,6 +8,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   CalendarClock, Coffee, Contrast, FileJson, FolderKanban, ListVideo, Moon, Settings, Sun, Trash2, X,
 } from 'lucide-react';
+import { useIsSafeMode } from '../../domains/cloud/hooks/useIsSafeMode';
 import type { AppView } from '../../domains/tracker/core/types';
 import type { ThemeMode } from '../../hooks/useTheme';
 
@@ -31,6 +32,7 @@ export function MobileNavDrawer({
   onClose, onSelectView, onToggleTheme, onOpenImportModal, onOpenPlaylistModal,
 }: MobileNavDrawerProps) {
   const reduceMotion = useReducedMotion();
+  const isSafeMode = useIsSafeMode();
   const nextLabel = theme === 'dark' ? 'Switch to Light Mode' : theme === 'light' ? 'Switch to Warm Paper' : theme === 'warm' ? 'Switch to Pure OLED' : 'Switch to Dark Mode';
   const nextIcon = theme === 'dark' ? <Sun className="accent-gold h-4 w-4" aria-hidden="true" /> : theme === 'light' ? <Coffee className="accent-gold h-4 w-4" aria-hidden="true" /> : theme === 'warm' ? <Contrast className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />;
 
@@ -96,10 +98,12 @@ export function MobileNavDrawer({
                     <span>Upcoming Queue</span>
                   </button>
                 )}
-                <button type="button" onClick={() => run(() => onSelectView('trash'))} className={itemCls} aria-current={activeView === 'trash' ? 'page' : undefined}>
-                  <Trash2 className="h-4 w-4 shrink-0" style={{ color: 'var(--oled-danger)' }} aria-hidden="true" />
-                  <span>Recycle Bin ({deletedCount})</span>
-                </button>
+                {!isSafeMode && (
+                  <button type="button" onClick={() => run(() => onSelectView('trash'))} className={itemCls} aria-current={activeView === 'trash' ? 'page' : undefined}>
+                    <Trash2 className="h-4 w-4 shrink-0" style={{ color: 'var(--oled-danger)' }} aria-hidden="true" />
+                    <span>Recycle Bin ({deletedCount})</span>
+                  </button>
+                )}
                 <button type="button" onClick={() => run(() => onSelectView('settings'))} className={itemCls} aria-current={activeView === 'settings' ? 'page' : undefined}>
                   <Settings className="accent-main h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Settings</span>
@@ -107,6 +111,7 @@ export function MobileNavDrawer({
               </div>
 
               {/* Imports */}
+              {!isSafeMode && (
               <div className="space-y-1 border-t pt-4" style={BORDER}>
                 <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider opacity-65">Import</p>
                 {isReadingMode ? (
@@ -127,6 +132,7 @@ export function MobileNavDrawer({
                   </>
                 )}
               </div>
+              )}
             </div>
 
             {/* Footer: Theme Toggle */}

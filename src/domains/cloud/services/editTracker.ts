@@ -5,6 +5,7 @@
 
 import { useTrackerStore } from '../../tracker/state/store';
 import { useCloudSyncStore } from '../state/useCloudSyncStore';
+import { isPersistenceLocked } from './persistenceLock';
 
 let suppressNextEdit = false;
 
@@ -21,7 +22,7 @@ export function runWithSuppressedEditTracking<T>(fn: () => T): T {
 /** Attach a single store subscription marking lastLocalEditAt on content mutations. */
 export function initLocalEditTracker(): () => void {
   return useTrackerStore.subscribe((state, prev) => {
-    if (suppressNextEdit) return;
+    if (suppressNextEdit || isPersistenceLocked()) return;
     const changed =
       state.tasks !== prev.tasks
       || state.checklists !== prev.checklists

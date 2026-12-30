@@ -6,6 +6,7 @@
 import { memo, useState } from 'react';
 import { FileDown, ListChecks, Pencil, Share2, Trash2 } from 'lucide-react';
 import { ActionTooltip } from '../../../../components/ui/ActionTooltip';
+import { useIsSafeMode } from '../../../cloud/hooks/useIsSafeMode';
 import { useShareUiStore } from '../../io/shareUiStore';
 import { countChecklistStats } from '../schema';
 import type { Checklist } from '../types';
@@ -25,6 +26,7 @@ export const ChecklistCard = memo(function ChecklistCard({
   checklist, profileName, onOpen, onEdit, onExportPdf, onDelete,
 }: ChecklistCardProps) {
   const [confirmDel, setConfirmDel] = useState(false);
+  const isSafeMode = useIsSafeMode();
   const stats = countChecklistStats(checklist);
   const doneAll = stats.total > 0 && stats.done >= stats.total;
 
@@ -83,16 +85,20 @@ export const ChecklistCard = memo(function ChecklistCard({
                   <FileDown className="accent-main h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </ActionTooltip>
-              <ActionTooltip label="Edit checklist">
-                <button type="button" onClick={() => onEdit(checklist)} aria-label={`Edit ${checklist.title}`} className="button button--ghost button--icon">
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </ActionTooltip>
-              <ActionTooltip label="Delete checklist">
-                <button type="button" onClick={() => setConfirmDel(true)} aria-label={`Delete ${checklist.title}`} className="button button--ghost button--icon">
-                  <Trash2 className="h-3.5 w-3.5" style={{ color: 'var(--oled-danger)' }} aria-hidden="true" />
-                </button>
-              </ActionTooltip>
+              {!isSafeMode && (
+                <>
+                  <ActionTooltip label="Edit checklist">
+                    <button type="button" onClick={() => onEdit(checklist)} aria-label={`Edit ${checklist.title}`} className="button button--ghost button--icon">
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </ActionTooltip>
+                  <ActionTooltip label="Delete checklist">
+                    <button type="button" onClick={() => setConfirmDel(true)} aria-label={`Delete ${checklist.title}`} className="button button--ghost button--icon">
+                      <Trash2 className="h-3.5 w-3.5" style={{ color: 'var(--oled-danger)' }} aria-hidden="true" />
+                    </button>
+                  </ActionTooltip>
+                </>
+              )}
             </>
           )}
         </div>

@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { BookOpen, Pencil, Share2, Trash2, X } from 'lucide-react';
 import { sanitizeBackgroundUrl } from '../core/backgroundPresets';
+import { notifySafeModeBlocked, useIsSafeMode } from '../../cloud/hooks/useIsSafeMode';
 import { useShareUiStore } from '../io/shareUiStore';
 import { computeReadingPercent } from '../core/profiles';
 import { resolveBookStatus } from '../insights/readingInsights';
@@ -37,6 +38,7 @@ export function BookDetailModal({
   task, timeFormat, onClose, onEditBook, onRemoveTask, onToggleSubtask, onToggleRevision,
 }: BookDetailModalProps) {
   const updateTaskReading = useTrackerStore((s) => s.updateTaskReading);
+  const isSafeMode = useIsSafeMode();
   const reduceMotion = useReducedMotion();
   const closeRef = useRef<HTMLButtonElement>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
@@ -60,6 +62,7 @@ export function BookDetailModal({
 
   const patch = (next: Partial<ReadingProgress>) => {
     if (!task) return;
+    if (isSafeMode) { notifySafeModeBlocked(); return; }
     updateTaskReading(task.id, {
       currentPage: next.currentPage ?? current,
       totalPages: next.totalPages ?? total,
@@ -138,7 +141,7 @@ export function BookDetailModal({
               {task.subtasks.length > 0 && (
                 <div>
                   <h3 className="text-xs font-semibold uppercase tracking-wider">Chapters ({task.subtasks.filter((s) => s.completed).length}/{task.subtasks.length})</h3>
-                  <SubtaskList taskId={task.id} subtasks={task.subtasks} expanded timeFormat={timeFormat} onToggleSubtask={onToggleSubtask} onToggleRevision={onToggleRevision} />
+                  <SubtaskList taskId={task.id} subtasks={task.subtasks} expanded timeFormat={timeFormat} onToggleSubtask={(tid, sid) => (isSafeMode ? notifySafeModeBlocked() : onToggleSubtask(tid, sid))} onToggleRevision={(tid, sid) => (isSafeMode ? notifySafeModeBlocked() : onToggleRevision(tid, sid))} />
                 </div>
               )}
             </div>
@@ -146,16 +149,18 @@ export function BookDetailModal({
             {/* Footer */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t px-6 py-4" style={BORDER}>
               <div className="flex items-center gap-2">
-                <button type="button" onClick={() => { onClose(); onRemoveTask(task.id); }} className="button button--ghost text-xs">
-                  <Trash2 className="h-3.5 w-3.5" style={{ color: 'var(--oled-danger)' }} aria-hidden="true" /><span>Delete</span>
-                </button>
+                {!isSafeMode && (
+                  <button type="button" onClick={() => { onClose(); onRemoveTask(task.id); }} className="button button--ghost text-xs">
+                    <Trash2 className="h-3.5 w-3.5" style={{ color: 'var(--oled-danger)' }} aria-hidden="true" /><span>Delete</span>
+                  </button>
+                )}
                 <button type="button" onClick={() => useShareUiStore.getState().openShare({ kind: 'book', item: task })} aria-label="Share" className="button button--ghost text-xs">
                   <Share2 className="h-3.5 w-3.5" aria-hidden="true" /><span>Share</span>
                 </button>
               </div>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={onClose} className="button button--ghost text-xs">Close</button>
-                <button type="button" onClick={() => { onClose(); onEditBook(task); }} className="button text-xs"><Pencil className="h-3.5 w-3.5" aria-hidden="true" /><span>Edit Book</span></button>
+                {!isSafeMode && <button type="button" onClick={() => { onClose(); onEditBook(task); }} className="button text-xs"><Pencil className="h-3.5 w-3.5" aria-hidden="true" /><span>Edit Book</span></button>}
               </div>
             </div>
           </motion.div>

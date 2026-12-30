@@ -8,6 +8,7 @@ import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ExternalLink, Flag, Pencil, Share2, User, X } from 'lucide-react';
 import { useActiveTheme } from '../../../hooks/useTheme';
+import { notifySafeModeBlocked, useIsSafeMode } from '../../cloud/hooks/useIsSafeMode';
 import { sanitizeBackgroundUrl } from '../core/backgroundPresets';
 import { deriveBadgeStyle } from '../core/colorSystem';
 import { useShareUiStore } from '../io/shareUiStore';
@@ -52,6 +53,9 @@ export function TaskDetailModal({
   }, [task, onClose]);
 
   const theme = useActiveTheme();
+  const isSafeMode = useIsSafeMode();
+  const guardSub = (taskId: string, subId: string) => (isSafeMode ? notifySafeModeBlocked() : onToggleSubtask(taskId, subId));
+  const guardRev = (taskId: string, subId?: string) => (isSafeMode ? notifySafeModeBlocked() : onToggleRevision(taskId, subId));
   const profiles = useTrackerStore((s) => s.profiles);
   const updateTaskReading = useTrackerStore((s) => s.updateTaskReading);
   const readingMode = task ? isReadingTask(task, profiles) : false;
@@ -95,7 +99,7 @@ export function TaskDetailModal({
             {/* Scrollable View/Check/Reorder Body */}
             <div className="flex-1 space-y-5 overflow-y-auto p-6">
               {task.description && <p className="text-sm">{task.description}</p>}
-              {readingMode && <ReadingProgressPanel reading={task.reading} onChange={(next) => updateTaskReading(task.id, next)} />}
+              {readingMode && !isSafeMode && <ReadingProgressPanel reading={task.reading} onChange={(next) => updateTaskReading(task.id, next)} />}
 
               {task.resources.length > 0 && (
                 <div className="flex flex-wrap gap-2">
@@ -123,7 +127,7 @@ export function TaskDetailModal({
                   <SectionTreeView
                     taskId={task.id} sections={task.sections ?? []} rootSubtasks={task.subtasks}
                     timelineOrder={task.timelineOrder}
-                    timeFormat={timeFormat} onToggleSubtask={onToggleSubtask} onToggleRevision={onToggleRevision}
+                    timeFormat={timeFormat} onToggleSubtask={guardSub} onToggleRevision={guardRev}
                   />
                 ) : (
                   <p className="text-xs opacity-75">No subtasks yet. Click <strong>Edit Task</strong> below to add sections, rows, or import JSON.</p>
@@ -134,19 +138,23 @@ export function TaskDetailModal({
             {/* Footer */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t px-6 py-4" style={BORDER}>
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => onToggleRevision(task.id)} className="button button--ghost text-xs">
-                  <Flag className={`h-3.5 w-3.5 ${task.needsRevision ? 'accent-gold' : ''}`} aria-hidden="true" />
-                  <span>{task.needsRevision ? 'Clear Revision Flag' : 'Flag for Revision'}</span>
-                </button>
+                {!isSafeMode && (
+                  <button type="button" onClick={() => onToggleRevision(task.id)} className="button button--ghost text-xs">
+                    <Flag className={`h-3.5 w-3.5 ${task.needsRevision ? 'accent-gold' : ''}`} aria-hidden="true" />
+                    <span>{task.needsRevision ? 'Clear Revision Flag' : 'Flag for Revision'}</span>
+                  </button>
+                )}
                 <button type="button" onClick={() => useShareUiStore.getState().openShare({ kind: 'task', item: task })} aria-label="Share" className="button button--ghost text-xs">
                   <Share2 className="h-3.5 w-3.5" aria-hidden="true" /><span>Share</span>
                 </button>
               </div>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={onClose} className="button button--ghost text-xs">Close</button>
-                <button type="button" onClick={() => { onClose(); onEditTask(task); }} className="button text-xs">
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" /><span>Edit Task</span>
-                </button>
+                {!isSafeMode && (
+                  <button type="button" onClick={() => { onClose(); onEditTask(task); }} className="button text-xs">
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" /><span>Edit Task</span>
+                  </button>
+                )}
               </div>
             </div>
           </motion.div>

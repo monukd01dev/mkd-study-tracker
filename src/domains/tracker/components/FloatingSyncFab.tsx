@@ -10,6 +10,7 @@ import { ActionTooltip } from '../../../components/ui/ActionTooltip';
 import { FirebaseSyncFab } from '../../cloud/components/FirebaseSyncFab';
 import { CLOUD_SYNC_ACTIONS } from '../../cloud/config/cloudSyncCopy';
 import { RESILIENCE_COPY } from '../../cloud/config/resilienceCopy';
+import { useIsSafeMode } from '../../cloud/hooks/useIsSafeMode';
 import { useCloudSyncStore } from '../../cloud/state/useCloudSyncStore';
 import { useOnlineStatus } from '../../../hooks/useOnlineStatus';
 import { useTrackerStore } from '../state/store';
@@ -32,6 +33,7 @@ export function FloatingSyncFab({
 }: FloatingSyncFabProps) {
   const syncMode = useCloudSyncStore((s) => s.syncMode);
   const cloudUnsaved = useCloudSyncStore((s) => s.hasUnsavedChanges);
+  const isSafeMode = useIsSafeMode();
   const isOnline = useOnlineStatus();
   const dirty = hasUnsyncedChanges || cloudUnsaved;
   const guardOffline = (fn: () => void) => {
@@ -58,6 +60,7 @@ export function FloatingSyncFab({
   const dotColor = isBusy ? 'var(--oled-blue)' : syncStatus === 'error' || syncStatus === 'conflict' ? 'var(--oled-danger)' : dirty ? 'var(--oled-gold)' : 'var(--oled-accent)';
   const statusLabel = isBusy ? (syncStatus === 'pulling' ? 'Pulling…' : 'Pushing…') : syncStatus === 'conflict' ? 'Conflict' : syncStatus === 'error' ? 'Sync error' : dirty ? 'Unsaved changes' : 'Synced';
 
+  if (isSafeMode) return null;
   if (syncMode === 'firebase') return <FirebaseSyncFab onOpenSettings={onOpenSettings} />;
 
   if (syncMode === 'local' || !isConfigured) {

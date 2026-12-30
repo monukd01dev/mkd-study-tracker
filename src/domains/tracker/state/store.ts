@@ -4,7 +4,9 @@
  */
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { SAFE_MODE_COPY } from '../../cloud/config/safeModeCopy';
+import { createSafeLocalStorage, isPersistenceLocked } from '../../cloud/services/persistenceLock';
 import { buildResetProfilePatch } from '../io/jsonPackActions';
 import { type ChecklistSlice, createChecklistSlice } from '../checklists/checklistSlice';
 import { normalizeChecklists, normalizeDeletedChecklists } from '../checklists/schema';
@@ -140,14 +142,14 @@ export const useTrackerStore = create<TrackerState>()(
       setClock24h: (clock24h) => set((s) => ({ clock24h, ...dirtyFlag(s) })), setRequireTwoStepDelete: (requireTwoStepDelete) => set((s) => ({ requireTwoStepDelete, ...dirtyFlag(s) })),
       setThemeMode: (themeMode) => set((s) => ({ themeMode: normalizeThemeMode(themeMode), ...dirtyFlag(s) })),
       setActiveFilter: (activeFilter) => set({ activeFilter }),
-      loadDemoData: (mode = 'replace') => { const seed = buildDemoTrackerSeed(); set((s) => ({ categories: mergeCategories(s.categories, seed.categories), tasks: mode === 'merge' ? mergeTasksById(s.tasks, seed.tasks) : seed.tasks, checklists: mode === 'merge' ? [...s.checklists.filter((c) => !seed.checklists.some((x) => x.id === c.id)), ...seed.checklists] : seed.checklists, headerMottos: Array.from(new Set([...s.headerMottos, ...seed.headerMottos])), hasSeededInitialData: true, lastToast: createToast(`Loaded demo data (${mode})`, { tone: 'success' }), ...dirtyFlag(s) })); },
-      seedFirstRunIfNeeded: () => { const s = get(); if (s.hasSeededInitialData) return; if (s.tasks.length > 0) { set({ hasSeededInitialData: true }); return; } const seed = buildDemoTrackerSeed(); set((cur) => ({ categories: mergeCategories(cur.categories, seed.categories), tasks: seed.tasks, checklists: seed.checklists, headerMottos: Array.from(new Set([...cur.headerMottos, ...seed.headerMottos])), hasSeededInitialData: true })); },
-      resetSingleProfile: (pid, mode) => { const res = buildResetProfilePatch(get(), pid, mode); if (!res) return; set((s) => ({ ...res.patch, lastToast: createToast(mode === 'clear' ? `Cleared all items in ${res.profileName}` : `Reset progress in ${res.profileName}`, { profileName: res.profileName, tone: 'info' }), ...dirtyFlag(s) })); },
-      applyPackPatch: (patch, toastMsg) => set((s) => ({ ...patch, lastToast: createToast(toastMsg, { tone: 'success' }), ...dirtyFlag(s) })),
-      clearAllTasks: () => set((s) => ({ tasks: [], hasSeededInitialData: true, ...dirtyFlag(s) })), resetTracker: () => set((s) => ({ tasks: [], checklists: [], deletedChecklists: [], deletedTasks: [], categories: DEFAULT_CATEGORIES, profiles: DEFAULT_PROFILES, activeProfileIds: [DEFAULT_PROFILES[0].id], activeStudyTab: 'tasks', ...DEFAULT_PREFS, hasSeededInitialData: true, ...dirtyFlag(s) })),
+      loadDemoData: (mode = 'replace') => { if (isPersistenceLocked()) { set({ lastToast: createToast(SAFE_MODE_COPY.readOnlyBlocked, { tone: 'warning' }) }); return; } const seed = buildDemoTrackerSeed(); set((s) => ({ categories: mergeCategories(s.categories, seed.categories), tasks: mode === 'merge' ? mergeTasksById(s.tasks, seed.tasks) : seed.tasks, checklists: mode === 'merge' ? [...s.checklists.filter((c) => !seed.checklists.some((x) => x.id === c.id)), ...seed.checklists] : seed.checklists, headerMottos: Array.from(new Set([...s.headerMottos, ...seed.headerMottos])), hasSeededInitialData: true, lastToast: createToast(`Loaded demo data (${mode})`, { tone: 'success' }), ...dirtyFlag(s) })); },
+      seedFirstRunIfNeeded: () => { if (isPersistenceLocked()) return; const s = get(); if (s.hasSeededInitialData) return; if (s.tasks.length > 0) { set({ hasSeededInitialData: true }); return; } const seed = buildDemoTrackerSeed(); set((cur) => ({ categories: mergeCategories(cur.categories, seed.categories), tasks: seed.tasks, checklists: seed.checklists, headerMottos: Array.from(new Set([...cur.headerMottos, ...seed.headerMottos])), hasSeededInitialData: true })); },
+      resetSingleProfile: (pid, mode) => { if (isPersistenceLocked()) { set({ lastToast: createToast(SAFE_MODE_COPY.readOnlyBlocked, { tone: 'warning' }) }); return; } const res = buildResetProfilePatch(get(), pid, mode); if (!res) return; set((s) => ({ ...res.patch, lastToast: createToast(mode === 'clear' ? `Cleared all items in ${res.profileName}` : `Reset progress in ${res.profileName}`, { profileName: res.profileName, tone: 'info' }), ...dirtyFlag(s) })); },
+      applyPackPatch: (patch, toastMsg) => { if (isPersistenceLocked()) { set({ lastToast: createToast(SAFE_MODE_COPY.readOnlyBlocked, { tone: 'warning' }) }); return; } set((s) => ({ ...patch, lastToast: createToast(toastMsg, { tone: 'success' }), ...dirtyFlag(s) })); },
+      clearAllTasks: () => { if (isPersistenceLocked()) { set({ lastToast: createToast(SAFE_MODE_COPY.readOnlyBlocked, { tone: 'warning' }) }); return; } set((s) => ({ tasks: [], hasSeededInitialData: true, ...dirtyFlag(s) })); }, resetTracker: () => { if (isPersistenceLocked()) { set({ lastToast: createToast(SAFE_MODE_COPY.readOnlyBlocked, { tone: 'warning' }) }); return; } set((s) => ({ tasks: [], checklists: [], deletedChecklists: [], deletedTasks: [], categories: DEFAULT_CATEGORIES, profiles: DEFAULT_PROFILES, activeProfileIds: [DEFAULT_PROFILES[0].id], activeStudyTab: 'tasks', ...DEFAULT_PREFS, hasSeededInitialData: true, ...dirtyFlag(s) })); },
     }),
     {
-      name: 'kd-tracker-store', version: 11,
+      name: 'kd-tracker-store', version: 11, storage: createJSONStorage(createSafeLocalStorage),
       partialize: (s) => ({
         tasks: s.tasks, checklists: s.checklists, deletedChecklists: s.deletedChecklists, deletedTasks: s.deletedTasks, categories: s.categories, profiles: s.profiles, activeProfileIds: s.activeProfileIds, neonAccent: s.neonAccent,
         headerMottos: s.headerMottos, mottoRotationMode: s.mottoRotationMode, mottoIntervalMinutes: s.mottoIntervalMinutes, activeMottoIndex: s.activeMottoIndex,

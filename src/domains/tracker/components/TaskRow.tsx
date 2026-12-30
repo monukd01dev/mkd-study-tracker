@@ -6,10 +6,12 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useReducedMotion } from 'framer-motion';
-import { ExternalLink, Flag, GripVertical, ListChecks, Pencil, Trash2 } from 'lucide-react';
+import { ExternalLink, Flag, GripVertical, ListChecks, Pencil, Share2, Trash2 } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
+import { useIsSafeMode } from '../../cloud/hooks/useIsSafeMode';
 import { useActiveTheme } from '../../../hooks/useTheme';
 import { deriveBadgeStyle } from '../core/colorSystem';
+import { useShareUiStore } from '../io/shareUiStore';
 import { computeTaskHours, formatDuration } from '../insights/metrics';
 import { computeReadingPercent, isReadingTask } from '../core/profiles';
 import { useTrackerStore } from '../state/store';
@@ -45,6 +47,7 @@ export function TaskRow({
   });
 
   const theme = useActiveTheme();
+  const isSafeMode = useIsSafeMode();
   const profiles = useTrackerStore((s) => s.profiles);
   const readingMode = isReadingTask(task, profiles);
   const hours = computeTaskHours(task);
@@ -151,26 +154,14 @@ export function TaskRow({
           </div>
 
           <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-            <ActionTooltip label="Edit task">
-              <button type="button" onClick={() => onEditTask(task)} aria-label={`Edit task ${task.title}`} className="button button--ghost button--icon">
-                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+            <ActionTooltip label="Share">
+              <button type="button" onClick={() => useShareUiStore.getState().openShare({ kind: readingMode ? 'book' : 'task', item: task })} aria-label={`Share ${task.title}`} className="button button--ghost button--icon"><Share2 className="h-3.5 w-3.5" aria-hidden="true" /></button>
             </ActionTooltip>
-            <ActionTooltip label={task.needsRevision ? 'Clear revision flag' : 'Flag for revision'}>
-              <button
-                type="button" onClick={() => onToggleRevision(task.id)}
-                aria-label={task.needsRevision ? `Clear revision flag for ${task.title}` : `Flag ${task.title} for revision`}
-                aria-pressed={task.needsRevision} className="button button--ghost button--icon"
-                style={task.needsRevision ? { borderColor: 'var(--oled-gold)' } : undefined}
-              >
-                <Flag className={`h-3.5 w-3.5 ${task.needsRevision ? 'accent-gold' : ''}`} aria-hidden="true" />
-              </button>
-            </ActionTooltip>
-            <ActionTooltip label="Delete task">
-              <button type="button" onClick={() => onRemoveTask(task.id)} aria-label={`Delete task ${task.title}`} className="button button--ghost button--icon">
-                <Trash2 className="h-3.5 w-3.5" style={{ color: 'var(--oled-danger)' }} aria-hidden="true" />
-              </button>
-            </ActionTooltip>
+            {!isSafeMode && (<>
+              <ActionTooltip label="Edit task"><button type="button" onClick={() => onEditTask(task)} aria-label={`Edit task ${task.title}`} className="button button--ghost button--icon"><Pencil className="h-3.5 w-3.5" aria-hidden="true" /></button></ActionTooltip>
+              <ActionTooltip label={task.needsRevision ? 'Clear revision flag' : 'Flag for revision'}><button type="button" onClick={() => onToggleRevision(task.id)} aria-label={task.needsRevision ? `Clear revision flag for ${task.title}` : `Flag ${task.title} for revision`} aria-pressed={task.needsRevision} className="button button--ghost button--icon" style={task.needsRevision ? { borderColor: 'var(--oled-gold)' } : undefined}><Flag className={`h-3.5 w-3.5 ${task.needsRevision ? 'accent-gold' : ''}`} aria-hidden="true" /></button></ActionTooltip>
+              <ActionTooltip label="Delete task"><button type="button" onClick={() => onRemoveTask(task.id)} aria-label={`Delete task ${task.title}`} className="button button--ghost button--icon"><Trash2 className="h-3.5 w-3.5" style={{ color: 'var(--oled-danger)' }} aria-hidden="true" /></button></ActionTooltip>
+            </>)}
           </div>
         </div>
       </div>
