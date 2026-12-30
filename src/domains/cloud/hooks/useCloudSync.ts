@@ -11,8 +11,10 @@ import { useTrackerStore } from '../../tracker/state/store';
 import { buildSyncSnapshot } from '../../tracker/sync/snapshot';
 import { CLOUD_SYNC_LABELS } from '../config/cloudSyncCopy';
 import { CLOUD_SYNC_ERRORS } from '../config/cloudSyncErrors';
+import { RESILIENCE_COPY } from '../config/resilienceCopy';
 import { saveSafetyBackup } from '../services/safetyVault';
 import { useCloudSyncStore } from '../state/useCloudSyncStore';
+import { useOnlineStatus } from '../../../hooks/useOnlineStatus';
 
 export const CLOUD_MAX_BYTES = 900 * 1024;
 export const CLOUD_MAX_KB = 900;
@@ -21,6 +23,7 @@ export const CLOUD_MAX_KB = 900;
 export const bytesToKb = (bytes: number): number => Math.max(0, Math.ceil(bytes / 1024));
 
 export function useCloudSync() {
+  const isOnline = useOnlineStatus();
   const user = useAuthStore((s) => s.user);
   const openAuthModal = useAuthStore((s) => s.openAuthModal);
   const {
@@ -54,76 +57,60 @@ export function useCloudSync() {
 
   const handlePush = useCallback(async () => {
     const toast = useTrackerStore.getState().showToast;
+    if (useCloudSyncStore.getState().syncMode !== 'firebase') { toast(RESILIENCE_COPY.firebaseModeInactiveError, { tone: 'warning' }); return; }
+    if (!isOnline) { toast(RESILIENCE_COPY.offlineSyncToast, { tone: 'warning' }); return; }
     if (!user) { openAuthModal('login'); return; }
     if (isPushing || isPulling) return;
-    setError(null);
-    setPushing(true);
+    setError(null); setPushing(true);
     const { pushSnapshotToCloud } = await import('../services/firestoreSyncService');
-    const snapshot = buildSyncSnapshot(useTrackerStore.getState());
-    const res = await pushSnapshotToCloud(user, snapshot);
+    const res = await pushSnapshotToCloud(user, buildSyncSnapshot(useTrackerStore.getState()));
     setPushing(false);
-    if (!res.ok) {
-      setError(res.error);
-      toast(res.error, { tone: 'warning' });
-      return;
-    }
+    if (!res.ok) { setError(res.error); toast(res.error, { tone: 'warning' }); return; }
     markSynced(res.syncedAt, res.snapshotBytes);
     toast(`${CLOUD_SYNC_LABELS.pushSuccess} (${bytesToKb(res.snapshotBytes)} ${CLOUD_SYNC_LABELS.sizeUnit})`, { tone: 'success' });
-  }, [user, openAuthModal, isPushing, isPulling, setError, setPushing, markSynced]);
+  }, [isOnline, user, openAuthModal, isPushing, isPulling, setError, setPushing, markSynced]);
 
   const requestPull = useCallback(() => {
+    const toast = useTrackerStore.getState().showToast;
+    if (useCloudSyncStore.getState().syncMode !== 'firebase') { toast(RESILIENCE_COPY.firebaseModeInactiveError, { tone: 'warning' }); return; }
+    if (!isOnline) { toast(RESILIENCE_COPY.offlineSyncToast, { tone: 'warning' }); return; }
     if (!user) { openAuthModal('login'); return; }
     setConfirmPullOpen(true);
-  }, [user, openAuthModal, setConfirmPullOpen]);
+  }, [isOnline, user, openAuthModal, setConfirmPullOpen]);
 
   const cancelPull = useCallback(() => setConfirmPullOpen(false), [setConfirmPullOpen]);
 
   const confirmPull = useCallback(async () => {
     const toast = useTrackerStore.getState().showToast;
+    if (useCloudSyncStore.getState().syncMode !== 'firebase') { setConfirmPullOpen(false); toast(RESILIENCE_COPY.firebaseModeInactiveError, { tone: 'warning' }); return; }
+    if (!isOnline) { setConfirmPullOpen(false); toast(RESILIENCE_COPY.offlineSyncToast, { tone: 'warning' }); return; }
     if (!user) { setConfirmPullOpen(false); openAuthModal('login'); return; }
-    setConfirmPullOpen(false);
-    setError(null);
-    setPulling(true);
+    setConfirmPullOpen(false); setError(null); setPulling(true);
     const { pullSnapshotFromCloud } = await import('../services/firestoreSyncService');
-    const fallbackPrefs = buildSyncSnapshot(useTrackerStore.getState()).preferences;
-    const res = await pullSnapshotFromCloud(user.uid, fallbackPrefs);
+    const res = await pullSnapshotFromCloud(user.uid, buildSyncSnapshot(useTrackerStore.getState()).preferences);
     setPulling(false);
-    if (!res.ok) {
-      setError(res.error);
-      toast(res.error, { tone: 'warning' });
-      return;
-    }
-    if (!res.data) {
-      toast(CLOUD_SYNC_LABELS.noBackupFound, { tone: 'info' });
-      return;
-    }
-    const prevSnapJson = JSON.stringify(buildSyncSnapshot(useTrackerStore.getState()));
-    saveSafetyBackup('firebase-pull', prevSnapJson);
+    if (!res.ok) { setError(res.error); toast(res.error, { tone: 'warning' }); return; }
+    if (!res.data) { toast(CLOUD_SYNC_LABELS.noBackupFound, { tone: 'info' }); return; }
+    saveSafetyBackup('firebase-pull', JSON.stringify(buildSyncSnapshot(useTrackerStore.getState())));
     bumpVaultRevision();
     const applied = useTrackerStore.getState().importSnapshotJson(JSON.stringify(res.data.snapshot), { skipBackup: true });
-    if (!applied.ok) {
-      const msg = CLOUD_SYNC_ERRORS['invalid-snapshot'];
-      setError(msg);
-      toast(msg, { tone: 'warning' });
-      return;
-    }
+    if (!applied.ok) { const msg = CLOUD_SYNC_ERRORS['invalid-snapshot']; setError(msg); toast(msg, { tone: 'warning' }); return; }
     markSynced(res.data.pushedAt ?? new Date().toISOString(), res.data.snapshotBytes);
     toast(`${CLOUD_SYNC_LABELS.pullSuccess} (${bytesToKb(res.data.snapshotBytes)} ${CLOUD_SYNC_LABELS.sizeUnit})`, { tone: 'success' });
-  }, [user, openAuthModal, setConfirmPullOpen, setError, setPulling, markSynced, bumpVaultRevision]);
+  }, [isOnline, user, openAuthModal, setConfirmPullOpen, setError, setPulling, markSynced, bumpVaultRevision]);
 
   const refreshMeta = useCallback(async () => {
-    if (!user || isCheckingMeta) return;
-    setCheckingMeta(true);
-    setError(null);
+    if (!user || isCheckingMeta || !isOnline) return;
+    setCheckingMeta(true); setError(null);
     const { fetchCloudMeta } = await import('../services/firestoreSyncService');
     const res = await fetchCloudMeta(user.uid);
     setCheckingMeta(false);
     if (!res.ok) { setError(res.error); return; }
     if (res.data) setMeta({ lastSyncedAt: res.data.lastSyncedAt, cloudBytes: res.data.snapshotBytes });
-  }, [user, isCheckingMeta, setCheckingMeta, setError, setMeta]);
+  }, [isOnline, user, isCheckingMeta, setCheckingMeta, setError, setMeta]);
 
   return {
-    syncMode, setSyncMode, user, openAuthModal,
+    isOnline, syncMode, setSyncMode, user, openAuthModal,
     isPushing, isPulling, isCheckingMeta, lastError, lastSyncedAt, hasUnsavedChanges,
     cloudBytes, localBytes, maxBytes: CLOUD_MAX_BYTES,
     confirmPullOpen, requestPull, confirmPull, cancelPull, handlePush, refreshMeta,

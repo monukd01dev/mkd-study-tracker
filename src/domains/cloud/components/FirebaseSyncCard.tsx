@@ -10,6 +10,7 @@ import { formatDisplayDate, formatDisplayTime } from '../../tracker/core/dateFor
 import { useTrackerStore } from '../../tracker/state/store';
 import { useAuthStore } from '../../auth/state/useAuthStore';
 import { CLOUD_SYNC_ACTIONS, CLOUD_SYNC_LABELS } from '../config/cloudSyncCopy';
+import { RESILIENCE_COPY } from '../config/resilienceCopy';
 import { SAFETY_VAULT_COPY } from '../config/safetyVaultCopy';
 import { bytesToKb, CLOUD_MAX_KB, useCloudSync } from '../hooks/useCloudSync';
 
@@ -19,7 +20,7 @@ export function FirebaseSyncCard() {
   const dateFormatPreset = useTrackerStore((s) => s.dateFormatPreset);
   const clock24h = useTrackerStore((s) => s.clock24h);
   const {
-    user, openAuthModal, isPushing, isPulling, isCheckingMeta, lastError, lastSyncedAt, hasUnsavedChanges,
+    isOnline, user, openAuthModal, isPushing, isPulling, isCheckingMeta, lastError, lastSyncedAt, hasUnsavedChanges,
     cloudBytes, localBytes, maxBytes, confirmPullOpen, requestPull, confirmPull, cancelPull, handlePush, refreshMeta,
   } = useCloudSync();
 
@@ -62,7 +63,7 @@ export function FirebaseSyncCard() {
             </span>
           )}
         </div>
-        <button type="button" disabled={isCheckingMeta} onClick={() => void refreshMeta()} className="button button--ghost min-h-8 px-2.5 py-1 text-[11px] disabled:opacity-50">
+        <button type="button" disabled={isCheckingMeta || !isOnline} title={!isOnline ? RESILIENCE_COPY.offlineSyncTooltip : undefined} onClick={() => void refreshMeta()} className="button button--ghost min-h-8 px-2.5 py-1 text-[11px] disabled:opacity-50">
           <RefreshCw className={`h-3 w-3 ${isCheckingMeta ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>{CLOUD_SYNC_ACTIONS.refreshMeta}</span>
         </button>
@@ -113,12 +114,13 @@ export function FirebaseSyncCard() {
         )}
       </AnimatePresence>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" disabled={busy || overLimit} onClick={() => void handlePush()} className="button min-h-10 flex-1 text-xs disabled:cursor-not-allowed disabled:opacity-50">
+      {!isOnline && <p className="text-xs font-medium" style={{ color: 'var(--oled-gold)' }}>{RESILIENCE_COPY.gistOfflineNote}</p>}
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <button type="button" disabled={busy || overLimit || !isOnline} title={!isOnline ? RESILIENCE_COPY.offlineSyncTooltip : undefined} onClick={() => void handlePush()} className="button min-h-10 flex-1 text-xs disabled:cursor-not-allowed disabled:opacity-50">
           {isPushing ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <CloudUpload className="h-3.5 w-3.5" aria-hidden="true" />}
           <span>{isPushing ? CLOUD_SYNC_ACTIONS.pushing : CLOUD_SYNC_ACTIONS.push}</span>
         </button>
-        <button type="button" disabled={busy} onClick={requestPull} className="button button--ghost min-h-10 flex-1 text-xs disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="button" disabled={busy || !isOnline} title={!isOnline ? RESILIENCE_COPY.offlineSyncTooltip : undefined} onClick={requestPull} className="button button--ghost min-h-10 flex-1 text-xs disabled:cursor-not-allowed disabled:opacity-50">
           {isPulling ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <CloudDownload className="h-3.5 w-3.5" aria-hidden="true" />}
           <span>{isPulling ? CLOUD_SYNC_ACTIONS.pulling : CLOUD_SYNC_ACTIONS.pull}</span>
         </button>

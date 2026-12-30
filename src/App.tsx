@@ -7,20 +7,16 @@ import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, domAnimation, LazyMotion, motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { BookOpen, ChevronDown, ChevronUp, FileJson, ListTodo, ListVideo, Plus, Sparkles } from 'lucide-react';
 import { useAuthStore } from './domains/auth/state/useAuthStore'; import { CloudOverlays } from './domains/cloud/components/CloudOverlays'; import { initLocalEditTracker } from './domains/cloud/services/editTracker';
-import { AppHeader } from './components/layout/AppHeader'; import { TaskFilterBar } from './components/layout/TaskFilterBar'; import { LazyChunkBoundary } from './components/ui/LazyChunkBoundary';
-import { StudyWorkspaceSwitch } from './domains/tracker/checklists/components/StudyWorkspaceSwitch'; import { FloatingSyncFab } from './domains/tracker/components/FloatingSyncFab';
+import { AppHeader } from './components/layout/AppHeader'; import { TaskFilterBar } from './components/layout/TaskFilterBar';
+import { LazyChunkBoundary } from './components/ui/LazyChunkBoundary'; import { OfflineStatusBanner } from './components/ui/OfflineStatusBanner';
+import { StudyWorkspaceSwitch } from './domains/tracker/checklists/components/StudyWorkspaceSwitch'; import { AppModals } from './domains/tracker/components/AppModals'; import { FloatingSyncFab } from './domains/tracker/components/FloatingSyncFab';
 import { HeroInsightsPane } from './domains/tracker/components/insights/HeroInsightsPane'; import { SortableTaskGrid } from './domains/tracker/components/SortableTaskGrid'; import { ToastBanner } from './domains/tracker/components/ToastBanner';
 import { applyThemeAccentVars } from './domains/tracker/core/colorSystem'; import { filterCategoriesByMode, filterTasksByProfiles, getActiveAppMode, isReadingTask } from './domains/tracker/core/profiles';
 import type { AppView, DeletedTask, ReadingFormat, ReadingStatus, TaskFilter, TaskItem, TaskPriority } from './domains/tracker/core/types';
 import { partitionTasksBySchedule } from './domains/tracker/insights/heroInsights'; import { useShareUiStore } from './domains/tracker/io/shareUiStore';
 import { filterBooksByQuery, filterTasksByQuery, sortTasksCompletedLast } from './domains/tracker/state/taskOrdering';
-import {
-  LazyAddBookModal, LazyAddTaskModal, LazyBookDetailModal, LazyCategoryBoardView, LazyChecklistWorkspace, LazyDeleteTaskDialog,
-  LazyEditBookModal, LazyImportBooksJsonModal, LazyImportJsonModal, LazyPlaylistImportModal, LazyQuickImportItemModal,
-  LazySettingsView, LazyShareItemModal, LazySubtaskJsonImportModal, LazySyncConflictModal, LazyTaskDetailModal, LazyTrashBinView, LazyUpcomingSection,
-} from './domains/tracker/ui/lazyViews';
-import { useAppShellState } from './hooks/useAppShellState'; import { useHeroVisibility } from './hooks/useHeroVisibility';
-import { useTheme } from './hooks/useTheme'; import { useUnsavedSyncGuard } from './hooks/useUnsavedSyncGuard';
+import { LazyCategoryBoardView, LazyChecklistWorkspace, LazySettingsView, LazyTrashBinView, LazyUpcomingSection } from './domains/tracker/ui/lazyViews';
+import { useAppShellState } from './hooks/useAppShellState'; import { useHeroVisibility } from './hooks/useHeroVisibility'; import { useTheme } from './hooks/useTheme'; import { useUnsavedSyncGuard } from './hooks/useUnsavedSyncGuard';
 
 export function App() {
   const { theme, toggleTheme } = useTheme();
@@ -69,21 +65,11 @@ export function App() {
   const editingTask = useMemo(() => (editingTaskId ? visibleTasks.find((t) => t.id === editingTaskId && !isReadingTask(t, profiles)) ?? null : null), [editingTaskId, visibleTasks, profiles]);
   const editingBook = useMemo(() => (editingBookId ? visibleTasks.find((t) => t.id === editingBookId && isReadingTask(t, profiles)) ?? null : null), [editingBookId, visibleTasks, profiles]);
 
-  const filtered = useMemo(() => isReader
-    ? filterBooksByQuery(visibleTasks, { query: deferredSearch, status: bookStatusFilter, format: bookFormatFilter, categoryId: categoryFilter }, modeCats)
-    : filterTasksByQuery(visibleTasks, { query: deferredSearch, status: statusFilter, priority: priorityFilter, categoryId: categoryFilter }, modeCats),
-  [isReader, visibleTasks, deferredSearch, bookStatusFilter, bookFormatFilter, statusFilter, priorityFilter, categoryFilter, modeCats]);
-
-  const { primary, secondary, activeBucket, isAuto } = useMemo(() => {
-    if (isReader) return { primary: sortTasksCompletedLast(filtered), secondary: [] as TaskItem[], activeBucket: 'all' as const, isAuto: false };
-    const p = partitionTasksBySchedule(filtered, scheduleMode);
-    return { ...p, primary: sortTasksCompletedLast(p.primary), secondary: sortTasksCompletedLast(p.secondary) };
-  }, [isReader, filtered, scheduleMode]);
-
+  const filtered = useMemo(() => isReader ? filterBooksByQuery(visibleTasks, { query: deferredSearch, status: bookStatusFilter, format: bookFormatFilter, categoryId: categoryFilter }, modeCats) : filterTasksByQuery(visibleTasks, { query: deferredSearch, status: statusFilter, priority: priorityFilter, categoryId: categoryFilter }, modeCats), [isReader, visibleTasks, deferredSearch, bookStatusFilter, bookFormatFilter, statusFilter, priorityFilter, categoryFilter, modeCats]);
+  const { primary, secondary, activeBucket, isAuto } = useMemo(() => { if (isReader) return { primary: sortTasksCompletedLast(filtered), secondary: [] as TaskItem[], activeBucket: 'all' as const, isAuto: false }; const p = partitionTasksBySchedule(filtered, scheduleMode); return { ...p, primary: sortTasksCompletedLast(p.primary), secondary: sortTasksCompletedLast(p.secondary) }; }, [isReader, filtered, scheduleMode]);
   const requestDelete = (taskId: string) => { if (!requireTwoStepDelete) return removeTask(taskId); const target = tasks.find((t) => t.id === taskId); if (target) setPendingDelete({ task: target, permanent: false }); };
   const requestPermanentDelete = (task: DeletedTask) => requireTwoStepDelete ? setPendingDelete({ task, permanent: true }) : deleteTaskPermanently(task.id);
   const confirmDelete = (taskId: string) => { if (pendingDelete?.permanent) deleteTaskPermanently(taskId); else removeTask(taskId); setPendingDelete(null); };
-
   const openAdd = () => { if (isReader) setIsAddBookOpen(true); else { setEditingTaskId(null); setIsTaskModalOpen(true); } };
   const openImport = () => setIsQuickImportOpen(true);
   const openEditStudyTask = (task: TaskItem) => { if (isReadingTask(task, profiles)) setEditingBookId(task.id); else { setEditingTaskId(task.id); setIsTaskModalOpen(true); } };
@@ -99,6 +85,7 @@ export function App() {
       <LazyMotion features={domAnimation}>
         <div className="min-h-screen" style={{ backgroundColor: 'var(--bg-canvas)' }}>
           <AppHeader theme={theme} activeView={activeView} deletedCount={scopedDeletedCount} isHeroDateVisible={isHeroDateVisible} dateFormatPreset={dateFormatPreset} showNavClock={showNavClock} clock24h={clock24h} headerMottos={headerMottos} mottoRotationMode={mottoRotationMode} mottoIntervalMinutes={mottoIntervalMinutes} activeMottoIndex={activeMottoIndex} onSelectView={setActiveView} onToggleTheme={toggleTheme} onOpenAddModal={openAdd} onOpenImportModal={openImport} onOpenPlaylistModal={() => setIsPlaylistOpen(true)} />
+          <OfflineStatusBanner />
           <main className="mx-auto w-full max-w-6xl px-4 py-7 pb-24 sm:px-6 lg:px-8">
             <LazyChunkBoundary resetKey={`${activeView}-${studyTab}`} onErrorReset={() => { setActiveView('tasks'); setActiveStudyTab('tasks'); }}><Suspense fallback={null}>
               <AnimatePresence mode="wait">
@@ -148,20 +135,7 @@ export function App() {
           </main>
 
           <FloatingSyncFab syncConfig={syncConfig} syncStatus={syncStatus} hasUnsyncedChanges={hasUnsyncedChanges} lastSyncError={lastSyncError} onPull={() => void syncPull()} onPush={() => void syncPush(false)} onOpenSettings={() => setActiveView('settings')} /><ToastBanner /><CloudOverlays />
-          <LazyChunkBoundary resetKey={modalResetKey} onErrorReset={closeAllModals}><Suspense fallback={null}>
-            {conflictData && <LazySyncConflictModal conflict={conflictData} dateFormatPreset={dateFormatPreset} clock24h={clock24h} onResolve={(st) => void resolveConflict(st)} onDismiss={dismissConflict} />}
-            {detailTask && (isReader ? <LazyBookDetailModal task={detailTask} timeFormat={timeFormat} onClose={() => setDetailTaskId(null)} onEditBook={(b) => setEditingBookId(b.id)} onRemoveTask={requestDelete} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} /> : <LazyTaskDetailModal task={detailTask} category={catMap.get(detailTask.categoryId)} timeFormat={timeFormat} dateFormatPreset={dateFormatPreset} onClose={() => setDetailTaskId(null)} onEditTask={openEditStudyTask} onOpenAppendSubtasks={setAppendTarget} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} />)}
-            {editingBook && <LazyEditBookModal book={editingBook} categories={modeCats} onClose={() => setEditingBookId(null)} />}
-            {isTaskModalOpen && <LazyAddTaskModal isOpen editingTask={editingTask} categories={modeCats} onClose={() => { setIsTaskModalOpen(false); setEditingTaskId(null); }} onAddTask={addTask} onUpdateTask={updateTask} />}
-            {isAddBookOpen && <LazyAddBookModal isOpen profileId={activeProfileId} onClose={() => setIsAddBookOpen(false)} onAddTask={addTask} />}
-            {isImportBooksOpen && <LazyImportBooksJsonModal isOpen profileId={activeProfileId} onClose={() => setIsImportBooksOpen(false)} onAddTask={addTask} />}
-            {isPlaylistOpen && <LazyPlaylistImportModal isOpen onClose={() => setIsPlaylistOpen(false)} onAddTask={addTask} />}
-            {appendTarget && <LazySubtaskJsonImportModal task={appendTarget} timeFormat={timeFormat} onClose={() => setAppendTarget(null)} />}
-            {isImportOpen && <LazyImportJsonModal isOpen onClose={() => setIsImportOpen(false)} onImport={importJsonTasks} />}
-            {isQuickImportOpen && <LazyQuickImportItemModal isOpen onClose={() => setIsQuickImportOpen(false)} />}
-            {shareTarget && <LazyShareItemModal />}
-            {pendingDelete && <LazyDeleteTaskDialog task={pendingDelete.task} permanent={pendingDelete.permanent} onCancel={() => setPendingDelete(null)} onConfirm={confirmDelete} />}
-          </Suspense></LazyChunkBoundary>
+          <AppModals isReader={isReader} activeProfileId={activeProfileId} modeCats={modeCats} catMap={catMap} timeFormat={timeFormat} dateFormatPreset={dateFormatPreset} clock24h={clock24h} conflictData={conflictData} detailTask={detailTask} editingBook={editingBook} editingTask={editingTask} isTaskModalOpen={isTaskModalOpen} isAddBookOpen={isAddBookOpen} isImportBooksOpen={isImportBooksOpen} isPlaylistOpen={isPlaylistOpen} appendTarget={appendTarget} isImportOpen={isImportOpen} isQuickImportOpen={isQuickImportOpen} shareOpen={Boolean(shareTarget)} pendingDelete={pendingDelete} resetKey={modalResetKey} onCloseAll={closeAllModals} onResolveConflict={(st) => void resolveConflict(st)} onDismissConflict={dismissConflict} onCloseDetail={() => setDetailTaskId(null)} onEditBook={setEditingBookId} onEditStudyTask={openEditStudyTask} onOpenAppend={setAppendTarget} onRemoveTask={requestDelete} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} onCloseEditBook={() => setEditingBookId(null)} onCloseTaskModal={() => { setIsTaskModalOpen(false); setEditingTaskId(null); }} onAddTask={addTask} onUpdateTask={updateTask} onCloseAddBook={() => setIsAddBookOpen(false)} onCloseImportBooks={() => setIsImportBooksOpen(false)} onClosePlaylist={() => setIsPlaylistOpen(false)} onCloseAppend={() => setAppendTarget(null)} onCloseImport={() => setIsImportOpen(false)} onImportJson={importJsonTasks} onCloseQuickImport={() => setIsQuickImportOpen(false)} onCancelDelete={() => setPendingDelete(null)} onConfirmDelete={confirmDelete} />
         </div>
       </LazyMotion>
     </MotionConfig>

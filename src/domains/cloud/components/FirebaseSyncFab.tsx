@@ -3,9 +3,10 @@
  * Displays a clear amber dot + "Unsaved" badge whenever local edits exceed lastSyncedAt.
  */
 
-import { CloudUpload, Loader2, Settings } from 'lucide-react';
+import { CloudUpload, Loader2, Settings, WifiOff } from 'lucide-react';
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
 import { CLOUD_SYNC_ACTIONS } from '../config/cloudSyncCopy';
+import { RESILIENCE_COPY } from '../config/resilienceCopy';
 import { SAFETY_VAULT_COPY } from '../config/safetyVaultCopy';
 import { useCloudSync } from '../hooks/useCloudSync';
 
@@ -14,7 +15,7 @@ interface FirebaseSyncFabProps {
 }
 
 export function FirebaseSyncFab({ onOpenSettings }: FirebaseSyncFabProps) {
-  const { user, isPushing, isPulling, hasUnsavedChanges, handlePush } = useCloudSync();
+  const { isOnline, user, isPushing, isPulling, hasUnsavedChanges, handlePush } = useCloudSync();
   const busy = isPushing || isPulling;
   const showUnsaved = Boolean(user) && hasUnsavedChanges && !busy;
 
@@ -35,16 +36,17 @@ export function FirebaseSyncFab({ onOpenSettings }: FirebaseSyncFabProps) {
       <button
         type="button"
         disabled={busy}
+        title={!isOnline ? RESILIENCE_COPY.offlineSyncTooltip : undefined}
         onClick={() => (user ? void handlePush() : onOpenSettings())}
         aria-label={
           showUnsaved
             ? `${SAFETY_VAULT_COPY.unsavedChangesAria}. ${CLOUD_SYNC_ACTIONS.fabPushAria}`
             : user ? CLOUD_SYNC_ACTIONS.fabPushAria : CLOUD_SYNC_ACTIONS.openSyncSettings
         }
-        className="button min-h-10 gap-2 rounded-full px-4 py-2 text-xs shadow-lg disabled:opacity-60"
+        className={`button min-h-10 gap-2 rounded-full px-4 py-2 text-xs shadow-lg disabled:opacity-60 ${!isOnline ? 'opacity-75' : ''}`}
         style={showUnsaved ? { borderColor: 'var(--oled-gold)' } : undefined}
       >
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <CloudUpload className="h-4 w-4" aria-hidden="true" />}
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : !isOnline ? <WifiOff className="h-4 w-4" aria-hidden="true" /> : <CloudUpload className="h-4 w-4" aria-hidden="true" />}
         {showUnsaved && (
           <span className="h-2 w-2 shrink-0 rounded-full animate-pulse" style={{ backgroundColor: '#f59e0b' }} aria-hidden="true" />
         )}

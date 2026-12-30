@@ -5,7 +5,7 @@
  */
 
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { SAFETY_VAULT_COPY } from '../../domains/cloud/config/safetyVaultCopy';
+import { RESILIENCE_COPY } from '../../domains/cloud/config/resilienceCopy';
 import { useTrackerStore } from '../../domains/tracker/state/store';
 
 interface LazyChunkBoundaryProps {
@@ -26,7 +26,9 @@ export class LazyChunkBoundary extends Component<LazyChunkBoundaryProps, LazyChu
   }
 
   componentDidCatch(_error: Error, _info: ErrorInfo): void {
-    useTrackerStore.getState().showToast(SAFETY_VAULT_COPY.offlineModalToast, { tone: 'warning' });
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const message = isOffline ? RESILIENCE_COPY.offlineModalToast : RESILIENCE_COPY.modalLoadFailedToast;
+    useTrackerStore.getState().showToast(message, { tone: 'warning' });
     this.props.onErrorReset?.();
   }
 
