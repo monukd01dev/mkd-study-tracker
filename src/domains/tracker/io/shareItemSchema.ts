@@ -81,9 +81,11 @@ export function materializeSharedItem(pack: SingleItemSharePack, targetProfileId
     const timelineOrder: TimelineRef[] | undefined = pack.item.timelineOrder
       ?.map((r) => { const nid = idMap.get(r.id); return nid ? { kind: r.kind, id: nid } : null; })
       .filter((x): x is TimelineRef => Boolean(x));
+    // Explicitly strip any stale deletedAt/trashedAt fields and stamp fresh IDs + active profileId.
+    const { deletedAt: _d, trashedAt: _t, ...cleanItem } = pack.item as Checklist & { deletedAt?: unknown; trashedAt?: unknown };
     return {
       packType: 'checklist-share',
-      item: { ...pack.item, id: makeChecklistId('chk'), profileId: targetProfileId, sections, items, ...(timelineOrder?.length ? { timelineOrder } : {}), createdAt: now, updatedAt: now },
+      item: { ...cleanItem, id: makeChecklistId('chk'), profileId: targetProfileId, sections, items, ...(timelineOrder?.length ? { timelineOrder } : {}), createdAt: now, updatedAt: now },
     };
   }
 

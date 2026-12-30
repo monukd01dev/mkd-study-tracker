@@ -75,15 +75,15 @@ export function parseChecklistBundleJson(rawJson: string): ParseResult<ImportedC
   return errors.length ? { ok: false, errors } : { ok: true, data: { sections, items } };
 }
 
-/** Normalize persisted/imported Checklist records safely. */
-export function normalizeChecklists(raw: unknown): Checklist[] {
+/** Normalize persisted/imported Checklist records safely (rescuing orphans when fallbackProfileId is given). */
+export function normalizeChecklists(raw: unknown, fallbackProfileId?: string): Checklist[] {
   if (!Array.isArray(raw)) return [];
   const now = new Date().toISOString();
   const out: Checklist[] = [];
   for (const entry of raw) {
     if (!isRecord(entry)) continue;
     const title = readStr(entry.title);
-    const profileId = readStr(entry.profileId);
+    const profileId = readStr(entry.profileId) ?? readStr(fallbackProfileId);
     if (!title || !profileId) continue;
     const errs: ValidationIssue[] = [];
     const sections = Array.isArray(entry.sections)
@@ -95,6 +95,7 @@ export function normalizeChecklists(raw: unknown): Checklist[] {
     const tag = readStr(entry.tag) ?? undefined;
     const note = readStr(entry.note) ?? undefined;
     const timelineOrder = parseTimelineOrder(entry.timelineOrder);
+    // Explicitly construct live Checklist object (drops any stale deletedAt/trashedAt fields).
     out.push({
       id: readStr(entry.id) ?? makeChecklistId('chk'),
       profileId, title,

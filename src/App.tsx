@@ -6,7 +6,7 @@
 import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, domAnimation, LazyMotion, motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { BookOpen, ChevronDown, ChevronUp, FileJson, ListTodo, ListVideo, Plus, Sparkles } from 'lucide-react';
-import { useAuthStore } from './domains/auth/state/useAuthStore'; import { CloudOverlays } from './domains/cloud/components/CloudOverlays'; import { SafeModeBanner } from './domains/cloud/components/SafeModeBanner'; import { initLocalEditTracker } from './domains/cloud/services/editTracker';
+import { useAuthStore } from './domains/auth/state/useAuthStore'; import { CloudOverlays } from './domains/cloud/components/CloudOverlays'; import { SafeModeBanner } from './domains/cloud/components/SafeModeBanner'; import { useIsSafeMode } from './domains/cloud/hooks/useIsSafeMode'; import { initLocalEditTracker } from './domains/cloud/services/editTracker'; import { useCloudSyncStore } from './domains/cloud/state/useCloudSyncStore';
 import { AppHeader } from './components/layout/AppHeader'; import { TaskFilterBar } from './components/layout/TaskFilterBar';
 import { LazyChunkBoundary } from './components/ui/LazyChunkBoundary'; import { OfflineStatusBanner } from './components/ui/OfflineStatusBanner';
 import { StudyWorkspaceSwitch } from './domains/tracker/checklists/components/StudyWorkspaceSwitch'; import { AppModals } from './domains/tracker/components/AppModals'; import { FloatingSyncFab } from './domains/tracker/components/FloatingSyncFab';
@@ -19,8 +19,8 @@ import { LazyCategoryBoardView, LazyChecklistWorkspace, LazySettingsView, LazyTr
 import { useAppShellState } from './hooks/useAppShellState'; import { useHeroVisibility } from './hooks/useHeroVisibility'; import { useTheme } from './hooks/useTheme'; import { useUnsavedSyncGuard } from './hooks/useUnsavedSyncGuard';
 
 export function App() {
-  const { theme, toggleTheme } = useTheme();
-  const reduceMotion = useReducedMotion();
+  const { theme, toggleTheme } = useTheme(); const reduceMotion = useReducedMotion();
+  const isSafeMode = useIsSafeMode(); const syncMode = useCloudSyncStore((s) => s.syncMode);
   const shareTarget = useShareUiStore((s) => s.target);
   const initAuthListener = useAuthStore((s) => s.initAuthListener);
   const {
@@ -44,7 +44,7 @@ export function App() {
   const [isPlaylistOpen, setIsPlaylistOpen] = useState(false); const [showOffDay, setShowOffDay] = useState(false); const [isQuickImportOpen, setIsQuickImportOpen] = useState(false);
   const isHeroDateVisible = useHeroVisibility(activeView === 'tasks');
 
-  useUnsavedSyncGuard(syncConfig.provider === 'github-gist', hasUnsyncedChanges);
+  useUnsavedSyncGuard(syncMode === 'gist' && syncConfig.provider === 'github-gist' && !isSafeMode, hasUnsyncedChanges);
   useEffect(() => { seedFirstRunIfNeeded(); }, [seedFirstRunIfNeeded]);
   useEffect(() => initAuthListener(), [initAuthListener]);
   useEffect(() => initLocalEditTracker(), []);
@@ -109,12 +109,14 @@ export function App() {
                           <span className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl border" style={{ backgroundColor: 'var(--bg-mist)', borderColor: 'var(--border-subtle)' }}>{isReader ? <BookOpen className="accent-gold h-7 w-7" aria-hidden="true" /> : <ListTodo className="accent-main h-7 w-7" aria-hidden="true" />}</span>
                           <h2 className="text-2xl font-semibold sm:text-3xl">{isReader ? 'Your Bookshelf Is Empty' : 'No Tasks Queued Yet'}</h2>
                           <p className="mt-2 max-w-md text-sm">{isReader ? 'Add a book manually or import a list of books via JSON.' : 'Add a task manually, import a YouTube playlist, or preview with demo data.'}</p>
-                          <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
-                            <button type="button" onClick={openAdd} className="button text-sm"><Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" /><span>{isReader ? 'Add Book' : 'Add Task'}</span></button>
-                            {!isReader && <button type="button" onClick={() => setIsPlaylistOpen(true)} className="button button--ghost text-sm"><ListVideo className="h-4 w-4 text-red-400" aria-hidden="true" /><span>YT Playlist</span></button>}
-                            <button type="button" onClick={openImport} className="button button--ghost text-sm"><FileJson className="accent-main h-4 w-4" aria-hidden="true" /><span>{isReader ? 'Import Books (JSON)' : 'Import JSON'}</span></button>
-                            {tasks.length === 0 && <button type="button" onClick={() => loadDemoData('replace')} className="button button--ghost text-sm"><Sparkles className="accent-gold h-4 w-4" aria-hidden="true" /><span>Try Demo</span></button>}
-                          </div>
+                          {!isSafeMode && (
+                            <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
+                              <button type="button" onClick={openAdd} className="button text-sm"><Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" /><span>{isReader ? 'Add Book' : 'Add Task'}</span></button>
+                              {!isReader && <button type="button" onClick={() => setIsPlaylistOpen(true)} className="button button--ghost text-sm"><ListVideo className="h-4 w-4 text-red-400" aria-hidden="true" /><span>YT Playlist</span></button>}
+                              <button type="button" onClick={openImport} className="button button--ghost text-sm"><FileJson className="accent-main h-4 w-4" aria-hidden="true" /><span>{isReader ? 'Import Books (JSON)' : 'Import JSON'}</span></button>
+                              {tasks.length === 0 && <button type="button" onClick={() => loadDemoData('replace')} className="button button--ghost text-sm"><Sparkles className="accent-gold h-4 w-4" aria-hidden="true" /><span>Try Demo</span></button>}
+                            </div>
+                          )}
                         </section>
                       ) : primary.length === 0 && secondary.length === 0 ? (
                         <div className="card p-8 text-center"><p className="heading-ink text-base font-semibold">No matching {isReader ? 'books' : 'tasks'}</p><p className="mt-1 text-xs">Try clearing your search or adjusting filters.</p></div>
@@ -136,7 +138,7 @@ export function App() {
           </main>
 
           <FloatingSyncFab syncConfig={syncConfig} syncStatus={syncStatus} hasUnsyncedChanges={hasUnsyncedChanges} lastSyncError={lastSyncError} onPull={() => void syncPull()} onPush={() => void syncPush(false)} onOpenSettings={() => setActiveView('settings')} /><ToastBanner /><CloudOverlays />
-          <AppModals isReader={isReader} activeProfileId={activeProfileId} modeCats={modeCats} catMap={catMap} timeFormat={timeFormat} dateFormatPreset={dateFormatPreset} clock24h={clock24h} conflictData={conflictData} detailTask={detailTask} editingBook={editingBook} editingTask={editingTask} isTaskModalOpen={isTaskModalOpen} isAddBookOpen={isAddBookOpen} isImportBooksOpen={isImportBooksOpen} isPlaylistOpen={isPlaylistOpen} appendTarget={appendTarget} isImportOpen={isImportOpen} isQuickImportOpen={isQuickImportOpen} shareOpen={Boolean(shareTarget)} pendingDelete={pendingDelete} resetKey={modalResetKey} onCloseAll={closeAllModals} onResolveConflict={(st) => void resolveConflict(st)} onDismissConflict={dismissConflict} onCloseDetail={() => setDetailTaskId(null)} onEditBook={setEditingBookId} onEditStudyTask={openEditStudyTask} onOpenAppend={setAppendTarget} onRemoveTask={requestDelete} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} onCloseEditBook={() => setEditingBookId(null)} onCloseTaskModal={() => { setIsTaskModalOpen(false); setEditingTaskId(null); }} onAddTask={addTask} onUpdateTask={updateTask} onCloseAddBook={() => setIsAddBookOpen(false)} onCloseImportBooks={() => setIsImportBooksOpen(false)} onClosePlaylist={() => setIsPlaylistOpen(false)} onCloseAppend={() => setAppendTarget(null)} onCloseImport={() => setIsImportOpen(false)} onImportJson={importJsonTasks} onCloseQuickImport={() => setIsQuickImportOpen(false)} onCancelDelete={() => setPendingDelete(null)} onConfirmDelete={confirmDelete} />
+          <AppModals isReader={isReader} activeProfileId={activeProfileId} modeCats={modeCats} catMap={catMap} timeFormat={timeFormat} dateFormatPreset={dateFormatPreset} clock24h={clock24h} conflictData={conflictData} detailTask={detailTask} editingBook={editingBook} editingTask={editingTask} isTaskModalOpen={isTaskModalOpen} isAddBookOpen={isAddBookOpen} isImportBooksOpen={isImportBooksOpen} isPlaylistOpen={isPlaylistOpen} appendTarget={appendTarget} isImportOpen={isImportOpen} isQuickImportOpen={isQuickImportOpen} quickImportDefaultKind={studyTab === 'checklists' ? 'checklist' : 'task'} shareOpen={Boolean(shareTarget)} pendingDelete={pendingDelete} resetKey={modalResetKey} onCloseAll={closeAllModals} onResolveConflict={(st) => void resolveConflict(st)} onDismissConflict={dismissConflict} onCloseDetail={() => setDetailTaskId(null)} onEditBook={setEditingBookId} onEditStudyTask={openEditStudyTask} onOpenAppend={setAppendTarget} onRemoveTask={requestDelete} onToggleSubtask={toggleSubtask} onToggleRevision={toggleRevision} onCloseEditBook={() => setEditingBookId(null)} onCloseTaskModal={() => { setIsTaskModalOpen(false); setEditingTaskId(null); }} onAddTask={addTask} onUpdateTask={updateTask} onCloseAddBook={() => setIsAddBookOpen(false)} onCloseImportBooks={() => setIsImportBooksOpen(false)} onClosePlaylist={() => setIsPlaylistOpen(false)} onCloseAppend={() => setAppendTarget(null)} onCloseImport={() => setIsImportOpen(false)} onImportJson={importJsonTasks} onCloseQuickImport={() => setIsQuickImportOpen(false)} onQuickImported={() => setActiveView('tasks')} onCancelDelete={() => setPendingDelete(null)} onConfirmDelete={confirmDelete} />
         </div>
       </LazyMotion>
     </MotionConfig>

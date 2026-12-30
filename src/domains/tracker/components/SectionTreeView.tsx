@@ -5,6 +5,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   closestCenter, DndContext, type DragEndEvent, DragOverlay, type DragStartEvent,
   KeyboardSensor, PointerSensor, useSensor, useSensors,
@@ -12,6 +13,8 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ChevronsDownUp, ChevronsUpDown, Folder, GripVertical } from 'lucide-react';
 import { useVisibleWindow } from '../../../hooks/useVisibleWindow';
+import { notifySafeModeBlocked, useIsSafeMode } from '../../cloud/hooks/useIsSafeMode';
+import { restrictToVerticalAxis } from '../ui/dndModifiers';
 import { formatDuration } from '../insights/metrics';
 import { computeSectionStats, flattenSectionSubtasks } from '../sections/sectionUtils';
 import { useTrackerStore } from '../state/store';
@@ -37,6 +40,7 @@ const AUTO_COLLAPSE_THRESHOLD = 40;
 export function SectionTreeView({
   taskId, sections, rootSubtasks = [], timelineOrder, timeFormat, onToggleSubtask, onToggleRevision,
 }: SectionTreeViewProps) {
+  const isSafeMode = useIsSafeMode();
   const moveSectionItem = useTrackerStore((s) => s.moveSectionItem);
   const moveSubtaskToContainer = useTrackerStore((s) => s.moveSubtaskToContainer);
   const toggleSectionFlag = useTrackerStore((s) => s.toggleSectionFlag);
@@ -63,11 +67,13 @@ export function SectionTreeView({
     setCollapsedIds((prev) => { const next = new Set(prev); if (next.has(sectionId)) next.delete(sectionId); else next.add(sectionId); return next; });
   }, []);
   const handleReorderInner = useCallback((sectionId: string, aid: string, oid: string) => {
+    if (isSafeMode) { notifySafeModeBlocked(); return; }
     moveSectionItem(taskId, aid, oid, sectionId);
-  }, [moveSectionItem, taskId]);
+  }, [isSafeMode, moveSectionItem, taskId]);
   const handleMoveTo = useCallback((subtaskId: string, targetSectionId: string | null) => {
+    if (isSafeMode) { notifySafeModeBlocked(); return; }
     moveSubtaskToContainer(taskId, subtaskId, targetSectionId);
-  }, [moveSubtaskToContainer, taskId]);
+  }, [isSafeMode, moveSubtaskToContainer, taskId]);
 
   const expandAll = useCallback(() => setCollapsedIds(new Set()), []);
   const collapseAll = useCallback(() => setCollapsedIds(new Set(sections.map((s) => s.id))), [sections]);
@@ -82,12 +88,14 @@ export function SectionTreeView({
   const visibleEntries = useMemo(() => entries.slice(0, visibleCount), [entries, visibleCount]);
   const entryIds = useMemo(() => visibleEntries.map((e) => e.id), [visibleEntries]);
 
-  const handleDragStart = (e: DragStartEvent) => setActiveId(String(e.active.id));
+  const handleDragStart = (e: DragStartEvent) => { if (!isSafeMode) setActiveId(String(e.active.id)); };
   const handleDragEnd = (e: DragEndEvent) => {
     setActiveId(null);
-    if (!e.over || e.active.id === e.over.id) return;
+    if (isSafeMode || !e.over || e.active.id === e.over.id) return;
+    const aid = String(e.active.id); const oid = String(e.over.id);
+    if (!entryIds.includes(aid) || !entryIds.includes(oid)) return;
     // Strictly reorder top-level root timeline entries (never mutates parent container).
-    moveSectionItem(taskId, String(e.active.id), String(e.over.id), null);
+    moveSectionItem(taskId, aid, oid, null);
   };
 
   const activeSec = activeId ? sections.find((s) => s.id === activeId) ?? null : null;
@@ -108,7 +116,7 @@ export function SectionTreeView({
         </div>
       )}
 
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setActiveId(null)}>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setActiveId(null)}>
         <SortableContext items={entryIds} strategy={verticalListSortingStrategy}>
           <div className="space-y-2">
             {visibleEntries.map((entry) =>
@@ -120,9 +128,9 @@ export function SectionTreeView({
                   onToggleDone={toggleSectionDone} onToggleSubtask={onToggleSubtask} onToggleRevision={onToggleRevision}
                 />
               ) : (
-                <ul key={entry.id} className="cv-auto rounded-lg border" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}>
+                <ul key={entry.id} className="rounded-lg border" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}>
                   <SortableSubtaskItem
-                    taskId={taskId} sub={entry.item} expanded dragDisabled={entries.length < 2}
+                    taskId={taskId} sub={entry.item} expanded dragDisabled={isSafeMode || entries.length < 2}
                     timeFormat={timeFormat} moveTargets={moveTargets} currentSectionId={null}
                     onMoveTo={handleMoveTo} onToggleSubtask={onToggleSubtask} onToggleRevision={onToggleRevision}
                   />
@@ -139,20 +147,23 @@ export function SectionTreeView({
           </div>
         )}
 
-        <DragOverlay dropAnimation={{ duration: 140, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}>
-          {activeSec && (
-            <div className="flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-xs font-semibold shadow-2xl" style={{ borderColor: 'var(--oled-accent)', backgroundColor: 'var(--oled-surface)', color: 'var(--oled-heading)' }}>
-              <GripVertical className="h-3.5 w-3.5 opacity-70" aria-hidden="true" /><Folder className="accent-main h-3.5 w-3.5" aria-hidden="true" />
-              <span className="max-w-[200px] truncate">{activeSec.title}</span><span className="code rounded px-1.5 py-0.5 text-[10px]">{computeSectionStats(activeSec).totalCount} items</span>
-            </div>
-          )}
-          {activeSub && (
-            <div className="flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-xs font-semibold shadow-2xl" style={{ borderColor: 'var(--oled-accent)', backgroundColor: 'var(--oled-surface)', color: 'var(--oled-heading)' }}>
-              <GripVertical className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
-              <span className="max-w-[220px] truncate">{activeSub.title}</span><span className="code rounded px-1.5 py-0.5 text-[10px]">{formatDuration(activeSub.estimatedMinutes, timeFormat)}</span>
-            </div>
-          )}
-        </DragOverlay>
+        {typeof document !== 'undefined' && createPortal(
+          <DragOverlay zIndex={80} modifiers={[restrictToVerticalAxis]} dropAnimation={{ duration: 140, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}>
+            {activeSec && (
+              <div className="flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-xs font-semibold shadow-2xl" style={{ borderColor: 'var(--accent)', backgroundColor: 'var(--bg-elevated)', color: 'var(--text-primary)' }}>
+                <GripVertical className="h-3.5 w-3.5 opacity-70" aria-hidden="true" /><Folder className="accent-main h-3.5 w-3.5" aria-hidden="true" />
+                <span className="max-w-[260px] truncate">{activeSec.title}</span><span className="code rounded px-1.5 py-0.5 text-[10px]">{computeSectionStats(activeSec).totalCount} items</span>
+              </div>
+            )}
+            {activeSub && (
+              <div className="flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-xs font-semibold shadow-2xl" style={{ borderColor: 'var(--accent)', backgroundColor: 'var(--bg-elevated)', color: 'var(--text-primary)' }}>
+                <GripVertical className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+                <span className="max-w-[280px] truncate">{activeSub.title}</span><span className="code rounded px-1.5 py-0.5 text-[10px]">{formatDuration(activeSub.estimatedMinutes, timeFormat)}</span>
+              </div>
+            )}
+          </DragOverlay>,
+          document.body,
+        )}
       </DndContext>
     </div>
   );

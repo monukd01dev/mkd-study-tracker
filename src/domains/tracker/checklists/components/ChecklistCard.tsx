@@ -1,10 +1,14 @@
 /**
  * Clean OLED Checklist card (no duration, revision, or YouTube metadata).
- * Supports two-step inline delete confirmation and quick Export PDF / Edit actions.
+ * Supports sortable drag handle (CSS.Translate, disabled in Safe Mode / search),
+ * inline delete confirmation, Share, Export PDF, and Edit actions.
  */
 
 import { memo, useState } from 'react';
-import { FileDown, ListChecks, Pencil, Share2, Trash2 } from 'lucide-react';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { useReducedMotion } from 'framer-motion';
+import { FileDown, GripVertical, ListChecks, Pencil, Share2, Trash2 } from 'lucide-react';
 import { ActionTooltip } from '../../../../components/ui/ActionTooltip';
 import { useIsSafeMode } from '../../../cloud/hooks/useIsSafeMode';
 import { useShareUiStore } from '../../io/shareUiStore';
@@ -14,6 +18,7 @@ import type { Checklist } from '../types';
 interface ChecklistCardProps {
   readonly checklist: Checklist;
   readonly profileName: string;
+  readonly enableDrag?: boolean;
   readonly onOpen: (checklist: Checklist) => void;
   readonly onEdit: (checklist: Checklist) => void;
   readonly onExportPdf: (checklist: Checklist) => void;
@@ -23,31 +28,54 @@ interface ChecklistCardProps {
 const BORDER = { borderColor: 'var(--oled-border)' } as const;
 
 export const ChecklistCard = memo(function ChecklistCard({
-  checklist, profileName, onOpen, onEdit, onExportPdf, onDelete,
+  checklist, profileName, enableDrag = false, onOpen, onEdit, onExportPdf, onDelete,
 }: ChecklistCardProps) {
   const [confirmDel, setConfirmDel] = useState(false);
   const isSafeMode = useIsSafeMode();
+  const reduceMotion = useReducedMotion();
+  const canDrag = enableDrag && !isSafeMode;
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: checklist.id, disabled: !canDrag,
+  });
   const stats = countChecklistStats(checklist);
   const doneAll = stats.total > 0 && stats.done >= stats.total;
+  const cardStyle = {
+    transform: CSS.Translate.toString(transform),
+    transition: reduceMotion || isDragging ? undefined : transition,
+    opacity: isDragging ? 0.3 : 1,
+    borderColor: isDragging ? 'var(--accent)' : doneAll ? 'var(--accent-border)' : 'var(--border-subtle)',
+  };
 
   return (
     <article
+      ref={setNodeRef}
+      style={cardStyle}
       onClick={() => onOpen(checklist)}
-      className="card flex cursor-pointer flex-col justify-between gap-4 p-5"
-      style={{ borderColor: doneAll ? 'var(--accent-border)' : 'var(--border-subtle)' }}
+      className={`card flex cursor-pointer flex-col justify-between gap-4 p-5 ${isDragging ? 'ring-1 ring-dashed ring-[var(--accent)]' : ''}`}
     >
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="code rounded-md px-2 py-0.5 text-[10px] font-semibold">{profileName}</span>
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            {canDrag && (
+              <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} className="flex shrink-0 items-center">
+                <ActionTooltip label="Reorder checklist">
+                  <button
+                    type="button" {...attributes} {...listeners}
+                    aria-label={`Reorder checklist ${checklist.title}`}
+                    className="inline-flex h-5 w-5 cursor-grab touch-none items-center justify-center rounded leading-none opacity-60 hover:opacity-100 active:cursor-grabbing"
+                  >
+                    <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </ActionTooltip>
+              </div>
+            )}
+            <span className="code inline-flex h-5 items-center rounded-md px-2 text-[10px] font-semibold leading-none">{profileName}</span>
             {checklist.tag && (
-              <span className="accent-pill rounded-md border px-2 py-0.5 text-[10px] font-semibold">
-                {checklist.tag}
-              </span>
+              <span className="accent-pill inline-flex h-5 items-center rounded-md border px-2 text-[10px] font-semibold leading-none">{checklist.tag}</span>
             )}
           </div>
-          <span className="code inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold">
-            <ListChecks className="h-3 w-3" aria-hidden="true" />
+          <span className="code inline-flex h-5 shrink-0 items-center gap-1 rounded-md px-1.5 text-[10px] font-semibold leading-none">
+            <ListChecks className="h-3 w-3 shrink-0" aria-hidden="true" />
             {checklist.sections.length > 0 ? `${checklist.sections.length} sec • ` : ''}{stats.done}/{stats.total}
           </span>
         </div>
@@ -76,26 +104,18 @@ export const ChecklistCard = memo(function ChecklistCard({
           ) : (
             <>
               <ActionTooltip label="Share">
-                <button type="button" onClick={() => useShareUiStore.getState().openShare({ kind: 'checklist', item: checklist })} aria-label={`Share ${checklist.title}`} className="button button--ghost button--icon">
-                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                <button type="button" onClick={() => useShareUiStore.getState().openShare({ kind: 'checklist', item: checklist })} aria-label={`Share ${checklist.title}`} className="button button--ghost button--icon"><Share2 className="h-3.5 w-3.5" aria-hidden="true" /></button>
               </ActionTooltip>
               <ActionTooltip label="Export PDF">
-                <button type="button" onClick={() => onExportPdf(checklist)} aria-label={`Export ${checklist.title} to PDF`} className="button button--ghost button--icon">
-                  <FileDown className="accent-main h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                <button type="button" onClick={() => onExportPdf(checklist)} aria-label={`Export ${checklist.title} to PDF`} className="button button--ghost button--icon"><FileDown className="accent-main h-3.5 w-3.5" aria-hidden="true" /></button>
               </ActionTooltip>
               {!isSafeMode && (
                 <>
                   <ActionTooltip label="Edit checklist">
-                    <button type="button" onClick={() => onEdit(checklist)} aria-label={`Edit ${checklist.title}`} className="button button--ghost button--icon">
-                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
+                    <button type="button" onClick={() => onEdit(checklist)} aria-label={`Edit ${checklist.title}`} className="button button--ghost button--icon"><Pencil className="h-3.5 w-3.5" aria-hidden="true" /></button>
                   </ActionTooltip>
                   <ActionTooltip label="Delete checklist">
-                    <button type="button" onClick={() => setConfirmDel(true)} aria-label={`Delete ${checklist.title}`} className="button button--ghost button--icon">
-                      <Trash2 className="h-3.5 w-3.5" style={{ color: 'var(--oled-danger)' }} aria-hidden="true" />
-                    </button>
+                    <button type="button" onClick={() => setConfirmDel(true)} aria-label={`Delete ${checklist.title}`} className="button button--ghost button--icon"><Trash2 className="h-3.5 w-3.5" style={{ color: 'var(--oled-danger)' }} aria-hidden="true" /></button>
                   </ActionTooltip>
                 </>
               )}

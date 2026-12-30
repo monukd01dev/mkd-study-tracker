@@ -14,7 +14,7 @@ import { normalizeThemeMode, type ColorTheme } from '../core/colorSystem';
 import { DEFAULT_CATEGORIES, DEFAULT_HEADER_MOTTO, DEFAULT_NEON_ACCENT, inferCategoryMode, LEGACY_HARSH_ACCENT, migrateCategoriesMode, normalizeHexColor, slugifyCategory } from '../core/defaults';
 import { clampMottoInterval } from '../core/mottoSelector';
 import { createToast, getProfileName, resolveTargetProfileId } from './profileGuards';
-import { DEFAULT_PROFILES, getActiveAppMode, isReadingTask, migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles } from '../core/profiles';
+import { DEFAULT_PROFILES, getActiveAppMode, getProfileMode, isReadingTask, migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles } from '../core/profiles';
 import { createProfileSlice, type ProfileSlice } from './profileSlice';
 import { createSectionSlice, type SectionSlice } from '../sections/sectionSlice';
 import { migrateTaskSections } from '../sections/sectionUtils';
@@ -165,7 +165,9 @@ export const useTrackerStore = create<TrackerState>()(
         if (typeof raw.neonAccent === 'string' && raw.neonAccent.trim().toUpperCase() === LEGACY_HARSH_ACCENT) raw.neonAccent = DEFAULT_NEON_ACCENT;
         if (typeof raw.clock24h !== 'boolean') raw.clock24h = false; raw.themeMode = raw.themeMode ? normalizeThemeMode(raw.themeMode) : DEFAULT_PREFS.themeMode; if (!raw.syncConfig || typeof raw.syncConfig !== 'object') raw.syncConfig = DEFAULT_SYNC_CONFIG;
         if (typeof raw.hasUnsyncedChanges !== 'boolean') raw.hasUnsyncedChanges = false;
-        const profiles = normalizeProfiles(raw.profiles); raw.profiles = profiles; raw.activeProfileIds = normalizeActiveProfileIds(raw.activeProfileIds, profiles); raw.checklists = normalizeChecklists(raw.checklists); raw.deletedChecklists = normalizeDeletedChecklists(raw.deletedChecklists);
+        const profiles = normalizeProfiles(raw.profiles); raw.profiles = profiles; raw.activeProfileIds = normalizeActiveProfileIds(raw.activeProfileIds, profiles);
+        const fallbackStudyId = profiles.find((p) => getProfileMode(p) === 'study')?.id ?? profiles[0]?.id;
+        raw.checklists = normalizeChecklists(raw.checklists, fallbackStudyId); raw.deletedChecklists = normalizeDeletedChecklists(raw.deletedChecklists);
         if (Array.isArray(raw.categories)) raw.categories = migrateCategoriesMode(raw.categories as Category[]);
         if (Array.isArray(raw.tasks)) raw.tasks = migrateTasksToProfiles(raw.tasks as TaskItem[], profiles[0].id).map(migrateTaskSections); return raw;
       },

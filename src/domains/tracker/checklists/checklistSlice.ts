@@ -4,6 +4,7 @@
  */
 
 import { createToast, getProfileName, resolveTargetProfileId } from '../state/profileGuards';
+import type { TimelineRef } from '../core/types';
 import { getActiveAppMode, getProfileMode } from '../core/profiles';
 import { moveItemBetweenContainers, reorderById, toggleAllItems } from '../sections/sectionMath';
 import { moveTimelineRef, normalizeTimelineOrder } from '../sections/timelineUtils';
@@ -16,7 +17,7 @@ export interface ChecklistSlice {
   readonly deletedChecklists: readonly DeletedChecklist[];
   readonly activeStudyTab: StudyWorkspaceTab;
   setActiveStudyTab: (tab: StudyWorkspaceTab) => void;
-  addChecklist: (input: { title: string; tag?: string; note?: string; sections?: readonly ChecklistSection[]; items?: readonly ChecklistItem[]; profileId?: string }) => Checklist | null;
+  addChecklist: (input: { title: string; tag?: string; note?: string; sections?: readonly ChecklistSection[]; items?: readonly ChecklistItem[]; timelineOrder?: readonly TimelineRef[]; profileId?: string }) => Checklist | null;
   updateChecklist: (id: string, patch: Omit<Checklist, 'id' | 'profileId' | 'createdAt' | 'updatedAt'>) => void;
   deleteChecklist: (id: string) => void;
   restoreChecklist: (id: string) => boolean;
@@ -24,6 +25,7 @@ export interface ChecklistSlice {
   toggleChecklistItem: (checklistId: string, itemId: string) => void;
   toggleChecklistSectionDone: (checklistId: string, sectionId: string, checked: boolean) => void;
   resetChecklistChecks: (checklistId: string) => void;
+  reorderChecklists: (activeId: string, overId: string) => void;
   reorderChecklistRoot: (checklistId: string, activeId: string, overId: string) => void;
   reorderChecklistSectionItems: (checklistId: string, sectionId: string, activeId: string, overId: string) => void;
   moveChecklistItem: (checklistId: string, itemId: string, targetSectionId: string | null) => boolean;
@@ -59,10 +61,10 @@ export function createChecklistSlice(
       const created: Checklist = {
         id: makeChecklistId('chk'), profileId: targetId, title,
         ...(input.tag?.trim() ? { tag: input.tag.trim() } : {}), ...(input.note?.trim() ? { note: input.note.trim() } : {}),
-        sections, items, timelineOrder: normalizeTimelineOrder(sections, items), createdAt: now, updatedAt: now,
+        sections, items, timelineOrder: normalizeTimelineOrder(sections, items, input.timelineOrder), createdAt: now, updatedAt: now,
       };
       const pName = getProfileName(s.profiles, targetId);
-      set((cur) => ({ checklists: [created, ...cur.checklists], lastToast: createToast(`Created checklist "${title}" in ${pName}`, { profileName: pName, mode: 'study', tone: 'success' }), ...dirtyFlag(cur) }));
+      set((cur) => ({ checklists: [created, ...cur.checklists], activeStudyTab: 'checklists', lastToast: createToast(`Created checklist "${title}" in ${pName}`, { profileName: pName, mode: 'study', tone: 'success' }), ...dirtyFlag(cur) }));
       return created;
     },
 
@@ -135,6 +137,13 @@ export function createChecklistSlice(
       patchOne(cid, (c, now) => ({ ...c, updatedAt: now, items: c.items.map((i) => ({ ...i, checked: false })), sections: c.sections.map((sec) => ({ ...sec, items: sec.items.map((i) => ({ ...i, checked: false })) })) }));
       set({ lastToast: createToast(`Reset all checks in "${target.title}"`, { tone: 'info' }) });
     },
+
+    reorderChecklists: (activeId, overId) => set((s) => {
+      if (activeId === overId || getActiveAppMode(s.profiles, s.activeProfileIds) !== 'study') return s;
+      const a = s.checklists.find((c) => c.id === activeId); const b = s.checklists.find((c) => c.id === overId);
+      if (!a || !b || !owns(s, a) || !owns(s, b)) return s;
+      return { checklists: reorderById(s.checklists, activeId, overId), ...dirtyFlag(s) };
+    }),
 
     reorderChecklistRoot: (cid, activeId, overId) => patchOne(cid, (c, now) => ({ ...c, updatedAt: now, timelineOrder: moveTimelineRef(normalizeTimelineOrder(c.sections, c.items, c.timelineOrder), activeId, overId) })),
     reorderChecklistSectionItems: (cid, secId, activeId, overId) => patchOne(cid, (c, now) => ({ ...c, updatedAt: now, sections: c.sections.map((sec) => (sec.id === secId ? { ...sec, items: reorderById(sec.items, activeId, overId) } : sec)) })),

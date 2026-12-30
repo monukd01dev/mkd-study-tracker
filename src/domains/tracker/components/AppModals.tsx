@@ -22,7 +22,7 @@ interface AppModalsProps {
   readonly editingBook: TaskItem | null; readonly editingTask: TaskItem | null;
   readonly isTaskModalOpen: boolean; readonly isAddBookOpen: boolean; readonly isImportBooksOpen: boolean;
   readonly isPlaylistOpen: boolean; readonly appendTarget: TaskItem | null; readonly isImportOpen: boolean;
-  readonly isQuickImportOpen: boolean; readonly shareOpen: boolean;
+  readonly isQuickImportOpen: boolean; readonly quickImportDefaultKind: 'task' | 'checklist'; readonly shareOpen: boolean;
   readonly pendingDelete: { task: TaskItem; permanent: boolean } | null;
   readonly resetKey: string; readonly onCloseAll: () => void;
   readonly onResolveConflict: (st: ConflictStrategy) => void; readonly onDismissConflict: () => void;
@@ -35,7 +35,7 @@ interface AppModalsProps {
   readonly onCloseAddBook: () => void; readonly onCloseImportBooks: () => void; readonly onClosePlaylist: () => void;
   readonly onCloseAppend: () => void; readonly onCloseImport: () => void;
   readonly onImportJson: (rawJson: string) => ParseResult<TaskItem[]>;
-  readonly onCloseQuickImport: () => void; readonly onCancelDelete: () => void; readonly onConfirmDelete: (id: string) => void;
+  readonly onCloseQuickImport: () => void; readonly onQuickImported: (kind: 'task' | 'book' | 'checklist') => void; readonly onCancelDelete: () => void; readonly onConfirmDelete: (id: string) => void;
 }
 
 export function AppModals(p: AppModalsProps) {
@@ -53,7 +53,7 @@ export function AppModals(p: AppModalsProps) {
         {p.isPlaylistOpen && <LazyPlaylistImportModal isOpen onClose={p.onClosePlaylist} onAddTask={p.onAddTask} />}
         {p.appendTarget && <LazySubtaskJsonImportModal task={p.appendTarget} timeFormat={p.timeFormat} onClose={p.onCloseAppend} />}
         {p.isImportOpen && <LazyImportJsonModal isOpen onClose={p.onCloseImport} onImport={p.onImportJson} />}
-        {p.isQuickImportOpen && <LazyQuickImportItemModal isOpen onClose={p.onCloseQuickImport} />}
+        {p.isQuickImportOpen && <LazyQuickImportItemModal isOpen defaultKind={p.quickImportDefaultKind} onClose={p.onCloseQuickImport} onImported={p.onQuickImported} />}
         {p.shareOpen && <LazyShareItemModal />}
         {p.pendingDelete && <LazyDeleteTaskDialog task={p.pendingDelete.task} permanent={p.pendingDelete.permanent} onCancel={p.onCancelDelete} onConfirm={p.onConfirmDelete} />}
       </Suspense>

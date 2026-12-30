@@ -5,10 +5,11 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { closestCenter, DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { createPortal } from 'react-dom';
+import { closestCenter, DndContext, type DragEndEvent, DragOverlay, type DragStartEvent, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ChevronsDownUp, ChevronsUpDown, FileDown, Pencil, RotateCcw, Share2, X } from 'lucide-react';
+import { ChevronsDownUp, ChevronsUpDown, FileDown, Folder, GripVertical, Pencil, RotateCcw, Share2, X } from 'lucide-react';
 import { useVisibleWindow } from '../../../../hooks/useVisibleWindow';
 import { notifySafeModeBlocked, useIsSafeMode } from '../../../cloud/hooks/useIsSafeMode';
 import { useShareUiStore } from '../../io/shareUiStore';
@@ -16,6 +17,7 @@ import { getProfileName } from '../../state/profileGuards';
 import { resolveMoveTargets } from '../../sections/sectionMath';
 import { useTrackerStore } from '../../state/store';
 import { buildTimelineEntries } from '../../sections/timelineUtils';
+import { restrictToVerticalAxis } from '../../ui/dndModifiers';
 import { countChecklistStats } from '../schema';
 import type { Checklist } from '../types';
 import { ChecklistDetailItemRow, ChecklistDetailSectionBlock } from './ChecklistDetailRows';
@@ -42,6 +44,7 @@ export function ChecklistDetailModal({ checklist, onClose, onEdit, onExportPdf }
   const isSafeMode = useIsSafeMode();
   const onCloseRef = useRef(onClose); onCloseRef.current = onClose;
   const [collapsedIds, setCollapsedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
 
   const cid = checklist?.id ?? null;
@@ -60,6 +63,8 @@ export function ChecklistDetailModal({ checklist, onClose, onEdit, onExportPdf }
   const entries = useMemo(() => (checklist ? buildTimelineEntries(checklist.sections, checklist.items, checklist.timelineOrder) : []), [checklist]);
   const { visibleCount, hasMore, sentinelRef, showAll } = useVisibleWindow(entries.length, 16, 12);
   const visibleEntries = useMemo(() => entries.slice(0, visibleCount), [entries, visibleCount]);
+  const visibleIds = useMemo(() => visibleEntries.map((e) => e.id), [visibleEntries]);
+  const activeEntry = activeDragId ? visibleEntries.find((e) => e.id === activeDragId) ?? null : null;
   const moveTargets = useMemo(() => (checklist ? resolveMoveTargets(checklist.sections) : []), [checklist]);
   const handleToggleCollapse = useCallback((id: string) => setCollapsedIds((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; }), []);
   const handleToggleItem = useCallback((itemId: string) => { if (isSafeMode) { notifySafeModeBlocked(); return; } if (cid) toggleItem(cid, itemId); }, [isSafeMode, cid, toggleItem]);
@@ -99,16 +104,27 @@ export function ChecklistDetailModal({ checklist, onClose, onEdit, onExportPdf }
               </div>
 
               {entries.length === 0 ? <p className="py-6 text-center text-xs opacity-70">Empty checklist — click <strong>Edit</strong> below to add items, sections, or import JSON.</p> : (
-                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(e: DragEndEvent) => { if (!isSafeMode && e.over && e.active.id !== e.over.id) reorderRoot(checklist.id, String(e.active.id), String(e.over.id)); }}>
-                  <SortableContext items={visibleEntries.map((e) => e.id)} strategy={verticalListSortingStrategy}>
+                <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragStart={(e: DragStartEvent) => { if (!isSafeMode) setActiveDragId(String(e.active.id)); }} onDragCancel={() => setActiveDragId(null)} onDragEnd={(e: DragEndEvent) => { setActiveDragId(null); if (!isSafeMode && e.over && e.active.id !== e.over.id && visibleIds.includes(String(e.active.id)) && visibleIds.includes(String(e.over.id))) reorderRoot(checklist.id, String(e.active.id), String(e.over.id)); }}>
+                  <SortableContext items={visibleIds} strategy={verticalListSortingStrategy}>
                     <div className="space-y-2">
                       {visibleEntries.map((entry) => entry.kind === 'section' ? (
                         <ChecklistDetailSectionBlock key={entry.id} section={entry.item} collapsed={collapsedIds.has(entry.id)} moveTargets={moveTargets} onToggleCollapse={handleToggleCollapse} onToggleAll={handleToggleAll} onToggleItem={handleToggleItem} onMoveTo={handleMoveTo} onReorderInner={handleReorderInner} />
                       ) : (
-                        <ul key={entry.id} className="cv-auto rounded-lg border" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}><ChecklistDetailItemRow item={entry.item} sectionId={null} moveTargets={moveTargets} dragDisabled={isSafeMode || entries.length < 2} onToggle={handleToggleItem} onMoveTo={handleMoveTo} /></ul>
+                        <ul key={entry.id} className="rounded-lg border" style={{ ...BORDER, backgroundColor: 'var(--oled-surface)' }}><ChecklistDetailItemRow item={entry.item} sectionId={null} moveTargets={moveTargets} dragDisabled={isSafeMode || entries.length < 2} onToggle={handleToggleItem} onMoveTo={handleMoveTo} /></ul>
                       ))}
                     </div>
                   </SortableContext>
+                  {typeof document !== 'undefined' && createPortal(
+                    <DragOverlay zIndex={80} modifiers={[restrictToVerticalAxis]} dropAnimation={{ duration: 140, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}>
+                      {activeEntry && (
+                        <div className="flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-xs font-semibold shadow-2xl" style={{ borderColor: 'var(--accent)', backgroundColor: 'var(--bg-elevated)', color: 'var(--text-primary)' }}>
+                          <GripVertical className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+                          {activeEntry.kind === 'section' ? <><Folder className="accent-main h-3.5 w-3.5" aria-hidden="true" /><span className="max-w-[260px] truncate">{activeEntry.item.title}</span><span className="code rounded px-1.5 py-0.5 text-[10px]">{activeEntry.item.items.length} items</span></> : <span className="max-w-[280px] truncate">{activeEntry.item.text}</span>}
+                        </div>
+                      )}
+                    </DragOverlay>,
+                    document.body,
+                  )}
                 </DndContext>
               )}
               {hasMore && <div ref={sentinelRef} className="flex items-center justify-center gap-2 py-2 text-xs"><span className="opacity-65">Showing {visibleCount} of {entries.length}</span><button type="button" onClick={showAll} className="button button--ghost px-2.5 py-1 text-xs">Load All</button></div>}

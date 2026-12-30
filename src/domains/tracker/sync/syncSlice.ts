@@ -4,9 +4,9 @@
  */
 
 import { normalizeChecklists, normalizeDeletedChecklists } from '../checklists/schema';
-import { RESILIENCE_COPY } from '../../cloud/config/resilienceCopy'; import { SAFE_MODE_COPY } from '../../cloud/config/safeModeCopy'; import { runWithSuppressedEditTracking } from '../../cloud/services/editTracker'; import { isPersistenceLocked } from '../../cloud/services/persistenceLock';
+import { RESILIENCE_COPY } from '../../cloud/config/resilienceCopy'; import { SAFE_MODE_COPY } from '../../cloud/config/safeModeCopy'; import { isPersistenceLocked, runWithSuppressedEditTracking } from '../../cloud/services/persistenceLock';
 import { saveSafetyBackup } from '../../cloud/services/safetyVault'; import { useCloudSyncStore } from '../../cloud/state/useCloudSyncStore';
-import { createToast } from '../state/profileGuards'; import { migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles } from '../core/profiles';
+import { createToast } from '../state/profileGuards'; import { getProfileMode, migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles } from '../core/profiles';
 import { pullGist, pushGist } from './gistAdapter'; import { buildConflictPayload, buildSyncSnapshot, parseSyncSnapshot, smartMergeSnapshots } from './snapshot';
 import { migrateTokenMode, readToken } from './tokenVault'; import type { ConflictPayload, ConflictStrategy, SyncConfig, SyncSnapshot, SyncStatus, TokenStorageMode } from './types';
 import type { TrackerState } from '../state/store';
@@ -29,10 +29,11 @@ export interface SyncSlice {
 const applySnap = (snap: SyncSnapshot, fallbackCats: TrackerState['categories'], fallbackProfiles: TrackerState['profiles']): Partial<TrackerState> => {
   const profiles = snap.profiles?.length ? normalizeProfiles(snap.profiles) : fallbackProfiles;
   const activeProfileIds = normalizeActiveProfileIds(snap.activeProfileIds, profiles);
+  const fallbackStudyId = profiles.find((p) => getProfileMode(p) === 'study')?.id ?? profiles[0]?.id;
   return {
-    tasks: migrateTasksToProfiles(snap.tasks, profiles[0]?.id ?? 'gate'), deletedTasks: snap.deletedTasks,
+    tasks: migrateTasksToProfiles(snap.tasks, fallbackStudyId ?? ''), deletedTasks: snap.deletedTasks,
     categories: snap.categories.length > 0 ? snap.categories : fallbackCats,
-    checklists: snap.checklists ? normalizeChecklists(snap.checklists) : [],
+    checklists: snap.checklists ? normalizeChecklists(snap.checklists, fallbackStudyId) : [],
     deletedChecklists: snap.deletedChecklists ? normalizeDeletedChecklists(snap.deletedChecklists) : [],
     profiles, activeProfileIds, ...snap.preferences,
   };

@@ -33,7 +33,7 @@ export const SectionSubtaskEditorRow = memo(function SectionSubtaskEditorRow({
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: sub.id, disabled: dragDisabled });
 
   const style = {
-    transform: CSS.Transform.toString(transform),
+    transform: CSS.Translate.toString(transform),
     transition: reduceMotion || isDragging ? undefined : transition,
     opacity: isDragging ? 0.5 : 1,
     zIndex: isDragging ? 20 : undefined,

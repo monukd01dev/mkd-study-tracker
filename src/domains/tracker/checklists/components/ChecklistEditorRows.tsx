@@ -22,7 +22,7 @@ export const ChkSecHeaderRow = memo(function ChkSecHeaderRow({
 }) {
   const reduceMotion = useReducedMotion();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: section.id, disabled: dragDisabled, data: { containerId: 'root' } });
-  const style = { ...BORDER, backgroundColor: 'var(--oled-black)', transform: CSS.Transform.toString(transform), transition: reduceMotion || isDragging ? undefined : transition, opacity: isDragging ? 0.5 : 1, zIndex: isDragging ? 20 : undefined };
+  const style = { ...BORDER, backgroundColor: 'var(--oled-black)', transform: CSS.Translate.toString(transform), transition: reduceMotion || isDragging ? undefined : transition, opacity: isDragging ? 0.5 : 1, zIndex: isDragging ? 20 : undefined };
   return (
     <div ref={setNodeRef} data-chk-sec-id={section.id} style={style} className={`mt-2 flex flex-wrap items-center gap-1.5 rounded-t-lg border px-2.5 py-2 sm:flex-nowrap ${expanded ? '' : 'rounded-b-lg'} ${isDragging ? 'ring-1 ring-[var(--oled-accent)]' : ''}`}>
       <button type="button" {...attributes} {...listeners} disabled={dragDisabled} aria-label={`Reorder section ${section.title}`} className="shrink-0 cursor-grab touch-none rounded p-1 opacity-70 hover:opacity-100 disabled:opacity-30"><GripVertical className="h-4 w-4" aria-hidden="true" /></button>
@@ -79,7 +79,7 @@ export const ChkItemEditorRow = memo(function ChkItemEditorRow({
 }) {
   const reduceMotion = useReducedMotion();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: sortableId, disabled: dragDisabled, data: { containerId: sectionId ?? 'root' } });
-  const style = { ...BORDER, backgroundColor: sectionId ? 'var(--oled-black)' : undefined, transform: CSS.Transform.toString(transform), transition: reduceMotion || isDragging ? undefined : transition, opacity: isDragging ? 0.5 : 1, zIndex: isDragging ? 20 : undefined };
+  const style = { ...BORDER, backgroundColor: sectionId ? 'var(--oled-black)' : undefined, transform: CSS.Translate.toString(transform), transition: reduceMotion || isDragging ? undefined : transition, opacity: isDragging ? 0.5 : 1, zIndex: isDragging ? 20 : undefined };
   return (
     <div ref={setNodeRef} style={style} className={`flex items-center gap-2 ${sectionId ? 'border-x border-b px-2.5 py-1.5' : 'mt-1.5 rounded-lg border border-transparent p-1'} ${isDragging ? 'ring-1 ring-[var(--oled-accent)]' : ''}`}>
       <button type="button" {...attributes} {...listeners} disabled={dragDisabled} aria-label={`Reorder ${item.text || 'item'}`} className={`shrink-0 rounded p-1.5 touch-none ${dragDisabled ? 'cursor-default opacity-30' : 'cursor-grab opacity-65 hover:opacity-100'}`}><GripVertical className="h-4 w-4" aria-hidden="true" /></button>

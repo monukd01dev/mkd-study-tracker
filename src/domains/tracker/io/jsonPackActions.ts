@@ -5,7 +5,7 @@
  * - 'profile-pack' (Create as New Study Profile / Merge with reassigned IDs)
  */
 
-import type { Checklist } from '../checklists/types';
+import { normalizeChecklists } from '../checklists/schema'; import type { Checklist } from '../checklists/types';
 import { DEFAULT_NEON_ACCENT, inferCategoryMode, slugifyCategory } from '../core/defaults';
 import { getProfileMode, isReadingTask, type Profile } from '../core/profiles';
 import { mergeCategories, mergeTasksById } from '../state/storeReducers';
@@ -76,9 +76,10 @@ const cloneChecklistForProfile = (c: Checklist, profileId: string): Checklist =>
 
 export function applyAppBackupPatch(s: TrackerState, pack: ExportPack, mode: 'replace' | 'merge'): Partial<TrackerState> {
   const incomingTasks = [...(pack.tasks ?? []), ...(pack.books ?? [])];
-  const incomingChk = [...(pack.checklists ?? [])];
   const incomingCats = pack.categories ?? [];
   const incomingProfs = pack.profiles ?? [];
+  const fallbackStudyId = (incomingProfs.length ? incomingProfs : s.profiles).find((p) => getProfileMode(p) === 'study')?.id ?? s.profiles[0]?.id;
+  const incomingChk = normalizeChecklists(pack.checklists ?? [], fallbackStudyId);
   if (mode === 'replace') {
     const profiles = incomingProfs.length ? incomingProfs : s.profiles;
     return {

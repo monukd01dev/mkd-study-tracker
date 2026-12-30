@@ -62,7 +62,7 @@ export const TaskCard = memo(function TaskCard({
   const hasImage = Boolean(sanitizeBackgroundUrl(task.backgroundUrl));
   const badgeStyle = deriveBadgeStyle(catColor, hasImage ? 'dark' : theme);
 
-  const cardStyle = { transform: CSS.Transform.toString(transform), transition: reduceMotion ? undefined : transition, opacity: isDragging ? 0.85 : 1, zIndex: isDragging ? 15 : undefined, borderColor: isDragging ? 'var(--accent)' : 'var(--poster-card-border)', boxShadow: 'var(--shadow-card)' };
+  const cardStyle = { transform: CSS.Translate.toString(transform), transition: reduceMotion ? undefined : transition, opacity: isDragging ? 0.85 : 1, zIndex: isDragging ? 15 : undefined, borderColor: isDragging ? 'var(--accent)' : 'var(--poster-card-border)', boxShadow: 'var(--shadow-card)' };
 
   return (
     <article

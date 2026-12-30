@@ -55,9 +55,9 @@ export const BookCard = memo(function BookCard({ task, category, enableDrag = fa
   const chDone = task.subtasks.filter((s) => s.completed).length;
 
   const cardStyle = {
-    transform: CSS.Transform.toString(transform),
-    transition: reduceMotion ? undefined : transition,
-    opacity: isDragging ? 0.85 : 1,
+    transform: CSS.Translate.toString(transform),
+    transition: reduceMotion || isDragging ? undefined : transition,
+    opacity: isDragging ? 0.3 : 1,
     zIndex: isDragging ? 15 : undefined,
     borderColor: isDragging ? 'var(--accent)' : 'var(--poster-card-border)',
     boxShadow: 'var(--shadow-card)',

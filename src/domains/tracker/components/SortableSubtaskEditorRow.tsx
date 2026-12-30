@@ -31,7 +31,7 @@ export const SortableSubtaskEditorRow = memo(function SortableSubtaskEditorRow({
   });
 
   const style = {
-    transform: CSS.Transform.toString(transform),
+    transform: CSS.Translate.toString(transform),
     transition: reduceMotion || isDragging ? undefined : transition,
     opacity: isDragging ? 0.45 : 1,
     zIndex: isDragging ? 20 : undefined,
