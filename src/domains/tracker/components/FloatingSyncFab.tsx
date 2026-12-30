@@ -9,7 +9,10 @@ import { Cloud, CloudDownload, CloudUpload, Loader2, Settings } from 'lucide-rea
 import { ActionTooltip } from '../../../components/ui/ActionTooltip';
 import { FirebaseSyncFab } from '../../cloud/components/FirebaseSyncFab';
 import { CLOUD_SYNC_ACTIONS } from '../../cloud/config/cloudSyncCopy';
+import { RESILIENCE_COPY } from '../../cloud/config/resilienceCopy';
 import { useCloudSyncStore } from '../../cloud/state/useCloudSyncStore';
+import { useOnlineStatus } from '../../../hooks/useOnlineStatus';
+import { useTrackerStore } from '../state/store';
 import { readToken } from '../sync/tokenVault';
 import type { SyncConfig, SyncStatus } from '../sync/types';
 
@@ -29,7 +32,13 @@ export function FloatingSyncFab({
 }: FloatingSyncFabProps) {
   const syncMode = useCloudSyncStore((s) => s.syncMode);
   const cloudUnsaved = useCloudSyncStore((s) => s.hasUnsavedChanges);
+  const isOnline = useOnlineStatus();
   const dirty = hasUnsyncedChanges || cloudUnsaved;
+  const guardOffline = (fn: () => void) => {
+    setExpanded(false);
+    if (!isOnline) { useTrackerStore.getState().showToast(RESILIENCE_COPY.offlineSyncToast, { tone: 'warning' }); return; }
+    fn();
+  };
   const [expanded, setExpanded] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
@@ -92,7 +101,8 @@ export function FloatingSyncFab({
             <div className="flex gap-1.5">
               <button
                 type="button" disabled={isBusy}
-                onClick={() => { setExpanded(false); onPull(); }}
+                title={!isOnline ? RESILIENCE_COPY.offlineSyncTooltip : undefined}
+                onClick={() => guardOffline(onPull)}
                 aria-label="Pull latest tasks from GitHub Gist"
                 className="button button--ghost px-3 py-1.5 text-xs disabled:opacity-50"
               >
@@ -100,7 +110,8 @@ export function FloatingSyncFab({
               </button>
               <button
                 type="button" disabled={isBusy}
-                onClick={() => { setExpanded(false); onPush(); }}
+                title={!isOnline ? RESILIENCE_COPY.offlineSyncTooltip : undefined}
+                onClick={() => guardOffline(onPush)}
                 aria-label="Push local tasks to GitHub Gist"
                 className={`px-3 py-1.5 text-xs disabled:opacity-50 ${dirty ? 'button' : 'button button--ghost'}`}
               >

@@ -4,7 +4,7 @@
  */
 
 import { normalizeChecklists, normalizeDeletedChecklists } from '../checklists/schema';
-import { SAFETY_VAULT_COPY } from '../../cloud/config/safetyVaultCopy'; import { runWithSuppressedEditTracking } from '../../cloud/services/editTracker';
+import { RESILIENCE_COPY } from '../../cloud/config/resilienceCopy'; import { runWithSuppressedEditTracking } from '../../cloud/services/editTracker';
 import { saveSafetyBackup } from '../../cloud/services/safetyVault'; import { useCloudSyncStore } from '../../cloud/state/useCloudSyncStore';
 import { createToast } from '../state/profileGuards'; import { migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles } from '../core/profiles';
 import { pullGist, pushGist } from './gistAdapter'; import { buildConflictPayload, buildSyncSnapshot, parseSyncSnapshot, smartMergeSnapshots } from './snapshot';
@@ -49,7 +49,11 @@ export function createSyncSlice(
     const token = readToken(tokenStorageMode);
     return provider === 'github-gist' && gistId.trim() && token ? { gistId, token } : null;
   };
-  const guardGist = () => (isGistModeActive() ? null : SAFETY_VAULT_COPY.gistModeInactiveError);
+  const guardGist = () => (
+    !isGistModeActive() ? RESILIENCE_COPY.gistModeInactiveError
+      : typeof navigator !== 'undefined' && navigator.onLine === false ? RESILIENCE_COPY.offlineSyncToast
+        : null
+  );
 
   return {
     syncConfig: DEFAULT_SYNC_CONFIG, syncStatus: 'idle', hasUnsyncedChanges: false, lastSyncError: null, lastSyncCorsBlocked: false, conflictData: null,

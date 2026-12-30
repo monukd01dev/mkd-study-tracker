@@ -12,6 +12,8 @@ import { parseSyncSnapshot } from '../../tracker/sync/snapshot';
 import type { SyncPreferences, SyncSnapshot } from '../../tracker/sync/types';
 import { getFirebaseDb } from '../../../lib/firebase';
 import { CloudSyncError, mapFirestoreError } from '../config/cloudSyncErrors';
+import { RESILIENCE_COPY } from '../config/resilienceCopy';
+import { useCloudSyncStore } from '../state/useCloudSyncStore';
 
 export const MAX_CLOUD_PAYLOAD_BYTES = 900 * 1024;
 export const MAX_CLOUD_PAYLOAD_KB = 900;
@@ -58,9 +60,10 @@ function toIsoString(val: unknown): string | null {
 
 /** Push a sanitized snapshot to users/{uid}/sync/latest and merge metadata into users/{uid}. */
 export async function pushSnapshotToCloud(
-  user: AuthUser,
-  snapshot: SyncSnapshot,
+  user: AuthUser, snapshot: SyncSnapshot, opts?: { allowMigration?: boolean },
 ): Promise<{ ok: true; snapshotBytes: number; syncedAt: string } | { ok: false; error: string }> {
+  if (!opts?.allowMigration && useCloudSyncStore.getState().syncMode !== 'firebase') return { ok: false, error: RESILIENCE_COPY.firebaseModeInactiveError };
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, error: RESILIENCE_COPY.offlineSyncToast };
   const db = getFirebaseDb();
   if (!db) return { ok: false, error: mapFirestoreError(new CloudSyncError('not-configured')) };
 
@@ -87,9 +90,10 @@ export async function pushSnapshotToCloud(
 
 /** Pull and validate the latest Cloud snapshot for the given user (returns null if none exists). */
 export async function pullSnapshotFromCloud(
-  uid: string,
-  fallbackPrefs: SyncPreferences,
+  uid: string, fallbackPrefs: SyncPreferences, opts?: { allowMigration?: boolean },
 ): Promise<{ ok: true; data: PulledCloudSnapshot | null } | { ok: false; error: string }> {
+  if (!opts?.allowMigration && useCloudSyncStore.getState().syncMode !== 'firebase') return { ok: false, error: RESILIENCE_COPY.firebaseModeInactiveError };
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, error: RESILIENCE_COPY.offlineSyncToast };
   const db = getFirebaseDb();
   if (!db) return { ok: false, error: mapFirestoreError(new CloudSyncError('not-configured')) };
 

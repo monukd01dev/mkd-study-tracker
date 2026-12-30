@@ -28,9 +28,9 @@ export const CLOUD_SYNC_MODES = Object.freeze({
 });
 
 export const CLOUD_SYNC_ACTIONS = Object.freeze({
-  push: 'Push to Cloud',
+  push: "Push to Cloud (Upload this device's data)",
   pushing: 'Pushing...',
-  pull: 'Pull from Cloud',
+  pull: "Pull from Cloud (Replace this device's data)",
   pulling: 'Pulling...',
   confirmPull: 'Overwrite Local Data',
   cancelPull: 'Cancel',

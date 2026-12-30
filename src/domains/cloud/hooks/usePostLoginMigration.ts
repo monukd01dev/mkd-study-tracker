@@ -49,7 +49,7 @@ export function usePostLoginMigration() {
     state.setBusyAction('pull');
     const { pullSnapshotFromCloud } = await import('../services/firestoreSyncService');
     const fallbackPrefs = buildSyncSnapshot(useTrackerStore.getState()).preferences;
-    const res = await pullSnapshotFromCloud(user.uid, fallbackPrefs);
+    const res = await pullSnapshotFromCloud(user.uid, fallbackPrefs, { allowMigration: true });
     state.setBusyAction(null);
     if (!res.ok) { state.setError(res.error); toast(res.error, { tone: 'warning' }); return; }
     if (!res.data) { state.closePrompt(); return; }
@@ -75,7 +75,7 @@ export function usePostLoginMigration() {
     state.setBusyAction('push');
     const { pushSnapshotToCloud } = await import('../services/firestoreSyncService');
     const snapshot = buildSyncSnapshot(useTrackerStore.getState());
-    const res = await pushSnapshotToCloud(user, snapshot);
+    const res = await pushSnapshotToCloud(user, snapshot, { allowMigration: true });
     state.setBusyAction(null);
     if (!res.ok) { state.setError(res.error); toast(res.error, { tone: 'warning' }); return; }
     setSyncMode('firebase');
