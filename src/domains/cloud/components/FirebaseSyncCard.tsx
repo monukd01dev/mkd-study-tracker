@@ -9,6 +9,7 @@ import { getErrorMotion } from '../../auth/config/authMotion';
 import { formatDisplayDate, formatDisplayTime } from '../../tracker/core/dateFormat';
 import { useTrackerStore } from '../../tracker/state/store';
 import { useAuthStore } from '../../auth/state/useAuthStore';
+import { AUTO_PULL_COPY } from '../config/autoPullCopy';
 import { CLOUD_SYNC_ACTIONS, CLOUD_SYNC_LABELS } from '../config/cloudSyncCopy';
 import { RESILIENCE_COPY } from '../config/resilienceCopy';
 import { SAFETY_VAULT_COPY } from '../config/safetyVaultCopy';
@@ -103,6 +104,7 @@ export function FirebaseSyncCard() {
         {confirmPullOpen && (
           <m.div role="alertdialog" aria-label={CLOUD_SYNC_LABELS.pullConfirmTitle} {...getErrorMotion(reduceMotion)} className="space-y-2.5 rounded-lg border p-3 text-xs" style={{ borderColor: 'color-mix(in srgb, var(--oled-gold) 45%, var(--border-subtle))', backgroundColor: 'var(--bg-surface)' }}>
             <p className="heading-ink font-semibold">{CLOUD_SYNC_LABELS.pullConfirmTitle}</p>
+            {hasUnsavedChanges && <p className="font-semibold" style={{ color: 'var(--oled-gold)' }}>{AUTO_PULL_COPY.unsavedPullWarning}</p>}
             <p className="text-shy">{CLOUD_SYNC_LABELS.pullConfirmBody}</p>
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" onClick={cancelPull} className="button button--ghost min-h-9 px-3 py-1 text-xs">{CLOUD_SYNC_ACTIONS.cancelPull}</button>

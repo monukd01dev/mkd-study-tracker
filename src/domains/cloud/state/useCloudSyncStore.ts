@@ -10,6 +10,12 @@ export type SyncMode = 'local' | 'gist' | 'firebase';
 const STORAGE_KEY = 'kd-cloud-sync-mode';
 const LAST_SYNC_KEY = 'kd-cloud-last-synced';
 const LAST_EDIT_KEY = 'kd-cloud-last-edit';
+const AUTO_PULL_KEY = 'kd-cloud-auto-pull';
+
+function readInitialAutoPull(): boolean {
+  if (typeof window === 'undefined') return false;
+  try { return window.localStorage.getItem(AUTO_PULL_KEY) === 'true'; } catch { return false; }
+}
 
 function readNumber(key: string): number {
   if (typeof window === 'undefined') return 0;
@@ -61,7 +67,9 @@ interface CloudSyncState {
   readonly lastError: string | null;
   readonly confirmPullOpen: boolean;
   readonly vaultRevision: number;
+  readonly autoPullOnReload: boolean;
   setSyncMode: (mode: SyncMode) => void;
+  setAutoPullOnReload: (enabled: boolean) => void;
   setMeta: (meta: { lastSyncedAt: string | null; cloudBytes: number | null }) => void;
   markLocalEdit: (ts?: number) => void;
   markSynced: (iso: string, cloudBytes?: number | null) => void;
@@ -88,10 +96,15 @@ export const useCloudSyncStore = create<CloudSyncState>((set) => ({
   lastError: null,
   confirmPullOpen: false,
   vaultRevision: 0,
+  autoPullOnReload: readInitialAutoPull(),
 
   setSyncMode: (syncMode) => {
     try { window.localStorage.setItem(STORAGE_KEY, syncMode); } catch { /* ignore */ }
     set({ syncMode, lastError: null, confirmPullOpen: false });
+  },
+  setAutoPullOnReload: (enabled) => {
+    try { window.localStorage.setItem(AUTO_PULL_KEY, enabled ? 'true' : 'false'); } catch { /* ignore */ }
+    set({ autoPullOnReload: enabled });
   },
   setMeta: ({ lastSyncedAt, cloudBytes }) => {
     try { if (lastSyncedAt) window.localStorage.setItem(LAST_SYNC_KEY, lastSyncedAt); } catch { /* ignore */ }
