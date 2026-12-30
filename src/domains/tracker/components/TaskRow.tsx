@@ -63,7 +63,7 @@ export function TaskRow({
   const primaryLink = task.resources[0];
 
   const rowStyle = {
-    transform: CSS.Transform.toString(transform),
+    transform: CSS.Translate.toString(transform),
     transition: reduceMotion ? undefined : transition,
     opacity: isDragging ? 0.85 : 1,
     zIndex: isDragging ? 30 : undefined,

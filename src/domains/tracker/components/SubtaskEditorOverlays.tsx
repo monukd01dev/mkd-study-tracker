@@ -3,10 +3,12 @@
  * for SubtaskEditorList. Keeps SubtaskEditorList cleanly under 180 lines.
  */
 
+import { createPortal } from 'react-dom';
 import { DragOverlay } from '@dnd-kit/core';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Folder, GripVertical } from 'lucide-react';
 import type { Subtask, SubtaskSection } from '../core/types';
+import { restrictToVerticalAxis } from '../ui/dndModifiers';
 import type { SubDraft } from './taskDrafts';
 
 interface ClearAllConfirmBarProps {
@@ -60,28 +62,30 @@ interface EditorDragOverlayProps {
 }
 
 export function EditorDragOverlay({ dragSec, dragRootSub, dragSecSub }: EditorDragOverlayProps) {
-  return (
-    <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}>
+  if (typeof document === 'undefined') return null;
+  return createPortal(
+    <DragOverlay zIndex={80} modifiers={[restrictToVerticalAxis]} dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}>
       {dragSec && (
         <div
-          className="flex scale-[1.02] items-center gap-2 rounded-lg border-2 px-3 py-2 text-xs font-semibold shadow-2xl"
-          style={{ borderColor: 'var(--oled-accent)', backgroundColor: 'var(--oled-surface)', color: 'var(--oled-heading)' }}
+          className="flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-xs font-semibold shadow-2xl"
+          style={{ borderColor: 'var(--accent)', backgroundColor: 'var(--bg-elevated)', color: 'var(--text-primary)' }}
         >
           <GripVertical className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
           <Folder className="accent-main h-3.5 w-3.5" aria-hidden="true" />
-          <span className="max-w-[200px] truncate">{dragSec.title}</span>
+          <span className="max-w-[260px] truncate">{dragSec.title}</span>
           <span className="code rounded px-1.5 py-0.5 text-[10px]">{dragSec.subtasks.length} items</span>
         </div>
       )}
       {(dragRootSub || dragSecSub) && (
         <div
-          className="flex scale-[1.02] items-center gap-2 rounded-lg border-2 px-3 py-2 text-xs font-semibold shadow-2xl"
-          style={{ borderColor: 'var(--oled-accent)', backgroundColor: 'var(--oled-surface)', color: 'var(--oled-heading)' }}
+          className="flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-xs font-semibold shadow-2xl"
+          style={{ borderColor: 'var(--accent)', backgroundColor: 'var(--bg-elevated)', color: 'var(--text-primary)' }}
         >
           <GripVertical className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
-          <span className="max-w-[240px] truncate">{dragRootSub ? (dragRootSub.title || 'Untitled subtask') : dragSecSub?.title}</span>
+          <span className="max-w-[280px] truncate">{dragRootSub ? (dragRootSub.title || 'Untitled subtask') : dragSecSub?.title}</span>
         </div>
       )}
-    </DragOverlay>
+    </DragOverlay>,
+    document.body,
   );
 }

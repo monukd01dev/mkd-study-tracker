@@ -50,7 +50,7 @@ export function ActionTooltip({ label, children, disabled = false }: ActionToolt
   return (
     <span
       ref={wrapRef}
-      className="inline-flex shrink-0"
+      className="inline-flex shrink-0 items-center"
       aria-describedby={open && !disabled ? tooltipId : undefined}
       onMouseEnter={() => { if (!disabled) setOpen(true); }}
       onMouseLeave={() => setOpen(false)}

@@ -50,7 +50,7 @@ export const SectionEditorCard = memo(function SectionEditorCard({
   const anim = skipAnim ? { duration: 0 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const };
   const style = {
     ...BORDER, backgroundColor: 'var(--oled-black)',
-    transform: CSS.Transform.toString(transform), transition: reduceMotion || isDragging ? undefined : transition,
+    transform: CSS.Translate.toString(transform), transition: reduceMotion || isDragging ? undefined : transition,
     opacity: isDragging ? 0.4 : 1, zIndex: isDragging ? 20 : undefined,
   };
 

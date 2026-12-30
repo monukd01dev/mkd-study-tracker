@@ -39,18 +39,17 @@ export const SortableSubtaskItem = memo(function SortableSubtaskItem({
 
   const style = {
     borderColor: 'var(--oled-border)',
-    transform: CSS.Transform.toString(transform),
+    transform: CSS.Translate.toString(transform),
     transition: reduceMotion || isDragging ? undefined : transition,
+    opacity: isDragging ? 0.3 : 1,
     zIndex: isDragging ? 20 : undefined,
-    position: isDragging ? ('relative' as const) : undefined,
-    backgroundColor: isDragging ? 'var(--oled-black)' : undefined,
   };
 
   return (
     <li
       ref={setNodeRef}
       style={style}
-      className={`flex items-center justify-between gap-2 px-2.5 py-2 ${isDragging ? 'rounded-md shadow-lg ring-1 ring-[var(--oled-accent)]' : ''}`}
+      className={`flex items-center justify-between gap-2 px-2.5 py-2 ${isDragging ? 'rounded-md ring-1 ring-dashed ring-[var(--accent)]' : ''}`}
     >
       <button
         type="button" {...attributes} {...listeners}

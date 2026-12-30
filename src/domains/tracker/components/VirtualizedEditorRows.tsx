@@ -36,7 +36,7 @@ export const VirtualSectionHeaderRow = memo(function VirtualSectionHeaderRow({
   });
   const style = {
     ...BORDER, backgroundColor: 'var(--oled-black)',
-    transform: CSS.Transform.toString(transform), transition: reduceMotion || isDragging ? undefined : transition,
+    transform: CSS.Translate.toString(transform), transition: reduceMotion || isDragging ? undefined : transition,
     opacity: isDragging ? 0.45 : 1, zIndex: isDragging ? 20 : undefined,
   };
   return (
@@ -108,7 +108,7 @@ export const VirtualSectionSubtaskRow = memo(function VirtualSectionSubtaskRow({
   });
   const style = {
     ...BORDER, backgroundColor: isDragging ? 'var(--oled-surface)' : 'var(--oled-black)',
-    transform: CSS.Transform.toString(transform), transition: reduceMotion || isDragging ? undefined : transition,
+    transform: CSS.Translate.toString(transform), transition: reduceMotion || isDragging ? undefined : transition,
     opacity: isDragging ? 0.55 : 1, zIndex: isDragging ? 20 : undefined,
   };
   return (
@@ -150,7 +150,7 @@ export const VirtualRootSubtaskRow = memo(function VirtualRootSubtaskRow({
   const style = {
     borderColor: isDragging ? 'var(--oled-accent)' : 'transparent',
     backgroundColor: isDragging ? 'var(--oled-black)' : undefined,
-    transform: CSS.Transform.toString(transform), transition: reduceMotion || isDragging ? undefined : transition,
+    transform: CSS.Translate.toString(transform), transition: reduceMotion || isDragging ? undefined : transition,
     opacity: isDragging ? 0.5 : 1, zIndex: isDragging ? 20 : undefined,
   };
   return (
