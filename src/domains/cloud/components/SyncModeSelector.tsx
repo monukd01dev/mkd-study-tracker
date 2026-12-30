@@ -1,11 +1,10 @@
 /**
  * Accessible 3-way segmented Sync Mode selector: Local Only | GitHub Gist | Cloud Account.
- * Uses a smooth sliding layoutId pill indicator honoring prefers-reduced-motion.
+ * Uses a GPU-accelerated translateX sliding pill compatible with LazyMotion (domAnimation).
  */
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from 'framer-motion';
 import { Cloud, HardDrive, Lock } from 'lucide-react';
-import { getPillTransition } from '../../auth/config/authMotion';
 import { CLOUD_SYNC_LABELS, CLOUD_SYNC_MODES } from '../config/cloudSyncCopy';
 import type { SyncMode } from '../state/useCloudSyncStore';
 
@@ -22,14 +21,20 @@ const MODE_OPTIONS: readonly { id: SyncMode; Icon: typeof HardDrive }[] = [
 
 export function SyncModeSelector({ value, onChange }: SyncModeSelectorProps) {
   const reduceMotion = useReducedMotion();
+  const activeIndex = Math.max(0, MODE_OPTIONS.findIndex((o) => o.id === value));
 
   return (
     <div
       role="radiogroup"
       aria-label={CLOUD_SYNC_LABELS.modeGroupAria}
-      className="grid grid-cols-1 gap-1.5 rounded-xl border p-1 sm:grid-cols-3"
+      className="relative grid grid-cols-1 gap-1.5 rounded-xl border p-1 sm:grid-cols-3 sm:gap-0"
       style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-mist)' }}
     >
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute bottom-1 left-1 top-1 hidden w-[calc((100%-0.5rem)/3)] rounded-lg sm:block ${reduceMotion ? '' : 'transition-transform duration-200 ease-out will-change-transform'}`}
+        style={{ transform: `translateX(${activeIndex * 100}%)`, backgroundColor: 'var(--accent)' }}
+      />
       {MODE_OPTIONS.map(({ id, Icon }) => {
         const active = value === id;
         return (
@@ -39,22 +44,13 @@ export function SyncModeSelector({ value, onChange }: SyncModeSelectorProps) {
             role="radio"
             aria-checked={active}
             onClick={() => onChange(id)}
-            className={`relative flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
-              active ? '' : 'text-shy hover:text-[var(--text-primary)]'
+            className={`relative z-10 flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+              active ? 'bg-[var(--accent)] sm:bg-transparent' : 'text-shy hover:text-[var(--text-primary)]'
             }`}
             style={active ? { color: 'var(--accent-fg)' } : undefined}
           >
-            {active && (
-              <motion.span
-                layoutId="sync-mode-pill"
-                transition={getPillTransition(reduceMotion)}
-                aria-hidden="true"
-                className="absolute inset-0 rounded-lg"
-                style={{ backgroundColor: 'var(--accent)' }}
-              />
-            )}
-            <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="relative z-10">{CLOUD_SYNC_MODES[id].shortLabel}</span>
+            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{CLOUD_SYNC_MODES[id].shortLabel}</span>
           </button>
         );
       })}
