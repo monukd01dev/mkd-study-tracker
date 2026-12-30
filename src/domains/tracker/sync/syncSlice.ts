@@ -4,7 +4,7 @@
  */
 
 import { normalizeChecklists, normalizeDeletedChecklists } from '../checklists/schema';
-import { RESILIENCE_COPY } from '../../cloud/config/resilienceCopy'; import { runWithSuppressedEditTracking } from '../../cloud/services/editTracker';
+import { RESILIENCE_COPY } from '../../cloud/config/resilienceCopy'; import { SAFE_MODE_COPY } from '../../cloud/config/safeModeCopy'; import { runWithSuppressedEditTracking } from '../../cloud/services/editTracker'; import { isPersistenceLocked } from '../../cloud/services/persistenceLock';
 import { saveSafetyBackup } from '../../cloud/services/safetyVault'; import { useCloudSyncStore } from '../../cloud/state/useCloudSyncStore';
 import { createToast } from '../state/profileGuards'; import { migrateTasksToProfiles, normalizeActiveProfileIds, normalizeProfiles } from '../core/profiles';
 import { pullGist, pushGist } from './gistAdapter'; import { buildConflictPayload, buildSyncSnapshot, parseSyncSnapshot, smartMergeSnapshots } from './snapshot';
@@ -23,7 +23,7 @@ export interface SyncSlice {
   syncPush: (force?: boolean) => Promise<{ ok: boolean; conflict?: boolean; corsBlocked?: boolean; error?: string }>;
   resolveConflict: (strategy: ConflictStrategy) => Promise<void>; dismissConflict: () => void;
   exportSnapshotJson: () => string;
-  importSnapshotJson: (raw: string, opts?: { skipBackup?: boolean }) => { ok: true } | { ok: false; error: string };
+  importSnapshotJson: (raw: string, opts?: { skipBackup?: boolean; allowInSafeMode?: boolean }) => { ok: true } | { ok: false; error: string };
 }
 
 const applySnap = (snap: SyncSnapshot, fallbackCats: TrackerState['categories'], fallbackProfiles: TrackerState['profiles']): Partial<TrackerState> => {
@@ -49,11 +49,7 @@ export function createSyncSlice(
     const token = readToken(tokenStorageMode);
     return provider === 'github-gist' && gistId.trim() && token ? { gistId, token } : null;
   };
-  const guardGist = () => (
-    !isGistModeActive() ? RESILIENCE_COPY.gistModeInactiveError
-      : typeof navigator !== 'undefined' && navigator.onLine === false ? RESILIENCE_COPY.offlineSyncToast
-        : null
-  );
+  const guardGist = () => (isPersistenceLocked() ? SAFE_MODE_COPY.readOnlyBlocked : !isGistModeActive() ? RESILIENCE_COPY.gistModeInactiveError : typeof navigator !== 'undefined' && navigator.onLine === false ? RESILIENCE_COPY.offlineSyncToast : null);
 
   return {
     syncConfig: DEFAULT_SYNC_CONFIG, syncStatus: 'idle', hasUnsyncedChanges: false, lastSyncError: null, lastSyncCorsBlocked: false, conflictData: null,
@@ -136,6 +132,7 @@ export function createSyncSlice(
     dismissConflict: () => set({ conflictData: null, syncStatus: 'idle' }),
     exportSnapshotJson: () => JSON.stringify(buildSyncSnapshot(get()), null, 2),
     importSnapshotJson: (raw, opts) => {
+      if (isPersistenceLocked() && !opts?.allowInSafeMode) return { ok: false, error: SAFE_MODE_COPY.readOnlyBlocked };
       const parsed = parseSyncSnapshot(raw, buildSyncSnapshot(get()).preferences);
       if (!parsed.ok) return { ok: false, error: parsed.error };
       if (!opts?.skipBackup) { saveSafetyBackup('json-import', JSON.stringify(buildSyncSnapshot(get()))); useCloudSyncStore.getState().bumpVaultRevision(); }

@@ -9,6 +9,8 @@
 
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Database, RotateCcw } from 'lucide-react';
+import { SAFE_MODE_COPY } from '../../../cloud/config/safeModeCopy';
+import { isPersistenceLocked } from '../../../cloud/services/persistenceLock';
 import { PackExportPanel } from '../../io/PackExportPanel';
 import { PackImportDropzone } from '../../io/PackImportDropzone';
 import { ProfileResetCard } from '../../io/ProfileResetCard';
@@ -36,6 +38,7 @@ export function DataResetModal({ isOpen, mode, onClose }: DataResetModalProps) {
   const isDanger = mode === 'danger';
 
   const handleReset = () => {
+    if (isPersistenceLocked()) { useTrackerStore.getState().showToast(SAFE_MODE_COPY.readOnlyBlocked, { tone: 'warning' }); return; }
     if (!canReset) return;
     resetTracker();
     setResetInput('');

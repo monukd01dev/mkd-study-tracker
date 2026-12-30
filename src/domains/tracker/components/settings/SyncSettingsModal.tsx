@@ -11,6 +11,7 @@ import { SafetyVaultCard } from '../../../cloud/components/SafetyVaultCard';
 import { SyncModeSelector } from '../../../cloud/components/SyncModeSelector';
 import { CLOUD_SYNC_LABELS, CLOUD_SYNC_MODES } from '../../../cloud/config/cloudSyncCopy';
 import { useCloudSyncStore } from '../../../cloud/state/useCloudSyncStore';
+import { useSafeModeStore } from '../../../cloud/state/useSafeModeStore';
 import { useTrackerStore } from '../../state/store';
 import { buildSyncSnapshot, downloadSnapshotJson } from '../../sync/snapshot';
 import { GistSyncSettingsCard } from '../GistSyncSettingsCard';
@@ -75,7 +76,7 @@ export function SyncSettingsModal({ isOpen, onClose }: SyncSettingsModalProps) {
       {syncMode === 'gist' && <GistSyncSettingsCard embedded />}
       {syncMode === 'firebase' && <FirebaseSyncCard />}
 
-      <SafetyVaultCard />
+      <SafetyVaultCard onPreviewSafeMode={(id) => { if (useSafeModeStore.getState().enterSafeMode(id)) onClose(); }} />
 
       <div className="space-y-2 border-t pt-4" style={{ borderColor: 'var(--border-subtle)' }}>
         <label htmlFor="settings-yt-relay-url" className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider">

@@ -7,7 +7,9 @@ import { useMemo, useState } from 'react';
 import { formatDisplayDate, formatDisplayTime } from '../../tracker/core/dateFormat';
 import { useTrackerStore } from '../../tracker/state/store';
 import { buildSyncSnapshot } from '../../tracker/sync/snapshot';
+import { SAFE_MODE_COPY } from '../config/safeModeCopy';
 import { SAFETY_VAULT_COPY } from '../config/safetyVaultCopy';
+import { isPersistenceLocked } from '../services/persistenceLock';
 import {
   clearSafetyBackups, computeSavedPercent, formatVaultKb, listSafetyBackups,
   restoreSafetyBackup, saveSafetyBackup,
@@ -57,6 +59,7 @@ export function useSafetyVault(onPreviewSafeMode?: (id: string) => void) {
   const confirmRestore = (id: string) => {
     setConfirmRestoreId(null);
     const toast = useTrackerStore.getState().showToast;
+    if (isPersistenceLocked()) { toast(SAFE_MODE_COPY.readOnlyBlocked, { tone: 'warning' }); return; }
     const restored = restoreSafetyBackup(id);
     if (!restored) { toast(SAFETY_VAULT_COPY.restoreFailed, { tone: 'warning' }); return; }
     saveSafetyBackup('pre-restore', JSON.stringify(buildSyncSnapshot(useTrackerStore.getState())));
@@ -68,6 +71,7 @@ export function useSafetyVault(onPreviewSafeMode?: (id: string) => void) {
 
   const handleClear = () => {
     setConfirmRestoreId(null);
+    if (isPersistenceLocked()) { useTrackerStore.getState().showToast(SAFE_MODE_COPY.readOnlyBlocked, { tone: 'warning' }); return; }
     clearSafetyBackups();
     bumpVaultRevision();
     useTrackerStore.getState().showToast(SAFETY_VAULT_COPY.clearSuccess, { tone: 'info' });

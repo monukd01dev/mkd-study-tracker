@@ -13,6 +13,8 @@ import type { SyncPreferences, SyncSnapshot } from '../../tracker/sync/types';
 import { getFirebaseDb } from '../../../lib/firebase';
 import { CloudSyncError, mapFirestoreError } from '../config/cloudSyncErrors';
 import { RESILIENCE_COPY } from '../config/resilienceCopy';
+import { SAFE_MODE_COPY } from '../config/safeModeCopy';
+import { isPersistenceLocked } from '../services/persistenceLock';
 import { useCloudSyncStore } from '../state/useCloudSyncStore';
 
 export const MAX_CLOUD_PAYLOAD_BYTES = 900 * 1024;
@@ -62,6 +64,7 @@ function toIsoString(val: unknown): string | null {
 export async function pushSnapshotToCloud(
   user: AuthUser, snapshot: SyncSnapshot, opts?: { allowMigration?: boolean },
 ): Promise<{ ok: true; snapshotBytes: number; syncedAt: string } | { ok: false; error: string }> {
+  if (isPersistenceLocked()) return { ok: false, error: SAFE_MODE_COPY.readOnlyBlocked };
   if (!opts?.allowMigration && useCloudSyncStore.getState().syncMode !== 'firebase') return { ok: false, error: RESILIENCE_COPY.firebaseModeInactiveError };
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, error: RESILIENCE_COPY.offlineSyncToast };
   const db = getFirebaseDb();
@@ -92,6 +95,7 @@ export async function pushSnapshotToCloud(
 export async function pullSnapshotFromCloud(
   uid: string, fallbackPrefs: SyncPreferences, opts?: { allowMigration?: boolean },
 ): Promise<{ ok: true; data: PulledCloudSnapshot | null } | { ok: false; error: string }> {
+  if (isPersistenceLocked()) return { ok: false, error: SAFE_MODE_COPY.readOnlyBlocked };
   if (!opts?.allowMigration && useCloudSyncStore.getState().syncMode !== 'firebase') return { ok: false, error: RESILIENCE_COPY.firebaseModeInactiveError };
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, error: RESILIENCE_COPY.offlineSyncToast };
   const db = getFirebaseDb();
