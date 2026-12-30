@@ -10,6 +10,7 @@ import { formatDisplayDate, formatDisplayTime } from '../../tracker/core/dateFor
 import { useTrackerStore } from '../../tracker/state/store';
 import { useAuthStore } from '../../auth/state/useAuthStore';
 import { CLOUD_SYNC_ACTIONS, CLOUD_SYNC_LABELS } from '../config/cloudSyncCopy';
+import { SAFETY_VAULT_COPY } from '../config/safetyVaultCopy';
 import { bytesToKb, CLOUD_MAX_KB, useCloudSync } from '../hooks/useCloudSync';
 
 export function FirebaseSyncCard() {
@@ -18,7 +19,7 @@ export function FirebaseSyncCard() {
   const dateFormatPreset = useTrackerStore((s) => s.dateFormatPreset);
   const clock24h = useTrackerStore((s) => s.clock24h);
   const {
-    user, openAuthModal, isPushing, isPulling, isCheckingMeta, lastError, lastSyncedAt,
+    user, openAuthModal, isPushing, isPulling, isCheckingMeta, lastError, lastSyncedAt, hasUnsavedChanges,
     cloudBytes, localBytes, maxBytes, confirmPullOpen, requestPull, confirmPull, cancelPull, handlePush, refreshMeta,
   } = useCloudSync();
 
@@ -50,10 +51,16 @@ export function FirebaseSyncCard() {
   return (
     <div className="space-y-4 rounded-xl border p-4" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-mist)' }}>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div>
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-shy">{CLOUD_SYNC_LABELS.lastSynced}: </span>
           <span className="heading-ink font-semibold">{lastSyncLabel}</span>
           {cloudBytes !== null && <span className="text-shy"> • {CLOUD_SYNC_LABELS.cloudBackupSize}: {bytesToKb(cloudBytes)} {CLOUD_SYNC_LABELS.sizeUnit}</span>}
+          {hasUnsavedChanges && (
+            <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold" style={{ borderColor: 'color-mix(in srgb, var(--oled-gold) 45%, var(--border-subtle))', backgroundColor: 'color-mix(in srgb, var(--oled-gold) 12%, transparent)', color: 'var(--oled-gold)' }}>
+              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: '#f59e0b' }} aria-hidden="true" />
+              {SAFETY_VAULT_COPY.unsavedBadge}
+            </span>
+          )}
         </div>
         <button type="button" disabled={isCheckingMeta} onClick={() => void refreshMeta()} className="button button--ghost min-h-8 px-2.5 py-1 text-[11px] disabled:opacity-50">
           <RefreshCw className={`h-3 w-3 ${isCheckingMeta ? 'animate-spin' : ''}`} aria-hidden="true" />

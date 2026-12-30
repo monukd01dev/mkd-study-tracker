@@ -140,10 +140,7 @@ export function GistSyncSettingsCard({ embedded = false }: { readonly embedded?:
             Remember on This Device (Opt-in)
           </button>
         </div>
-        <label className="flex cursor-pointer items-center gap-2.5 pt-1 text-xs font-medium">
-          <input type="checkbox" checked={syncConfig.autoPullOnOpen} onChange={(e) => setSyncConfig({ autoPullOnOpen: e.target.checked })} className="oled-checkbox" />
-          <span className="heading-ink">Auto-pull latest snapshot when app opens</span>
-        </label>
+        <p className="pt-1 text-[11px] text-shy">Manual sync only — automatic pull on app open is disabled to protect local work.</p>
       </div>
 
       {/* Actions */}

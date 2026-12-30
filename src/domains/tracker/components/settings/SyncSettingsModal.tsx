@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { Cloud, Download, HardDrive, ListVideo } from 'lucide-react';
 import { FirebaseSyncCard } from '../../../cloud/components/FirebaseSyncCard';
+import { SafetyVaultCard } from '../../../cloud/components/SafetyVaultCard';
 import { SyncModeSelector } from '../../../cloud/components/SyncModeSelector';
 import { CLOUD_SYNC_LABELS, CLOUD_SYNC_MODES } from '../../../cloud/config/cloudSyncCopy';
 import { useCloudSyncStore } from '../../../cloud/state/useCloudSyncStore';
@@ -73,6 +74,8 @@ export function SyncSettingsModal({ isOpen, onClose }: SyncSettingsModalProps) {
 
       {syncMode === 'gist' && <GistSyncSettingsCard embedded />}
       {syncMode === 'firebase' && <FirebaseSyncCard />}
+
+      <SafetyVaultCard />
 
       <div className="space-y-2 border-t pt-4" style={{ borderColor: 'var(--border-subtle)' }}>
         <label htmlFor="settings-yt-relay-url" className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider">

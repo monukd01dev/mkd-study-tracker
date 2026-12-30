@@ -4,10 +4,9 @@
  */
 
 import { Suspense, useState } from 'react';
-import {
-  AlertTriangle, Calendar, Cloud, Database, FolderKanban, Layers, Palette, ScrollText, Settings,
-} from 'lucide-react';
+import { AlertTriangle, Calendar, Cloud, Database, FolderKanban, Layers, Palette, ScrollText, Settings } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
+import { LazyChunkBoundary } from '../../../components/ui/LazyChunkBoundary';
 import { AccountSettingsCard } from '../../auth/components/AccountSettingsCard';
 import { CLOUD_SYNC_MODES } from '../../cloud/config/cloudSyncCopy';
 import { useCloudSyncStore } from '../../cloud/state/useCloudSyncStore';
@@ -135,14 +134,16 @@ export function SettingsView() {
       </div>
 
       {/* Dedicated Setting Modals (lazy-loaded on demand) */}
-      <Suspense fallback={null}>
-        {activeModal === 'profiles' && <LazyProfilesSettingsModal isOpen onClose={close} />}
-        {activeModal === 'mottos' && <LazyMottosSettingsModal isOpen onClose={close} />}
-        {(activeModal === 'datetime' || activeModal === 'appearance') && <LazyAppearanceSettingsModal isOpen onClose={close} />}
-        {activeModal === 'categories' && <LazyCategoriesSettingsModal isOpen onClose={close} onOpenAppearance={() => setActiveModal('appearance')} />}
-        {activeModal === 'sync' && <LazySyncSettingsModal isOpen onClose={close} />}
-        {(activeModal === 'data' || activeModal === 'danger') && <LazyDataResetModal isOpen mode={activeModal === 'danger' ? 'danger' : 'data'} onClose={close} />}
-      </Suspense>
+      <LazyChunkBoundary resetKey={activeModal} onErrorReset={close}>
+        <Suspense fallback={null}>
+          {activeModal === 'profiles' && <LazyProfilesSettingsModal isOpen onClose={close} />}
+          {activeModal === 'mottos' && <LazyMottosSettingsModal isOpen onClose={close} />}
+          {(activeModal === 'datetime' || activeModal === 'appearance') && <LazyAppearanceSettingsModal isOpen onClose={close} />}
+          {activeModal === 'categories' && <LazyCategoriesSettingsModal isOpen onClose={close} onOpenAppearance={() => setActiveModal('appearance')} />}
+          {activeModal === 'sync' && <LazySyncSettingsModal isOpen onClose={close} />}
+          {(activeModal === 'data' || activeModal === 'danger') && <LazyDataResetModal isOpen mode={activeModal === 'danger' ? 'danger' : 'data'} onClose={close} />}
+        </Suspense>
+      </LazyChunkBoundary>
     </section>
   );
 }

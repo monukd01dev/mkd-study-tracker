@@ -6,6 +6,7 @@
 import { Suspense, useDeferredValue, useMemo, useState } from 'react';
 import { FileJson, ListChecks, Plus, Search, X } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
+import { LazyChunkBoundary } from '../../../../components/ui/LazyChunkBoundary';
 import { getProfileName } from '../../state/profileGuards';
 import { useTrackerStore } from '../../state/store';
 import { LazyChecklistDetailModal, LazyEditChecklistModal, LazyExportChecklistPdfModal, LazyQuickImportItemModal } from '../../ui/lazyViews';
@@ -110,12 +111,17 @@ export function ChecklistWorkspace() {
         </div>
       )}
 
-      <Suspense fallback={null}>
-        {detailChecklist && <LazyChecklistDetailModal checklist={detailChecklist} onClose={() => setDetailId(null)} onEdit={openEdit} onExportPdf={setPdfTarget} />}
-        {editOpen && <LazyEditChecklistModal isOpen editingChecklist={editing} onClose={() => setEditOpen(false)} />}
-        {pdfTarget && <LazyExportChecklistPdfModal checklist={pdfTarget} onClose={() => setPdfTarget(null)} />}
-        {importOpen && <LazyQuickImportItemModal isOpen onClose={() => setImportOpen(false)} />}
-      </Suspense>
+      <LazyChunkBoundary
+        resetKey={`${detailId ?? ''}-${editOpen}-${pdfTarget?.id ?? ''}-${importOpen}`}
+        onErrorReset={() => { setDetailId(null); setEditOpen(false); setPdfTarget(null); setImportOpen(false); }}
+      >
+        <Suspense fallback={null}>
+          {detailChecklist && <LazyChecklistDetailModal checklist={detailChecklist} onClose={() => setDetailId(null)} onEdit={openEdit} onExportPdf={setPdfTarget} />}
+          {editOpen && <LazyEditChecklistModal isOpen editingChecklist={editing} onClose={() => setEditOpen(false)} />}
+          {pdfTarget && <LazyExportChecklistPdfModal checklist={pdfTarget} onClose={() => setPdfTarget(null)} />}
+          {importOpen && <LazyQuickImportItemModal isOpen onClose={() => setImportOpen(false)} />}
+        </Suspense>
+      </LazyChunkBoundary>
     </div>
   );
 }

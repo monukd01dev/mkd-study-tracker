@@ -11,6 +11,7 @@ import { useTrackerStore } from '../../tracker/state/store';
 import { buildSyncSnapshot } from '../../tracker/sync/snapshot';
 import { CLOUD_SYNC_LABELS } from '../config/cloudSyncCopy';
 import { CLOUD_SYNC_ERRORS } from '../config/cloudSyncErrors';
+import { saveSafetyBackup } from '../services/safetyVault';
 import { useCloudSyncStore } from '../state/useCloudSyncStore';
 
 export const CLOUD_MAX_BYTES = 900 * 1024;
@@ -23,14 +24,14 @@ export function useCloudSync() {
   const user = useAuthStore((s) => s.user);
   const openAuthModal = useAuthStore((s) => s.openAuthModal);
   const {
-    syncMode, lastSyncedAt, cloudBytes, isPushing, isPulling, isCheckingMeta, lastError, confirmPullOpen,
-    setSyncMode, setMeta, setPushing, setPulling, setCheckingMeta, setError, setConfirmPullOpen,
+    syncMode, lastSyncedAt, hasUnsavedChanges, cloudBytes, isPushing, isPulling, isCheckingMeta, lastError, confirmPullOpen,
+    setSyncMode, setMeta, markSynced, bumpVaultRevision, setPushing, setPulling, setCheckingMeta, setError, setConfirmPullOpen,
   } = useCloudSyncStore(useShallow((s) => ({
-    syncMode: s.syncMode, lastSyncedAt: s.lastSyncedAt, cloudBytes: s.cloudBytes,
+    syncMode: s.syncMode, lastSyncedAt: s.lastSyncedAt, hasUnsavedChanges: s.hasUnsavedChanges, cloudBytes: s.cloudBytes,
     isPushing: s.isPushing, isPulling: s.isPulling, isCheckingMeta: s.isCheckingMeta,
     lastError: s.lastError, confirmPullOpen: s.confirmPullOpen,
-    setSyncMode: s.setSyncMode, setMeta: s.setMeta, setPushing: s.setPushing,
-    setPulling: s.setPulling, setCheckingMeta: s.setCheckingMeta,
+    setSyncMode: s.setSyncMode, setMeta: s.setMeta, markSynced: s.markSynced, bumpVaultRevision: s.bumpVaultRevision,
+    setPushing: s.setPushing, setPulling: s.setPulling, setCheckingMeta: s.setCheckingMeta,
     setError: s.setError, setConfirmPullOpen: s.setConfirmPullOpen,
   })));
 
@@ -66,9 +67,9 @@ export function useCloudSync() {
       toast(res.error, { tone: 'warning' });
       return;
     }
-    setMeta({ lastSyncedAt: res.syncedAt, cloudBytes: res.snapshotBytes });
+    markSynced(res.syncedAt, res.snapshotBytes);
     toast(`${CLOUD_SYNC_LABELS.pushSuccess} (${bytesToKb(res.snapshotBytes)} ${CLOUD_SYNC_LABELS.sizeUnit})`, { tone: 'success' });
-  }, [user, openAuthModal, isPushing, isPulling, setError, setPushing, setMeta]);
+  }, [user, openAuthModal, isPushing, isPulling, setError, setPushing, markSynced]);
 
   const requestPull = useCallback(() => {
     if (!user) { openAuthModal('login'); return; }
@@ -96,16 +97,19 @@ export function useCloudSync() {
       toast(CLOUD_SYNC_LABELS.noBackupFound, { tone: 'info' });
       return;
     }
-    const applied = useTrackerStore.getState().importSnapshotJson(JSON.stringify(res.data.snapshot));
+    const prevSnapJson = JSON.stringify(buildSyncSnapshot(useTrackerStore.getState()));
+    saveSafetyBackup('firebase-pull', prevSnapJson);
+    bumpVaultRevision();
+    const applied = useTrackerStore.getState().importSnapshotJson(JSON.stringify(res.data.snapshot), { skipBackup: true });
     if (!applied.ok) {
       const msg = CLOUD_SYNC_ERRORS['invalid-snapshot'];
       setError(msg);
       toast(msg, { tone: 'warning' });
       return;
     }
-    setMeta({ lastSyncedAt: res.data.pushedAt ?? new Date().toISOString(), cloudBytes: res.data.snapshotBytes });
+    markSynced(res.data.pushedAt ?? new Date().toISOString(), res.data.snapshotBytes);
     toast(`${CLOUD_SYNC_LABELS.pullSuccess} (${bytesToKb(res.data.snapshotBytes)} ${CLOUD_SYNC_LABELS.sizeUnit})`, { tone: 'success' });
-  }, [user, openAuthModal, setConfirmPullOpen, setError, setPulling, setMeta]);
+  }, [user, openAuthModal, setConfirmPullOpen, setError, setPulling, markSynced, bumpVaultRevision]);
 
   const refreshMeta = useCallback(async () => {
     if (!user || isCheckingMeta) return;
@@ -120,7 +124,7 @@ export function useCloudSync() {
 
   return {
     syncMode, setSyncMode, user, openAuthModal,
-    isPushing, isPulling, isCheckingMeta, lastError, lastSyncedAt,
+    isPushing, isPulling, isCheckingMeta, lastError, lastSyncedAt, hasUnsavedChanges,
     cloudBytes, localBytes, maxBytes: CLOUD_MAX_BYTES,
     confirmPullOpen, requestPull, confirmPull, cancelPull, handlePush, refreshMeta,
   };

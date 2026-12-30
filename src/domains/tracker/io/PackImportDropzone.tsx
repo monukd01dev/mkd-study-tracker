@@ -8,6 +8,9 @@
 import { type DragEvent, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Upload, X } from 'lucide-react';
 import { getProfileMode } from '../core/profiles';
+import { saveSafetyBackup } from '../../cloud/services/safetyVault';
+import { useCloudSyncStore } from '../../cloud/state/useCloudSyncStore';
+import { buildSyncSnapshot } from '../sync/snapshot';
 import { useTrackerStore } from '../state/store';
 import { applyAppBackupPatch, applyProfilePackPatch, applyReaderPackPatch } from './jsonPackActions';
 import { type ExportPack, parseExportPack, summarizeExportPack } from './jsonPackSchema';
@@ -52,8 +55,14 @@ export function PackImportDropzone() {
 
   const resetLoaded = () => { setPack(null); setFileName(''); setError(''); setConfirmReplaceApp(false); if (inputRef.current) inputRef.current.value = ''; };
 
+  const backupBeforeImport = () => {
+    saveSafetyBackup('json-import', JSON.stringify(buildSyncSnapshot(useTrackerStore.getState())));
+    useCloudSyncStore.getState().bumpVaultRevision();
+  };
+
   const runAppImport = (mode: 'merge' | 'replace') => {
     if (!pack) return;
+    backupBeforeImport();
     const state = useTrackerStore.getState();
     applyPackPatch(applyAppBackupPatch(state, pack, mode), mode === 'replace' ? 'Replaced all data from backup pack' : 'Merged backup pack into tracker');
     resetLoaded();
@@ -63,6 +72,7 @@ export function PackImportDropzone() {
     if (!pack) return;
     const target = readerProfiles[0];
     if (!target) { showToast('Create a Book Reader profile first.', { tone: 'warning' }); return; }
+    backupBeforeImport();
     applyPackPatch(applyReaderPackPatch(useTrackerStore.getState(), pack, target.id, mode), `${mode === 'replace' ? 'Replaced' : 'Merged'} books in ${target.name}`);
     resetLoaded();
   };
@@ -73,6 +83,7 @@ export function PackImportDropzone() {
       createNew: profileMode === 'new', newName: newProfileName, targetProfileId: targetStudyId || studyProfiles[0]?.id,
     });
     if (!res) { showToast('Select a valid Study profile.', { tone: 'warning' }); return; }
+    backupBeforeImport();
     applyPackPatch(res.patch, profileMode === 'new' ? `Created profile "${res.profileName}" from pack` : `Merged pack into "${res.profileName}"`);
     resetLoaded();
   };
